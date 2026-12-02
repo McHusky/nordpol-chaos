@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0 – Game Engine & Movement (Test-Build)
+
+- Babylon.js 9.38.0 wird im Docker-Build installiert und lokal ausgeliefert; kein CDN beim Spielen.
+- Statische Welt und farbige Wichtel-Posen werden als persistente GPU-Geometrie erstellt. Thin Instances bündeln Charaktere, Projektile, Items und Schnee.
+- Drei Grafikstufen, Anzeige von Renderer/FPS/Ping, reduzierte DOM-Aktualisierungen.
+- Lokale horizontale Vorhersage mit serverseitiger Korrektur; 125 ms Snapshot-Puffer für andere Spieler und Projektile. Keine Änderung der autoritativen Serverregeln.
+- GitHub Actions auf Node 24 umgestellt; sechs JS-Bewegungstests und zwei-Browser-Smoke-Test vor Publish hinzugefügt.
+- Unraid-Template und Image-Name unverändert; alle vier Spieldauern und sechs Disziplinen erhalten.
+- Babylon-/Docker-End-to-End-Test lokal nicht möglich; die CI-Publish-Schranke ist deshalb ausdrücklich beibehalten.
+
 ## 0.1.1 – GitHub / Unraid packaging
 
 - GitHub Actions: tests, Docker build for Linux/amd64, HTTP and 100-client WebSocket smoke/load test before publication to GHCR.

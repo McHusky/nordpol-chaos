@@ -1,6 +1,6 @@
 # Nordpol Chaos
 
-**Version 0.1.1 – spielbarer 3D-Multiplayer-Prototyp mit GitHub-/Unraid-Paket**
+**Version 0.2.0 – Game Engine & Movement Update (Test-Build)**
 
 Ein verschneites Dorf, bunte Wichtel und eine Weihnachtsolympiade für bis zu 100 Spieler in einem Raum. Die Spieler benötigen keine Accounts und keine Installation. Für die Steuerung ist ein Desktop-Browser mit Tastatur und Maus vorgesehen.
 
@@ -8,11 +8,23 @@ Der Name ist ein eigenständiger Arbeitstitel. Das Spiel ist von weihnachtlichen
 
 ## Schnellstart: GitHub + Unraid
 
-![Spielszene aus dem isolierten UI-Test](preview/gameplay.png)
+![Archivierte Spielszene v0.1 aus dem isolierten UI-Test](preview/gameplay.png)
+
+*Vorschau aus v0.1, kein Babylon.js-Screenshot.*
+
+## Update v0.2.0
+
+- Babylon.js 9.38.0 als lokal ausgelieferte Engine; persistente GPU-Geometrie und Thin Instances für Wichtel, Items und Schneeflocken.
+- Lokale Bewegungsvorhersage, gepufferte Interpolation für andere Spieler und Projektile, weniger DOM-Neuaufbauten.
+- Grafikqualität Niedrig/Mittel/Hoch, Anzeige des aktiven Renderers, FPS und WebSocket-Roundtrip-Zeit.
+- GitHub Actions mit Node-24-kompatiblen Actions, zusätzlichen Bewegungstests und einem Chromium-Test mit zwei echten Browsern. Der Publish-Schritt darf erst nach dessen Erfolg laufen.
+- Server, Regeln, vier Spieldauern, Unraid-Ports und Image-Name bleiben kompatibel.
+
+[Update-Anleitung für das bestehende Repository](UPDATE_0.2_DE.md) · [Aktuelles Testprotokoll](TEST_RESULTS.md)
 
 [**Unraid-Installation und Updates (Deutsch)**](UNRAID_SETUP_DE.md) · [Changelog](CHANGELOG.md) · [Testprotokoll](TEST_RESULTS.md)
 
-Dieses Repository ist für automatisierte Docker-Builds in GitHub Actions und GHCR vorbereitet. Das Ziel `McHusky/nordpol-chaos` ist aus dem Beispielprojekt abgeleitet und kann vor der Veröffentlichung geändert werden. Noch kein Image wurde von diesem Paket auf GitHub veröffentlicht.
+Dieses Repository ist für automatisierte Docker-Builds in GitHub Actions und GHCR vorbereitet. Das Ziel ist das bestehende Repository `McHusky/nordpol-chaos`. Dieses Update-Paket wurde noch nicht auf GitHub veröffentlicht.
 
 - Image nach erfolgreichem Push auf `main`: `ghcr.io/mchusky/nordpol-chaos:latest` (Linux/amd64)
 - Unraid-Template: [`unraid-templates/nordpol-chaos.xml`](unraid-templates/nordpol-chaos.xml)
@@ -33,7 +45,7 @@ Die folgende Anleitung bleibt für lokale Source-Builds und VPS-Installationen g
 
 ## 1. In fünf Schritten auf einen eigenen Server
 
-Voraussetzungen: Linux-VPS (z. B. Ubuntu oder Debian), SSH-Zugang, Docker Engine mit Compose-Plugin. Docker muss einmalig installiert werden; siehe die Installationsanleitung unter https://docs.docker.com/engine/install/ für deine Distribution. Die erste Image-Erstellung benötigt Internetzugriff zum Abruf des Python-Basisimages und der Python-Abhängigkeiten.
+Voraussetzungen: Linux-VPS (z. B. Ubuntu oder Debian), SSH-Zugang, Docker Engine mit Compose-Plugin. Docker muss einmalig installiert werden; siehe die Installationsanleitung unter https://docs.docker.com/engine/install/ für deine Distribution. Die erste Image-Erstellung benötigt Internetzugriff zum Abruf der Node-/Python-Basisimages sowie der gepinnten Babylon.js- und Python-Abhängigkeiten.
 
 1. ZIP lokal entpacken und den gesamten Ordner `nordpol-chaos` auf den Server übertragen (z. B. mit SFTP oder `scp -r nordpol-chaos USER@SERVER_IP:~/`).
 2. Per SSH auf dem Server anmelden und in den Ordner wechseln: `cd ~/nordpol-chaos`.
@@ -89,7 +101,7 @@ Server **nicht während einer Partie neu starten**: Der Spielstand liegt im RAM.
 
 Mit Docker Desktop/Compose: im entpackten Projektordner `docker compose up --build` ausführen und `http://localhost:8080` öffnen. Einen Raum erstellen und in einem zweiten Browserfenster oder privaten Fenster per Raumcode beitreten. Zum Beenden im Terminal Strg+C.
 
-Alternativ ohne Docker (Python 3.13):
+Alternativ ohne Docker (Python 3.13 und Node.js 24):
 
 ```sh
 python -m venv .venv
@@ -97,6 +109,8 @@ python -m venv .venv
 source .venv/bin/activate
 # Windows PowerShell: .venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
+npm install --ignore-scripts --no-audit --no-fund
+npm run vendor
 python server.py
 ```
 
@@ -146,7 +160,7 @@ Die Minikarte und goldene Beschriftung markieren das nächste Ziel. Die Würfe u
 
 Startpunkt für **einen Raum mit bis zu 100 Spielern**: 4 vCPU, 8 GB RAM, guter Netzwerkanschluss (1 Gbit/s vorzugsweise; 100 Mbit/s könnte bereits knapp werden). Das ist eine Planungsannahme, keine Zusicherung. Die tatsächliche Leistung hängt von CPU, Netzwerk, VPS-Sharing und Browser-Grafik ab. Die Datenrate hängt von aktiven Spielern und Aktionen ab. Im lokalen 10-Sekunden-Lasttest wurden ca. 75 MB Nutzdaten an 100 Clients geliefert, im Mittel rund 60 Mbit/s ausgehend (ohne zusätzlichen Netzwerk-Overhead). Das kann bei vier Stunden viel Traffic ergeben. Ausreichendes Traffic-Volumen einplanen; bei dieser beobachteten Rate wären es grob 108 GB in vier Stunden, nicht garantiert.
 
-Der Server verarbeitet Regeln und Bewegung mit 20 Hz und verschickt Zustandsbilder etwa 10 Hz. Die Clients interpolieren Positionen. Die Version verwendet bewusst einen einfachen zentralen Python/aiohttp-WebSocket-Server und eigenes WebGL-Rendering statt des zuvor diskutierten Babylon.js/Colyseus-Stacks. Die Modelle werden prozedural erzeugt; es wird kein Grafikpaket gekauft. Wenn WebGL nicht verfügbar ist, steht eine langsamere 3D-Canvas-Kompatibilitätsdarstellung zur Verfügung.
+Der Server verarbeitet Regeln und Bewegung mit 20 Hz und verschickt Zustandsbilder etwa 10 Hz. Die Clients interpolieren Positionen. Der Python/aiohttp-WebSocket-Server bleibt unverändert im Protokoll und in der Simulation. Babylon.js übernimmt ab v0.2 die Grafik; prozedurale Modelle werden einmal erzeugt und wiederverwendet. Der lokale Client sagt horizontale Bewegung voraus und korrigiert sie sanft zum Serverzustand; andere Spieler und Würfe werden mit 125 ms Anzeige-Puffer interpoliert. Die Vorhersage ist kein exaktes Replay. Bei fehlender Babylon-Bibliothek oder nicht verfügbarer GPU bleibt der bisherige WebGL-/Software-Fallback verfügbar. Die Bildrate hängt vom Endgerät ab.
 
 ### Lasttest auf deinem Server
 
@@ -162,7 +176,7 @@ Der Test erstellt einen Raum mit 100 WebSocket-Verbindungen, simuliert Bewegung,
 ## 5. Stand und bekannte Grenzen
 
 - Spielregeln und alle vier Zeitmodi sind automatisiert geprüft. 100 WebSocket-Testclients wurden parallel verbunden und zehn Sekunden belastet. Die volle Spielzeit von vier Stunden wurde nicht in Echtzeit durchgespielt.
-- Browserdarstellung und UI wurden in Chromium isoliert mit einem simulierten Netzwerkzustand und Canvas-Fallback geprüft. Die Testumgebung blockierte lokale Browsernavigation sowie WebGL. Ein echter Browser-zu-Server-End-to-End-Test, der GPU-Renderpfad und Docker/Caddy-Deployment konnten hier nicht geprüft werden. Der Server selbst wurde über echte HTTP- und WebSocket-Verbindungen geprüft.
+- Browserdarstellung und UI wurden in Chromium isoliert mit simuliertem Netzwerkzustand und Canvas-Fallback geprüft. Die Testumgebung blockiert NPM-Download, lokale Browsernavigation und Docker; der neue Babylon-GPU-Pfad wurde hier nicht ausgeführt. GitHub Actions muss vor Publish die Bibliothek herunterladen, den Container bauen und den Babylon-Browser-Smoke-Test bestehen. Der WebSocket-Server und die Bewegungslogik wurden lokal separat geprüft.
 - Der Low-Poly-Look ist eine einfache, eigenständige Version und nicht auf dem Detailgrad eines kommerziellen Spiels oder des vorherigen Konzeptbilds. Stationen sind interaktive Außenbereiche; keine betretbaren Innenräume, Ragdoll-Physik, aufwendigen Animationen oder Soundeffekte. Baum-/Schneemannaufgaben werden über Punktestand und Itemwechsel abgebildet; die Modelle wachsen nicht für jeden Beitrag. Die Eis-Arena ist eine Sammeldisziplin, keine vollständige Rutschphysik.
 - Alle 100 Teilnehmer spielen in derselben Welt. Die einfache Synchronisierung überträgt den Gesamtzustand; kein ausgefeiltes Interest Management oder serverübergreifendes Skalieren. Der 100er-Test ist kein Nachweis für 100 echte 3D-Browser über das öffentliche Internet oder für mehr als einen voll belegten Raum.
 - Kein dauerhaftes Speichern, keine Accounts, kein Passwortschutz, keine Admin-Kick-/Moderationsoberfläche und kein vollständiger Schutz gegen absichtliche Störung oder DDoS. Für geschlossene, vertrauenswürdige Veranstaltungen gedacht. Ein Raumcode ist kein Authentifizierungsmechanismus. Bei einer öffentlichen Veröffentlichung erst Zugangsschutz, Moderation, Sicherheitsprüfung und Monitoring ergänzen.
@@ -175,7 +189,10 @@ nordpol-chaos/
   server.py                Spielserver, Rooms, Regeln, WebSocket
   public/index.html        Lobby, HUD, Gastgebermenü
   public/style.css         UI-Design
-  public/engine.js         3D-Renderer, Welt und Wichtel
+  public/engine.js         Geometrie, Welt und Kompatibilitätsrenderer
+  public/babylon-renderer.js GPU-Renderer mit Thin Instances
+  public/motion.js         Bewegungsvorhersage und Interpolation
+  package.json             Babylon.js Build-Abhängigkeit
   public/game.js           Steuerung, Multiplayer-Client, HUD
   Dockerfile              Server-Image
   compose.yaml             Docker Compose (optional HTTPS)

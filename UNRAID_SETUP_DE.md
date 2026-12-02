@@ -1,8 +1,8 @@
 # Nordpol Chaos auf Unraid installieren und aktualisieren
 
-Stand: v0.1.1 (MVP). Das Paket ist für **LAN-Tests auf einem x86-64-Unraid-Server** vorbereitet. Keine eigene Datenbank, kein Discord-Token, kein Appdata-Ordner und kein privilegierter Container erforderlich. HTTP und WebSocket nutzen denselben Port.
+Stand: v0.2.0 (Test-Build). Das Paket ist für **LAN-Tests auf einem x86-64-Unraid-Server** vorbereitet. Keine eigene Datenbank, kein Discord-Token, kein Appdata-Ordner und kein privilegierter Container erforderlich. HTTP und WebSocket nutzen denselben Port.
 
-Die GitHub-Adresse `McHusky/nordpol-chaos` ist eine Annahme aus dem Beispielprojekt. Erstelle dieses Repository selbst oder verwende die Hinweise zum anderen Repositorynamen am Ende. Es existiert noch kein von diesem Paket veröffentlichtes Container-Image. GitHub Actions erzeugt es nach dem ersten Push.
+Für das bestehende Repository `McHusky/nordpol-chaos` und den bereits installierten Container siehe zuerst [Update v0.2.0](UPDATE_0.2_DE.md). Es ist kein erneuter Template-Import notwendig. Die neue Version wird erst nach erfolgreichem Push und Tests veröffentlicht. Die folgende Anleitung dient auch einer Neuinstallation.
 
 ## 1. GitHub-Repository anlegen
 
@@ -14,12 +14,12 @@ Die GitHub-Adresse `McHusky/nordpol-chaos` ist eine Annahme aus dem Beispielproj
    cd nordpol-chaos
    git init -b main
    git add .
-   git commit -m "Initial Nordpol Chaos v0.1.1"
+   git commit -m "Initial Nordpol Chaos v0.2.0"
    git remote add origin https://github.com/McHusky/nordpol-chaos.git
    git push -u origin main
    ```
 
-4. Im Repo unter **Actions** den Workflow **Test and publish Docker image to GHCR** kontrollieren. GitHub Actions muss im Repository aktiviert sein. Der Workflow führt die Regeltests, JS-Syntax- und XML-Prüfung aus, baut ein Linux/amd64-Image, startet den Container, prüft HTTP und testet 100 WebSocket-Verbindungen. Erst bei Erfolg wird das Image publiziert. Eine manuelle Ausführung über **Run workflow** auf `main` ist ebenfalls möglich.
+4. Im Repo unter **Actions** den Workflow **Test and publish Docker image to GHCR** kontrollieren. GitHub Actions muss im Repository aktiviert sein. Der Workflow führt die Regeltests, JS-Syntax- und XML-Prüfung aus, baut ein Linux/amd64-Image, startet den Container, prüft HTTP und testet 100 WebSocket-Verbindungen sowie zwei Chromium-Browser mit Babylon.js. Erst bei Erfolg wird das Image publiziert. Eine manuelle Ausführung über **Run workflow** auf `main` ist ebenfalls möglich.
 5. Unter **Packages** das Container-Paket `nordpol-chaos` öffnen. Unter **Package settings > Change visibility** die Sichtbarkeit auf **Public** stellen, wenn du ohne GHCR-Anmeldung pullen willst. Die Repo-Sichtbarkeit und Paket-Sichtbarkeit sind getrennt. Das erste Paket wird in der Regel privat erstellt. Prüfe auch die Verknüpfung zum Repository und dessen Schreibberechtigung für GitHub Actions, insbesondere bei einem schon existierenden Paket. Ein separater Publish-Token ist für den Workflow nicht notwendig; er verwendet `GITHUB_TOKEN` mit `packages: write`.
 
 Erst installieren, wenn der Workflow erfolgreich war und das Paket tatsächlich existiert. Das erwartete Image ist `ghcr.io/mchusky/nordpol-chaos:latest`.
@@ -80,7 +80,7 @@ Der Test erstellt einen eigenen Raum und braucht einen freien Raumslot. Nach dem
 
 ## 4. Updates ohne Neuinstallation
 
-1. Neue Version des Quellcodes auf `main` pushen. Erhöhe `VERSION` bei einer neuen Release-Version (z. B. auf `0.1.2`). Das Image `:latest` wird erst nach erfolgreichen Tests neu publiziert.
+1. Neue Version des Quellcodes auf `main` pushen. Erhöhe `VERSION` bei einer neuen Release-Version (z. B. auf `0.2.1`). Das Image `:latest` wird erst nach erfolgreichen Tests neu publiziert.
 2. In GitHub unter Actions prüfen, dass der neue Build erfolgreich war.
 3. In Unraid unter **Docker > Check for Updates** nach dem Update suchen und beim Container das Update ausführen. Je nach Unraid-Version ist im erweiterten Modus auch **Force Update** verfügbar. Unraid pullt das neue Image und erstellt den Container mit der gespeicherten Konfiguration neu.
 4. WebUI und Logs prüfen; wenn ein Browser noch eine alte Darstellung zeigt, die Seite vollständig neu laden.
@@ -91,14 +91,14 @@ Das heruntergeladene Vorlagen-XML muss nur bei neuen Template-Einstellungen neu 
 
 ### Version pinnen oder zurückrollen
 
-Der Workflow publiziert bei einem Push auf `main` neben `:latest` auch `:sha-<vollständiger-commit-sha>`. Ein Versions-Tag `v0.1.1` erzeugt außerdem ein Image `:v0.1.1`, wenn `VERSION` auf `0.1.1` steht:
+Der Workflow publiziert bei einem Push auf `main` neben `:latest` auch `:sha-<vollständiger-commit-sha>`. Ein Versions-Tag `v0.2.0` erzeugt außerdem ein Image `:v0.2.0`, wenn `VERSION` auf `0.2.0` steht:
 
 ```bash
-git tag v0.1.1
-git push origin v0.1.1
+git tag v0.2.0
+git push origin v0.2.0
 ```
 
-Im Unraid-Container unter Edit den Repository-Wert auf `ghcr.io/mchusky/nordpol-chaos:v0.1.1` oder einen tatsächlich vorhandenen `sha-...`-Tag ändern und Apply klicken. Erst danach wird diese Version gezogen. Zurück auf `:latest` wechseln, wenn du wieder Updates von main erhalten willst. Alte Tags nur verwenden, solange sie im GHCR-Paket vorhanden sind. Ein Tag ist keine Datensicherung für eine laufende Partie.
+Im Unraid-Container unter Edit den Repository-Wert auf `ghcr.io/mchusky/nordpol-chaos:v0.2.0` oder einen tatsächlich vorhandenen `sha-...`-Tag ändern und Apply klicken. Erst danach wird diese Version gezogen. Zurück auf `:latest` wechseln, wenn du wieder Updates von main erhalten willst. Alte Tags nur verwenden, solange sie im GHCR-Paket vorhanden sind. Ein Tag ist keine Datensicherung für eine laufende Partie.
 
 ## 5. Netzwerk und Sicherheit
 

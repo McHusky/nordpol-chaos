@@ -12,3 +12,6 @@ Thumbs.db
 *.log
 .idea/
 .vscode/
+node_modules/
+public/vendor/
+test-artifacts/

@@ -1,0 +1,8 @@
+{
+  "name": "nordpol-chaos",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {"test": "node --test tests/motion.test.js", "vendor": "node scripts/vendor.mjs"},
+  "dependencies": {"babylonjs": "9.38.0"}
+}

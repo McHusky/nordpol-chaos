@@ -292,6 +292,9 @@ async def health(request): return web.json_response({'ok':True,'rooms':len(ROOMS
 
 def create_app():
  app=web.Application(client_max_size=16*1024); app.cleanup_ctx.append(context)
+ async def asset_cache(request,response):
+  if request.path.startswith('/assets/'): response.headers['Cache-Control']='no-cache'
+ app.on_response_prepare.append(asset_cache)
  app.router.add_get('/',index); app.router.add_get('/ws',socket); app.router.add_get('/health',health); app.router.add_static('/assets',ROOT,show_index=False)
  return app
 

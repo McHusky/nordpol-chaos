@@ -1,3 +1,22 @@
+# Testprotokoll v0.2.0
+
+## Lokal bestanden
+
+- 10 Python-Regeltests: alle vier Spielzeiten, sechs Disziplinen, Punktevergabe, Gleichstände und keine Fernabgabe.
+- 6 JavaScript-Bewegungstests: Weltgrenzen, Kollision, diagonale Normalisierung, Winkel-Interpolation, Teleport/History und lokale Korrektur.
+- Unraid-Template-Validator und JavaScript-Syntaxprüfung.
+- 100 echte WebSocket-Verbindungen am Python-Server: 10 s aktiver Test, Minimum/Median 100/104 Snapshots pro Client, Median-Abstand 100 ms / Maximum 112 ms, 75,70 MB empfangene JSON-Nutzdaten. Ablehnung des 101. Clients, Hostrechte, Bewegung, Reconnect, Stop und Reset erfolgreich.
+- Isolierter Chromium-UI-Test mit injizierten ES-Modulen, simulierten WebSocket-Nachrichten und Software-Fallback: Raum, Grafikstufe, zwei dargestellte Spieler, 240/30 Minuten, Start, FPS und Ping; keine JS-Laufzeitfehler. Beobachtet: 8 FPS im Software-Fallback (kein Babylon-Benchmark).
+
+## Noch nicht lokal verifiziert
+
+- NPM ist in dieser Umgebung nicht erreichbar (EAI_AGAIN); Babylon.js konnte nicht heruntergeladen oder ausgeführt werden.
+- Echter Chromium-End-to-End-Test wurde versucht, aber lokale Browsernavigation scheitert mit ERR_BLOCKED_BY_ADMINISTRATOR. Docker und Unraid stehen nicht zur Verfügung.
+- Der Workflow baut das Image inkl. der gepinnten Engine und prüft dann explizit den Babylon.js-Modus, zwei Browser-Verbindungen, Bewegung, Grafikstufe, FPS und Ping. Erst bei Erfolg wird das Image zu GHCR gepusht. Die neue Pipeline wurde noch nicht auf GitHub ausgeführt.
+- Keine verifizierte Ziel-FPS, keine 100 echten Browser und kein vierstündiger Echtzeittest.
+
+## Historische Testprotokolle (v0.1 / v0.1.1)
+
 # Testprotokoll – Version 0.1
 
 ## Automatisierte Regeln (Python 3.13 / aiohttp 3.13.3)

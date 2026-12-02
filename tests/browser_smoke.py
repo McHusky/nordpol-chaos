@@ -1,0 +1,85 @@
+"""Run against the built image. By default require actual Babylon WebGL.
+For source-only testing without npm, pass --allow-fallback.
+"""
+import argparse, json
+from pathlib import Path
+from playwright.sync_api import sync_playwright, expect
+
+
+def main(url, fallback=False, executable=None):
+    errors = []
+    snapshots = []
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(headless=True, executable_path=executable,
+            args=['--no-sandbox', '--enable-webgl', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-proxy-server', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'])
+        ctx = browser.new_context(viewport={'width': 1280, 'height': 800})
+        host = ctx.new_page()
+        guest = ctx.new_page()
+        for page in [host, guest]:
+            page.on('pageerror', lambda e: errors.append(str(e)))
+            page.on('console', lambda m: errors.append(m.text) if m.type == 'error' and 'BJS' in m.text else None)
+        def capture(payload):
+            try:
+                value = json.loads(payload)
+                if value.get('t') == 'state': snapshots.append(value)
+            except (TypeError, ValueError): pass
+        host.on('websocket', lambda ws: ws.on('framereceived', capture))
+        host.goto(url, wait_until='load')
+        host.wait_for_function('document.body.dataset.renderer', timeout=30000)
+        mode = host.locator('body').get_attribute('data-renderer')
+        if not fallback:
+            assert mode == 'Babylon.js', f'Expected Babylon, got {mode}'
+            host.wait_for_function("""() => {
+              const scene = BABYLON.EngineStore.LastCreatedScene;
+              return scene && scene.getMeshByName('village')?.getTotalVertices()>1000 &&
+                scene.getActiveMeshes().length>0 && scene.getMeshByName('elf:#d44e47:1')!==null;
+            }""", timeout=45000)
+        host.locator('.quality').first.select_option('low')
+        expect(host.locator('body')).to_have_attribute('data-quality', 'low')
+        host.locator('#name').fill('Browser Host')
+        host.locator('#duration').select_option('240')
+        host.locator('#create').click()
+        expect(host.locator('#hud')).to_be_visible(timeout=20000)
+        guest.goto(host.url, wait_until='load')
+        if not fallback:
+            expect(guest.locator('body')).to_have_attribute('data-renderer', 'Babylon.js', timeout=30000)
+        guest.locator('.quality').first.select_option('low')
+        guest.locator('#name').fill('Browser Guest')
+        guest.locator('#join').click()
+        expect(guest.locator('#hud')).to_be_visible(timeout=20000)
+        expect(host.locator('#population')).to_contain_text('2 / 100', timeout=20000)
+        expect(host.locator('#hostDuration')).to_have_value('240')
+        host.bring_to_front()
+        host.locator('#hostDuration').select_option('30')
+        expect(host.locator('#hostDuration')).to_have_value('30')
+        host.locator('#start').click()
+        expect(host.locator('#phaseText')).to_contain_text('Runde 1', timeout=20000)
+        host.wait_for_timeout(1200)
+        assert snapshots, 'No WebSocket snapshots captured'
+        before = snapshots[-1]
+        player_id = before['host']
+        def pos(s): return next(p[3:5] for p in s['p'] if p[0] == player_id)
+        # Sprint sideways around central tree; movement remains server-authoritative.
+        host.keyboard.down('KeyD'); host.wait_for_timeout(950); host.keyboard.up('KeyD')
+        host.wait_for_timeout(650)
+        assert pos(before) != pos(snapshots[-1]), 'Host position did not change'
+        host.keyboard.press('KeyF')
+        host.wait_for_timeout(2800)
+        host.wait_for_function("""() => Array.from(document.querySelectorAll('.diagnostics')).some(e=>/[1-9]\\d* FPS.*\\d+ ms/.test(e.textContent))""", timeout=20000)
+        expect(host.locator('#hostDuration')).to_have_value('30')
+        # Check that actual actor instances are present in the Babylon scene.
+        if not fallback:
+            host.wait_for_function("BABYLON.EngineStore.LastCreatedScene.meshes.some(m=>m.name.startsWith('elf:')&&m.thinInstanceCount>0&&m.isVisible)", timeout=20000)
+        Path('test-artifacts').mkdir(exist_ok=True)
+        host.screenshot(path='test-artifacts/browser-game.png')
+        assert not errors, errors
+        print(f'Browser smoke PASS ({mode}): two clients, graphics options, 240/30 min, movement, FPS, ping')
+        print(host.locator('.diagnostics').last.text_content())
+        browser.close()
+
+if __name__ == '__main__':
+    p = argparse.ArgumentParser()
+    p.add_argument('--url', default='http://127.0.0.1:8080')
+    p.add_argument('--allow-fallback', action='store_true')
+    p.add_argument('--executable')
+    a = p.parse_args();main(a.url, a.allow_fallback, a.executable)

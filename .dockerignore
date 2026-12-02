@@ -3,3 +3,9 @@
 !server.py
 !public/
 !public/**
+!package.json
+!scripts/
+!scripts/vendor.mjs
+public/vendor/
+!third-party/
+!third-party/BABYLON-LICENSE.txt

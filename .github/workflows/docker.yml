@@ -26,11 +26,15 @@ jobs:
           package-manager-cache: false
       - run: python -m pip install -r requirements.txt
       - run: python -m unittest discover -s tests -v
+      - run: npm test
       - name: Validate source and Unraid template
         run: |
           python -m compileall -q server.py tests scripts
           node --input-type=module --check < public/engine.js
           node --input-type=module --check < public/game.js
+          node --check public/babylon-renderer.js
+          node --check public/motion.js
+          node --check scripts/vendor.mjs
           python scripts/validate_template.py
 
   publish:
@@ -76,6 +80,10 @@ jobs:
             --label "org.opencontainers.image.version=$VERSION" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" \
             -t "$IMAGE:sha-$GITHUB_SHA" .
+      - name: Install Chromium for browser smoke test
+        run: |
+          python -m pip install playwright==1.57.0
+          python -m playwright install --with-deps chromium
       - name: Smoke test exact image and 100 WebSocket clients
         env:
           IMAGE: ${{ steps.image.outputs.name }}
@@ -91,7 +99,23 @@ jobs:
           curl -fsS http://127.0.0.1:8080/health
           curl -fsS http://127.0.0.1:8080/ -o /tmp/nordpol-index.html
           curl -fsS http://127.0.0.1:8080/assets/game.js -o /tmp/nordpol-game.js
+          curl -fsS http://127.0.0.1:8080/assets/vendor/babylon.js -o /tmp/nordpol-babylon.js
+          test -s /tmp/nordpol-babylon.js
           python tests/load_test.py --url http://127.0.0.1:8080 --seconds 10
+          # Fresh in-memory room after the load test (MAX_ROOMS=1).
+          docker restart nordpol-ci
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:8080/health; then break; fi
+            sleep 1
+          done
+          python tests/browser_smoke.py --url http://127.0.0.1:8080
+      - name: Upload browser screenshot
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: browser-smoke
+          path: test-artifacts/
+          if-no-files-found: ignore
       - name: Container logs and cleanup
         if: always()
         run: |
