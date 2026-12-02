@@ -38,7 +38,7 @@ export class SocialUI {
   const existing=new Map([...root.children].map(r=>[r.dataset.pid,r]));for(const [pid,name,color] of this.players){let row=existing.get(pid);if(!row){row=make('div','player-row');row.dataset.pid=pid;row.append(make('i','player-dot'),make('span','player-name'),make('span','voice-dot'),make('button','mute-one'));root.append(row);row.lastChild.type='button';row.lastChild.onclick=()=>{this.voice.setMuted(pid,!this.voice.muted.has(pid));this.renderPlayers(true);};}existing.delete(pid);row.children[0].style.background=color;row.children[1].textContent=name+(pid===self?' (du)':'');row.children[2].textContent=this.speakers.includes(pid)?'🎙':'';const b=row.lastChild;const muted=this.voice.muted.has(pid);b.hidden=pid===self;b.disabled=this.voice.all;b.textContent=muted?'🔇':'🔊';b.title=muted?'Stummschaltung aufheben':name+' stummschalten';b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',String(muted||this.voice.all));}
   for(const r of existing.values())r.remove();
  }
- scare(){if(this.scareOff||document.hidden)return;clearTimeout(this.scareTimer);const el=$('krampus');el.hidden=false;this.scareTimer=setTimeout(()=>{el.hidden=true;},2200);}
+ scare(){if(this.scareOff||document.hidden)return;clearTimeout(this.scareTimer);const el=$('krampus');el.hidden=true;void el.offsetWidth;el.hidden=false;this.scareTimer=setTimeout(()=>{el.hidden=true;},2200);}
  welcome(room,token,entries=[]){this.voice.reconnect(room,token);this.receiveChat(entries);this.refreshMic();}
  leave(){this.voice.leave();this.close();this.players=[];this.speakers=[];this.chatSeq=0;this.listKey='';this.unseen=0;$('chatLog').replaceChildren();$('playerList').replaceChildren();this.badge();clearTimeout(this.scareTimer);$('krampus').hidden=true;}
 }

@@ -1,7 +1,7 @@
 """Run against the built image. By default require actual Babylon WebGL.
 For source-only testing without npm, pass --allow-fallback.
 """
-import argparse, json
+import argparse, gzip, json
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
@@ -9,6 +9,7 @@ from playwright.sync_api import sync_playwright, expect
 def main(url, fallback=False, executable=None):
     errors = []
     snapshots = []
+    compressed = []
     with sync_playwright() as pw:
         browser = pw.chromium.launch(headless=True, executable_path=executable,
             args=['--no-sandbox', '--enable-webgl', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-proxy-server', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'])
@@ -20,8 +21,10 @@ def main(url, fallback=False, executable=None):
             page.on('console', lambda m: errors.append(m.text) if m.type == 'error' and 'BJS' in m.text else None)
         def capture(payload):
             try:
-                value = json.loads(payload)
-                if value.get('t') == 'state': snapshots.append(value)
+                value = json.loads(gzip.decompress(payload) if isinstance(payload,bytes) else payload)
+                if value.get('t') == 'state':
+                    snapshots.append(value)
+                    if isinstance(payload,bytes): compressed.append(True)
             except (TypeError, ValueError): pass
         host.on('websocket', lambda ws: ws.on('framereceived', capture))
         host.goto(url, wait_until='load')
@@ -32,8 +35,12 @@ def main(url, fallback=False, executable=None):
             host.wait_for_function("""() => {
               const scene = BABYLON.EngineStore.LastCreatedScene;
               return scene && scene.getMeshByName('village')?.getTotalVertices()>1000 &&
-                scene.getActiveMeshes().length>0 && scene.getMeshByName('roof-factory')?.getTotalVertices()>0 && scene.getMeshByName('roof-bakery')?.getTotalVertices()>0 && scene.getMeshByName('elf:coat:#d44e47')!==null && scene.getMeshByName('aurora')?.getTotalVertices()>0;
+                scene.getActiveMeshes().length>0 && scene.getMeshByName('roof-factory')?.getTotalVertices()>0 && scene.getMeshByName('roof-bakery')?.getTotalVertices()>0 && scene.getMeshByName('elf:coat:#d44e47')!==null && scene.getMeshByName('aurora')?.getTotalVertices()>0 &&
+                ['festive-lights','moon-stars','detail-wood','detail-snow'].every(n=>scene.getMeshByName(n)?.getTotalVertices()>0);
             }""", timeout=45000)
+        host.locator('.quality').first.select_option('high')
+        expect(host.locator('body')).to_have_attribute('data-quality', 'high')
+        host.wait_for_timeout(500)
         host.locator('.quality').first.select_option('low')
         expect(host.locator('body')).to_have_attribute('data-quality', 'low')
         host.locator('#name').fill('Browser Host')
@@ -102,6 +109,7 @@ def main(url, fallback=False, executable=None):
         expect(host.locator('#pauseBanner')).to_be_hidden(timeout=20000)
         host.wait_for_timeout(1200)
         assert snapshots, 'No WebSocket snapshots captured'
+        if host.evaluate("typeof DecompressionStream==='function'"): assert compressed, 'No compressed snapshots'
         before = snapshots[-1]
         player_id = before['host']
         def pos(s): return next(p[3:5] for p in s['p'] if p[0] == player_id)

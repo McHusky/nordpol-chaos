@@ -1,5 +1,5 @@
 """Christmas Chaos: server-authoritative, in-memory multiplayer game."""
-import asyncio, json, math, os, random, secrets, time, logging
+import asyncio, gzip, json, math, os, random, secrets, time, logging
 from pathlib import Path
 from aiohttp import web, WSMsgType
 import voice
@@ -106,7 +106,7 @@ class Player:
   self.id=secrets.token_hex(4); self.token=secrets.token_urlsafe(24)
   self.name=clean_name(name); self.color=color if color in COLORS else random.choice(COLORS)
   self.ws=ws; self.offline=0; self.x,self.z=spawn(); self.y=0.; self.vy=0.; self.a=0.
-  self.mx=self.mz=0.; self.run=False; self.last_input=now(); self.kx=self.kz=0.
+  self.mx=self.mz=self.slide_x=self.slide_z=0.; self.run=False; self.last_input=now(); self.kx=self.kz=0.
   self.item=''; self.work=0.; self.work_station=''; self.raw=self.total=0; self.last_action=self.last_shot=self.last_push=0.
   self.hat=cosmetic(hat,HATS); self.skin=cosmetic(skin,SKINS)
   self.emote=''; self.emote_at=-100.; self.last_emote=-100.
@@ -234,7 +234,7 @@ class Room:
   self.players={k:p for k,p in self.players.items() if p.online}
   self.seed_toys(); self.clear_chaos()
   for p in self.players.values():
-   p.seat=p.toy=''; p.ammo=0; p.emote=''; p.total=p.raw=0; p.item=''; p.work=0.; p.work_station=''; p.x,p.z=spawn(); p.kx=p.kz=p.mx=p.mz=p.y=p.vy=0; p.run=False; p.checkpoint=0; p.answered=-1; p.answer=-1
+   p.seat=p.toy=''; p.ammo=0; p.emote=''; p.total=p.raw=0; p.item=''; p.work=0.; p.work_station=''; p.x,p.z=spawn(); p.kx=p.kz=p.mx=p.mz=p.slide_x=p.slide_z=p.y=p.vy=0; p.run=False; p.checkpoint=0; p.answered=-1; p.answer=-1
  def start(self,d):
   if d not in DURATIONS: return
   self.reset(); self.duration=d; self._started_us=clock_us(now())
@@ -250,7 +250,7 @@ class Room:
  def pause(self,t):
   if self._started_us is None or self.phase in ('lobby','final') or self.paused_at is not None: return False
   self.paused_at=t; self.clear_chaos()
-  for p in self.players.values(): p.mx=p.mz=0; p.run=False
+  for p in self.players.values(): p.mx=p.mz=p.slide_x=p.slide_z=0; p.run=False
   self.emit('Spielpause. Zeit und Punkte sind eingefroren.'); return True
  def resume(self,t):
   if self.paused_at is None: return False
@@ -292,7 +292,7 @@ class Room:
   if idx!=self.round:
    self.award(); self.round=idx; self.game=self.schedule[idx] if idx<len(self.schedule) else GAMES[idx%len(GAMES)]; self.phase='free'; self.projectiles=[]; self.stars=[]; self.last_result=[]
    self.seed_props(); self.seed_toys(); self.ornaments=[]; self.belt_items=[]; self.tree_count=0; self.tree_decorations=[]; self.quiz_index=-1; self.quiz_order=[]; self.weather=['twilight','night','day'][idx%3]; self.modifier='normal' if idx<6 else ['turbo','normal','lowgravity'][idx%3]
-   for p in self.players.values(): p.raw=0; p.item=''; p.work=0.; p.work_station=''; p.checkpoint=0; p.answered=-1; p.answer=-1
+   for p in self.players.values(): p.raw=0; p.item=''; p.work=0.; p.work_station=''; p.slide_x=p.slide_z=0.; p.checkpoint=0; p.answered=-1; p.answer=-1
   phase='free' if inside_us<FREE_US else 'contest' if inside_us<CONTEST_END_US else 'results'
   if phase!=self.phase:
    self.phase=phase
@@ -442,10 +442,7 @@ class Room:
   elif g=='snowman':
    if p.item=='snow' and near(p,'snowman'): p.raw+=10; p.item=''
    elif not p.item and near(p,'snowpile'): p.item='snow'
-  elif g=='race':
-   x,z=RACE[p.checkpoint%len(RACE)]
-   if (p.x-x)**2+(p.z-z)**2<3.2**2 and clear_line(p.x,p.z,x,z):
-    p.checkpoint+=1; p.raw+=5+(20 if p.checkpoint%len(RACE)==0 else 0)
+  elif g=='race': self.race_checkpoint(p)
   elif g=='quiz' and 0<=self.quiz_index<len(self.quiz_order):
    if p.answered==self.quiz_index: return
    for i,station in enumerate(QUIZ_STATIONS):
@@ -457,6 +454,12 @@ class Room:
    for i,s in enumerate(self.stars):
     if (p.x-s[1])**2+(p.z-s[2])**2<2.2**2 and clear_line(p.x,p.z,s[1],s[2]):
      p.raw+=5 if g=='ice' else 10; self.stars[i]=self.new_star(s[0]) if g=='ice' else self.new_hunt(s[0]); break
+ def race_checkpoint(self,p):
+  x,z=RACE[p.checkpoint%len(RACE)]
+  if (p.x-x)**2+(p.z-z)**2<3.2**2 and clear_line(p.x,p.z,x,z):
+   p.checkpoint+=1; p.raw+=5+(20 if p.checkpoint%len(RACE)==0 else 0)
+   return True
+  return False
  def move_axis(self,p,x,z):
   x,z=clamp(x,BOUNDS[0],BOUNDS[1]),clamp(z,BOUNDS[2],BOUNDS[3])
   if blocked(x,z) or not clear_line(p.x,p.z,x,z,.45): return False
@@ -473,8 +476,16 @@ class Room:
     else: continue
    if t-p.last_input>0.6: p.mx=p.mz=0; p.run=False
    speed=(9.0 if p.run else 6.0)*(1.25 if self.modifier=='turbo' else 1)
-   dx=((0 if t<p.knock_until else p.mx*speed)+p.kx)*dt; dz=((0 if t<p.knock_until else p.mz*speed)+p.kz)*dt
-   self.move_axis(p,p.x+dx,p.z); self.move_axis(p,p.x,p.z+dz)
+   vx,vz=(0.,0.) if t<p.knock_until else (p.mx*speed,p.mz*speed)
+   ice=self.phase=='contest' and self.game=='ice' and (p.x-36)**2+(p.z-34)**2<12**2 and p.y<.15
+   if ice:
+    # Slippery momentum: braking and steering take time; collisions still win.
+    a=1-math.exp(-dt*2.7); p.slide_x+=(vx-p.slide_x)*a; p.slide_z+=(vz-p.slide_z)*a; vx,vz=p.slide_x,p.slide_z
+   else: p.slide_x,p.slide_z=vx,vz
+   dx=(vx+p.kx)*dt; dz=(vz+p.kz)*dt
+   if not self.move_axis(p,p.x+dx,p.z): p.slide_x=0.
+   if not self.move_axis(p,p.x,p.z+dz): p.slide_z=0.
+   if self.phase=='contest' and self.game=='race': self.race_checkpoint(p)
    self.advance_work(p,dt); self.bounce_tick(p,t)
    decay=math.exp(-dt*5); p.kx*=decay; p.kz*=decay
    if p.y>0 or p.vy>0:
@@ -539,7 +550,7 @@ async def socket(request):
   try: same_origin=urlsplit(origin).netloc.lower()==request.host.lower()
   except ValueError: same_origin=False
   if not same_origin: raise web.HTTPForbidden(text='Cross-origin WebSocket not allowed')
- ws=web.WebSocketResponse(heartbeat=20,max_msg_size=4096,compress=False)
+ ws=web.WebSocketResponse(heartbeat=20,max_msg_size=4096,compress=False,protocols=('nordpol-gzip-v1',))
  await ws.prepare(request); room=p=None; window=now(); count=0
  async def join_timeout():
   await asyncio.sleep(15)
@@ -570,7 +581,7 @@ async def socket(request):
      if cmd=='resume':
       token=m.get('token'); p=next((x for x in room.players.values() if x.token==token),None)
       if p is None: await error(ws,'Sitzung abgelaufen. Bitte erneut beitreten.'); continue
-      old=p.ws; p.ws=ws; p.offline=0; p.mx=p.mz=0
+      old=p.ws; p.ws=ws; p.offline=0; p.mx=p.mz=p.slide_x=p.slide_z=0
       if old and old is not ws and not old.closed: await old.close(code=4000,message=b'Reconnected')
      else:
       if room.locked: await error(ws,'Der Gastgeber hat den Raum gesperrt.'); continue
@@ -631,12 +642,17 @@ async def socket(request):
  return ws
 
 async def broadcast(room,payload):
+ # Compress once per room, not once per connected player. Only negotiated
+ # clients receive gzip snapshots; control messages remain ordinary JSON.
+ compressed=None
+ if any(p.online and p.ws.ws_protocol=='nordpol-gzip-v1' for p in room.players.values()):
+  compressed=gzip.compress(payload.encode('utf-8'),compresslevel=1,mtime=0)
  async def one(p):
   if not p.online: return
   try:
    transport=p.ws._writer.transport
    if transport.get_write_buffer_size()>256*1024: await p.ws.close(code=1013,message=b'Slow connection'); return
-   await asyncio.wait_for(p.ws.send_str(payload),.25)
+   await asyncio.wait_for(p.ws.send_bytes(compressed) if p.ws.ws_protocol=='nordpol-gzip-v1' and compressed is not None else p.ws.send_str(payload),.25)
    if p.scare_pending:
     p.scare_pending=False; await asyncio.wait_for(send(p.ws,{'t':'scare','kind':'krampus'}),.25)
   except (ConnectionError,asyncio.TimeoutError,AttributeError): pass

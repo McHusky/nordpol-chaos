@@ -32,6 +32,7 @@ jobs:
       - run: python tests/social_network.py
       - run: python tests/chaos_network.py
       - run: python tests/chaos_load.py
+      - run: python tests/compression_load.py --seconds 10
       - run: python tests/voice_load.py
       - run: python tests/world_load.py
       - name: Validate source and Unraid template
@@ -47,6 +48,9 @@ jobs:
           node --check public/voice-capture.js
           node --check public/social.js
           node --check public/sfx.js
+          node --check public/camera.js
+          node --check public/visuals.js
+          node --check public/wire.js
           node --check scripts/vendor.mjs
           python scripts/validate_template.py
 

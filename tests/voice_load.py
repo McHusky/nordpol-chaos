@@ -1,5 +1,5 @@
 """100 live game clients plus 100 voice-relay connections, with 8 synthetic speakers."""
-import asyncio, math, sys, time, statistics
+import asyncio, gzip, json, math, sys, time, statistics
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from aiohttp import ClientSession, TCPConnector, WSMsgType
@@ -10,7 +10,7 @@ async def main():
  s.ROOMS.clear()
  async with TestServer(s.create_app()) as app, ClientSession(connector=TCPConnector(limit=0)) as session:
   async def connect(m):
-   ws=await session.ws_connect(app.make_url('/ws'));await ws.send_json(m);w=await until(ws,'welcome');return ws,w
+   ws=await session.ws_connect(app.make_url('/ws'),protocols=['nordpol-gzip-v1']);assert ws.protocol=='nordpol-gzip-v1';await ws.send_json(m);w=await until(ws,'welcome');return ws,w
   host,h=await connect({'t':'create','name':'Host'});games=[(host,h)]+await asyncio.gather(*(connect({'t':'join','room':h['room'],'name':f'Bot {i}'}) for i in range(99)))
   async def audio(w):
    ws=await session.ws_connect(app.make_url('/voice'));await ws.send_json({'room':w['room'],'token':w['token']});await until(ws,'ready');return ws
@@ -37,8 +37,8 @@ async def main():
     while time.monotonic()<end:
      try:m=await asyncio.wait_for(ws.receive(),.5)
      except asyncio.TimeoutError:continue
-     assert m.type==WSMsgType.TEXT,m
-     if m.json().get('t')=='state':
+     assert m.type in (WSMsgType.TEXT,WSMsgType.BINARY),m
+     if (json.loads(gzip.decompress(m.data)) if m.type==WSMsgType.BINARY else m.json()).get('t')=='state':
       game_count[i]+=1;t=time.monotonic()
       if i==0 and last:gaps.append(t-last)
       last=t

@@ -1,21 +1,21 @@
-# Update auf Nordpol Chaos 1.0.0-rc.5 – Bonk & Bounce
+# Update auf Nordpol Chaos 1.0.0-rc.6 – Quality & Feel
 
-Dieses Delta baut auf rc.4 auf. Für ältere Stände das vollständige Repository-Paket verwenden.
+Das Delta baut auf rc.5 auf. Bei einem älteren Stand das vollständige Repository-Paket verwenden.
 
-1. ZIP entpacken und alle enthaltenen Dateien in das bestehende Repository übernehmen, auch `.github/workflows/docker.yml` und die neue Datei `public/sfx.js`.
-2. Änderungen prüfen, committen (`feat: bonk and bounce chaos update`) und auf `main` pushen. Die bestehenden Tests, der neue Chaos-Lasttest, der echte Web-Audio-Test in Chromium, der Docker-Build, der Babylon-Browsertest und der Mikrofon-Test müssen vor der Veröffentlichung bestehen.
-3. Laufende Partien beenden, bestehenden Unraid-Container nach erfolgreichem Build aktualisieren, Browser vollständig neu laden. Im Startmenü steht `v1.0.0-rc.5`. Gleiches Image (`ghcr.io/mchusky/nordpol-chaos:latest`), gleiche Ports, kein zusätzliches Template oder Appdata.
+1. ZIP entpacken und alle enthaltenen Dateien in das bestehende Repository übernehmen, auch `.github/workflows/docker.yml` und die neuen Module `camera.js`, `visuals.js`, `wire.js`.
+2. Änderungen prüfen, committen (`feat: polish camera, visuals, audio and network performance`) und auf `main` pushen. Die bestehenden und erweiterten Tests müssen erfolgreich sein, bevor das Docker-Image veröffentlicht wird.
+3. Laufende Partien beenden, den bestehenden Unraid-Container nach erfolgreichem Build aktualisieren, Browser vollständig neu laden. Im Startmenü steht `v1.0.0-rc.6`. Gleiches Image (`ghcr.io/mchusky/nordpol-chaos:latest`), gleiche Ports und Template. Ein Neustart beendet laufende Partien.
 
 ## Was du direkt ausprobieren kannst
 
-- **Q:** einen Wichtel vor dir boxen (Lobby/Vorbereitung). Er fällt kurz um und steht wieder auf; keine Punkte. Rechtsklick schubst wie zuvor. Auf Bänken ist man vor Boxschlägen geschützt.
-- **G / F:** Spielzeug aufnehmen / schießen. Minigun, Geschenkewerfer und Blaster haben unterschiedliche räumliche Sounds. Falls stumm, oben `Ton aktivieren` drücken. Der Sprachchat bleibt unabhängig davon.
-- **E / H:** freies Geschenk aufnehmen und als Überraschung öffnen. Konfetti, Federsprung oder ein zufälliges Spielzeug.
-- **J:** Partyhupe. Auch im Sitzen nutzbar, alle drei Sekunden.
-- Vier farbige Sprungbretter im Dorf ausprobieren. Orange Punkte auf der Minimap.
+- Erster Linksklick auf die Spielwelt oder V erfasst die Maus. Maus bewegt die Kamera direkt; WASD folgt der Blickrichtung. Weitere Linksklicks werfen/schießen, Rechtsklick schubst. Esc oder V gibt die Maus frei. Mittlere Taste halten und ziehen als Alternative. Mausrad zoomt. Sensitivität und invertierte Y-Achse im HUD einstellbar. In Gebäuden zieht sich die Kamera vor Wänden automatisch heran.
+- Grafikqualität Hoch ausprobieren: mehr Schnee- und Trefferpartikel, Festbeleuchtung mit optionalem Glow. Mittel/Niedrig für schwache Endgeräte; entfernte Spieler werden vereinfacht dargestellt.
+- Q boxt; Treffer, Rückstoß, Waffenschüsse und Laufen geben deutlicheres visuelles Feedback. In den Wettbewerben erscheinen Rundenbanner und beim Punktgewinn ein kurzer Punktehinweis.
+- Krampus: Spielton aktivieren und persönliche Krampus-Abschaltung im Spielermenü kontrollieren. Die zufällige private Einblendung hat jetzt einen eigenen Knurr-/Rassel-Sound. Er ist nicht in ausgeblendeten Tabs aktiv.
+- Im Rundlauf den nächsten Checkpoint durchlaufen (E weiterhin möglich). In der Eis-Arena beschleunigen und bremsen Wichtel mit Trägheit, außerhalb der Eisfläche gilt normale Bewegung.
 
-Boxen, Geschenköffnen, Hupen und Sprungbretter sind auf freie Spielphasen begrenzt. Alle Wettbewerbe, Pausen, Spielzeiten (30/60/120/240 Minuten), zufälligen Skins, Chat, Emotes und Sprachchat bleiben erhalten. Für Mikrofonzugriff weiterhin vertrauenswürdiges HTTPS oder localhost nutzen.
+## Betrieb und Tests
 
-## Hinweis
+Komprimierte Spiel-Snapshots werden automatisch ausgehandelt, bei älteren Browsern bleibt JSON möglich. Kein zusätzliches Setup. Voice benötigt wie bisher vertrauenswürdiges HTTPS oder localhost für Mikrofonzugriff; der kombinierte Lasttest prüft Spiel- und Voice-Relay gemeinsam. Keine Änderungen an den vier Partiedauern oder den neun Wettbewerben.
 
-Die Boxanimation ist eine prozedurale Cartoon-Ganzkörperpose, keine vollständige Ragdoll-Physik. Die räumlichen Sounds werden im Browser erzeugt; kein zusätzlicher Audiostream für Spielgeräusche. Testprotokoll in `TEST_RESULTS.md`. Rollback über das zuvor erfolgreich gebaute SHA-/Versionsimage. Ein Serverneustart beendet laufende Partien.
+`TEST_RESULTS.md` unterscheidet lokal nachgewiesene Ergebnisse und offene Prüfungen. Die echte Babylon-Darstellung, Docker und Mikrofon zwischen zwei echten Browsern werden in GitHub Actions vor Veröffentlichung geprüft. Die Grafik bleibt prozedural; kein 100-Menschen- oder Vierstunden-Echtzeittest. Rollback über das zuvor erfolgreich gebaute SHA-/Versionsimage. Bei Rendering-Problemen zunächst Mittel/Niedrig versuchen.

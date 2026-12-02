@@ -15,6 +15,7 @@ export const SFX_PRESETS=Object.freeze({
  spring:[['triangle',140,870,.28,.12,0],['sine',870,420,.15,.075,.21]],
  surpriseConfetti:[['noise',3000,600,.18,.07,0],['sine',740,1040,.19,.065,.02],['sine',980,1310,.18,.05,.10]],
  springpad:[['triangle',120,850,.24,.12,0],['sine',820,450,.14,.075,.18]],
+ krampus:[['sawtooth',83,39,.48,.12,0],['triangle',119,57,.49,.15,0],['noise',420,105,.49,.13,0],['square',620,160,.24,.055,.05],['triangle',197,71,.42,.09,.38],['noise',1300,270,.22,.07,.45]],
  bonus:[['sine',523,620,.13,.075,0],['sine',659,780,.14,.075,.11],['sine',880,1047,.23,.075,.22]],
 });
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -27,7 +28,7 @@ export class ChaosSfx{
  constructor(ctx){this.ctx=ctx;this.active=0;this.bus=ctx.createGain();this.bus.gain.value=.78;this.compressor=ctx.createDynamicsCompressor();this.bus.connect(this.compressor);this.compressor.connect(ctx.destination);
   this.noise=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*.5),ctx.sampleRate);const data=this.noise.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
  }
- play(kind,mix){const c=this.ctx,preset=Object.hasOwn(SFX_PRESETS,kind)?SFX_PRESETS[kind]:null;if(!preset||c.state!=='running'||!mix||!Number.isFinite(mix.gain)||mix.gain<.012||this.active>=24)return false;
+ play(kind,mix){const c=this.ctx,preset=Object.hasOwn(SFX_PRESETS,kind)?SFX_PRESETS[kind]:null;if(!preset||c.state!=='running'||!mix||!Number.isFinite(mix.gain)||mix.gain<.012||(this.active>=24&&kind!=='krampus'))return false;
   const out=c.createGain();out.gain.value=clamp(mix.gain,0,1);const pan=typeof c.createStereoPanner==='function'?c.createStereoPanner():null;
   if(pan){pan.pan.value=clamp(mix.pan||0,-1,1);out.connect(pan);pan.connect(this.bus);}else out.connect(this.bus);
   this.active++;let pending=preset.length;const start=c.currentTime;

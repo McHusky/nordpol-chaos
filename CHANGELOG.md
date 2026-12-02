@@ -1,3 +1,11 @@
+# 1.0.0-rc.6 - Quality & Feel
+
+- Pointer Lock, einstellbare Maussteuerung, Zoom, Kamera-Kollision und Fokus-/Menübereinigung der Eingaben.
+- Weichere Wichtelgeometrie, Lauf-/Sprint-/Trefferbewegungen und Waffenrückstoß, neue Schnee- und Trefferpartikel, Kontaktschatten, zusätzliche Fassaden- und Himmelsdetails, optionales Glow.
+- Eigener Krampus-Sound mit Knurren und Rasseln; Schreck-Animation, Tonpräferenz und Opt-out respektiert.
+- Punktefeedback, Rundenbanner, automatisch registrierte Lauf-Checkpoints und träge Eissteuerung.
+- Einmal je Raum komprimierte Gzip-Snapshots mit Legacy-Fallback; erweiterte Kamera-, Mechanik-, Kompressions- und Voice-Tests. Bestehende GitHub-/Unraid-Konfiguration kompatibel.
+
 # 1.0.0-rc.5 - Bonk & Bounce
 
 - 15 selbst erzeugte, räumlich lokalisierte Web-Audio-Effekte; unterscheidbare Waffensounds, Treffer und Konfetti.

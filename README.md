@@ -1,6 +1,6 @@
 # Nordpol Chaos
 
-**Version 1.0.0-rc.5** – Release-Kandidat der Weihnachtsolympiade, selbst hostbares 3D-Multiplayer-Browsergame. Eigenständiges Design mit prozeduralen Modellen, ohne Original-Assets des Steam-Spiels.
+**Version 1.0.0-rc.6** – Release-Kandidat der Weihnachtsolympiade, selbst hostbares 3D-Multiplayer-Browsergame. Eigenständiges Design mit prozeduralen Modellen, ohne Original-Assets des Steam-Spiels.
 
 Ein verschneites Dorf, 4.608 zufällige Wichtel-Kombinationen, neun Disziplinen, freies Chaos und eine Gesamtwertung. Einladungslink statt Installation oder Accounts. Desktop-Browser, Tastatur und Maus. Bis zu 100 Plätze pro Raum; 100 simulierte WebSocket-Verbindungen wurden getestet, nicht 100 echte 3D-Browser über das Internet.
 
@@ -10,7 +10,7 @@ Ein verschneites Dorf, 4.608 zufällige Wichtel-Kombinationen, neun Disziplinen,
 
 - Bestehende Installation: Dateien auf GitHub übernehmen, Actions abwarten, Unraid **Check for Updates** / **Update**. Kein neues Template und keine neue Portfreigabe erforderlich.
 - Neue Installation: [Unraid-Setup](UNRAID_SETUP_DE.md), [XML-Template](unraid-templates/nordpol-chaos.xml).
-- [Update auf rc.5](UPDATE_1.0_DE.md) · [Testprotokoll](TEST_RESULTS.md) · [Changelog](CHANGELOG.md)
+- [Update auf rc.6](UPDATE_1.0_DE.md) · [Testprotokoll](TEST_RESULTS.md) · [Changelog](CHANGELOG.md)
 
 Wichtig: Ein Neustart beendet laufende Partien. Automatische Container-Updates während der Veranstaltung deaktivieren. Dieses Paket erstellt keinen GitHub-Commit oder externen Build selbst.
 
@@ -69,7 +69,8 @@ Alle Punktentscheidungen und Objektinteraktionen werden serverseitig geprüft. D
 | Überraschungsgeschenk öffnen | H (mit Geschenk in der Hand) |
 | Partyhupe | J |
 | Gegenstand ablegen | R |
-| Kamera drehen | Maus ziehen oder V für Maussteuerung |
+| Kamera drehen | Erster Linksklick oder V: Mausfang; Esc/V: Freigabe; alternativ mittlere Maustaste ziehen |
+| Kamera zoomen | Mausrad |
 | Emotes | B (Menü) oder 1–9 (Schnellwahl) |
 | Spielzeug aufnehmen / verwerfen | G / X |
 | Auf Bank setzen / aufstehen | C (auch Bewegung oder Sprung steht auf) |
@@ -78,6 +79,14 @@ Alle Punktentscheidungen und Objektinteraktionen werden serverseitig geprüft. D
 | Raumchat | Enter |
 
 In Lobby und Vorbereitung gibt es synchronisierte, frei liegende Geschenke sowie die Geschenkekiste. Aufheben mit E, werfen mit F, ablegen mit R. Geschenke können nach dem Wurf wieder aufgesammelt werden, sofern Platz und Position gültig sind. Während Disziplinen bleiben Aufgabenobjekte an die Regeln gebunden. Die Ton-Taste schaltet Wind, Spielsignale und Waffensounds unabhängig vom Sprachchat an/aus. Beim erstmaligen Raumbeitritt wird der Ton nach Möglichkeit per Benutzerinteraktion aktiviert; die persönliche Einstellung wird gespeichert. Grafikqualität (Niedrig/Mittel/Hoch), FPS und Ping sind im Spiel sichtbar.
+
+## Quality & Feel (rc.6)
+
+- Direkte Maussteuerung mit Pointer Lock, einstellbarer Sensitivität und optional invertierter Y-Achse; erster Klick erfasst die Maus und schießt nicht. Kameraabstand per Mausrad, automatische Wandvermeidung und sanfte Rückkehr.
+- Winterdetails, Schneekanten, Fensterläden, Mond und Sterne, leuchtende Festbeleuchtung, optionale Glow-Effekte (Hoch), weiche Charaktergeometrie und Bodenkontaktschatten. Entfernte Wichtel werden vereinfacht dargestellt. Mehr Schneestaub und Trefferpartikel, verfeinerte Lauf-/Sprint-, Schlag- und Rückstoßposen. Prozedurale Modelle bleiben Grundlage.
+- Krampus mit einem eigenen synthetischen Knurr-/Rassel-Effekt und kurzer animierter Einblendung. Ton und persönliche Abschaltung bleiben respektiert; keine Schrecksounds in ausgeblendeten Tabs.
+- Direktes Trefferfeedback, Punktanzeige und Rundenbanner; Checkpoints beim Durchlaufen statt nur E, Eis mit spürbarer Trägheit im Eis-Wettbewerb.
+- Gzip-Snapshots über ausgehandeltes WebSocket-Subprotokoll. Einmal pro Raum komprimiert, unkomprimierter JSON-Fallback für ältere Clients. Voice und Steuerpakete bleiben getrennt. Im 20-s-Lokaltest mit 99 komprimierten und einem alten Client 69,2 % weniger Snapshot-Nutzdaten als unkomprimiert; kein WAN-Benchmark.
 
 ## Bonk & Bounce (rc.5)
 
@@ -96,7 +105,7 @@ In Lobby und Vorbereitung gibt es synchronisierte, frei liegende Geschenke sowie
 - **Zufällige Skins:** sechs Kleidungssilhouetten/Accessoire-Stile (klassisch, Schal, Bäckerschürze, Rentierweste, Schneemannkostüm, königlicher Umhang) plus neue Mützen und Farbvarianten. Insgesamt 4.608 Kombinationen, nicht 4.608 unabhängige Modelle.
 - **Sitzplätze:** sechs Bänke mit je zwei serverseitig reservierten Plätzen. Von der Vorderseite mit C hinsetzen, im Sitzen Emotes benutzen. C, Bewegung oder Sprung zum Aufstehen. In der freien Spielphase; bei Wettbewerbsbeginn stehen alle automatisch auf.
 - **Zwölf Emotes:** Winken, Tanzen, Jubeln, Verbeugen, Klatschen, Lachen, Dab, Muskeln zeigen, Frieren, Facepalm, Herz, Pirouette.
-- **Krampus:** nach anfänglicher Wartezeit wählt der Server alle 50–110 s zufällig einen verbundenen Spieler, mit mindestens vier Minuten Abstand pro Spieler. Nur diese Person erhält eine kurze Monster-Einblendung; optional ein leiser Sound bei aktivierten Spielsounds. Kein Einfluss auf Punkte und Steuerung, keine Blitzlichter, Abschaltung in der Spielerliste, reduzierte Animation bei entsprechender Systemeinstellung. Keine KI-Verfolgung oder permanent sichtbares Monster.
+- **Krampus:** nach anfänglicher Wartezeit wählt der Server alle 50–110 s zufällig einen verbundenen Spieler, mit mindestens vier Minuten Abstand pro Spieler. Nur diese Person erhält eine kurze Monster-Einblendung; ein eigener Knurr-/Rassel-Sound bei aktivierten Spielsounds. Kein Einfluss auf Punkte und Steuerung, keine Blitzlichter, Abschaltung in der Spielerliste, reduzierte Animation bei entsprechender Systemeinstellung. Keine KI-Verfolgung oder permanent sichtbares Monster.
 
 ### Spielzeugwaffen
 

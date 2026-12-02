@@ -26,16 +26,18 @@ export function inputVector(keys,yaw,lastAim,aim=false){
  const mag=Math.max(1,Math.hypot(x,z));x/=mag;z/=mag;
  return {x,z,a:aim?yaw:Math.abs(x)+Math.abs(z)>.1?Math.atan2(x,z):lastAim,run:keys.has('ShiftLeft')||keys.has('ShiftRight')};
 }
-export function predict(p,input,dt,now,rtt,speedScale=1){
+export function predict(p,input,dt,now,rtt,speedScale=1,ice=false){
  dt=clamp(dt,0,.1);const speed=(input.run?9:6)*speedScale;
+ let vx=input.x*speed,vz=input.z*speed;
+ if(ice){const a=1-Math.exp(-dt*2.7);p.slideX=(p.slideX||0)+(vx-(p.slideX||0))*a;p.slideZ=(p.slideZ||0)+(vz-(p.slideZ||0))*a;vx=p.slideX;vz=p.slideZ;}else{p.slideX=vx;p.slideZ=vz;}
  // Advance the local avatar immediately, then gently correct toward a bounded
  // estimate of server position. This is continuous-input prediction, not exact replay.
- [p.x,p.z]=move(p.x,p.z,input.x*speed*dt,input.z*speed*dt);
+ const [nx,nz]=move(p.x,p.z,vx*dt,vz*dt);if(Math.abs(nx-p.x)<1e-8&&Math.abs(vx)>.1)p.slideX=0;if(Math.abs(nz-p.z)<1e-8&&Math.abs(vz)>.1)p.slideZ=0;p.x=nx;p.z=nz;
  const age=clamp((now-p.received+(rtt||0)*.5)/1000,0,.18);
- const [tx,tz]=move(p.tx,p.tz,input.x*speed*age,input.z*speed*age);
+ const [tx,tz]=move(p.tx,p.tz,vx*age,vz*age);
  const err=Math.hypot(tx-p.x,tz-p.z),ease=1-Math.exp(-dt*8);
- if(err>3.5){p.x=p.tx;p.z=p.tz;}else [p.x,p.z]=move(p.x,p.z,(tx-p.x)*ease,(tz-p.z)*ease);
- p.y+=(p.ty-p.y)*(1-Math.exp(-dt*18));p.a+=angleDelta(p.a,input.a)*(1-Math.exp(-dt*18));p.moving=Math.hypot(input.x,input.z)>.1;
+ if(err>3.5){p.x=p.tx;p.z=p.tz;p.slideX=p.slideZ=0;}else [p.x,p.z]=move(p.x,p.z,(tx-p.x)*ease,(tz-p.z)*ease);
+ p.y+=(p.ty-p.y)*(1-Math.exp(-dt*18));p.a+=angleDelta(p.a,input.a)*(1-Math.exp(-dt*18));p.moving=Math.hypot(vx,vz)>.25;
 }
 export function sample(history,t){
  if(!history.length)return null;
