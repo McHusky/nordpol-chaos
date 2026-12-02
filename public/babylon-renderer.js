@@ -1,4 +1,4 @@
-import {Mesh as Geometry,gift,star,ornament,cargo,worldRoofs} from './engine.js';
+import {Mesh as Geometry,gift,star,ornament,cargo,worldRoofs,toyMesh} from './engine.js';
 import {inside} from './world-layout.js';
 import {avatarMeshes,avatarParts,COLORS,HATS,SKINS} from './avatar.js';
 const ITEMS=['gift','toy','ornament','cookie','dough','snow',...['red','green','blue'].flatMap(c=>['toy-'+c,'gift-'+c]),...['red','blue','gold'].map(c=>'ornament-'+c)];
@@ -30,10 +30,12 @@ export class BabylonRenderer {
   this.workers=[[25,-27,Math.PI,'#3da66d'],[43,-23,0,'#d44e47'],[25,-19,Math.PI,'#4d91db'],[43,-31,0,'#f0af41']].map(([x,z,a,color],i)=>({x,z,y:0,a,color,hat:'elf',skin:SKINS[i],moving:false,emote:'wave',emoteAge:0,item:''}));
   this.demo=COLORS.map((color,i)=>({color,hat:HATS[i%HATS.length],skin:SKINS[i%SKINS.length],item:i%3===0?'gift':'',moving:true}));
   for(const item of ITEMS){const g=new Geometry();if(item.startsWith('ornament-'))ornament(g,0,.25,0,item.split('-')[1]);else if(item.includes('-'))cargo(g,0,0,0,item.split('-')[1],item.startsWith('gift-'));else if(item==='gift'||item==='toy')gift(g,0,0,0,.52,'#cb5157');else g.sphere(0,.25,0,.25,.25,.25,({ornament:'#e69b45',cookie:'#b77a43',dough:'#e4c08a',snow:'#fbfdff'})[item],7,4);this.batch('item:'+item,g);}
+  for(const kind of ['snowstorm','giftlauncher','triple']){const g=new Geometry();toyMesh(g,0,0,0,kind);this.batch('toy:'+kind,g);}
   const snow=new Geometry();snow.sphere(0,0,0,.19,.19,.19,'#fffaff',7,4);this.batch('shot',snow);
   const present=new Geometry();gift(present,0,-.2,0,.42,'#d25556');this.batch('present',present);
   const gold=new Geometry();star(gold,0,0,0);this.batch('star',gold);
   for(const c of ['red','blue','gold']){const g=new Geometry();ornament(g,0,.42,0,c);this.batch('loot:'+c,g);const d=new Geometry();d.sphere(0,0,0,.27,.27,.27,{red:'#e14d64',blue:'#49b8ee',gold:'#ffd45b'}[c],8,5);this.batch('ornament-progress:'+c,d);}for(const c of ['red','green','blue']){const g=new Geometry();cargo(g,0,0,0,c);this.batch('belt:'+c,g);}
+  for(const [i,c] of ['#ffc84f','#d7485d','#45c8af'].entries()){const g=new Geometry();g.box(0,0,0,.10,.10,.15,c);this.batch('confetti:'+i,g);}
   const flake=new Geometry();flake.box(0,0,0,.055,.055,.055,'#f8fcff');this.batch('flake',flake);this.setWeather('twilight');
  }
  mesh(name,geometry){
@@ -46,14 +48,16 @@ export class BabylonRenderer {
  batch(name,g){const mesh=this.mesh(name,g),matrices=new Float32Array(LIMIT*16);mesh.alwaysSelectAsActiveMesh=true;mesh.thinInstanceSetBuffer('matrix',matrices,16,false);mesh.thinInstanceCount=0;mesh.isVisible=false;this.groups.set(name,{mesh,matrices,count:0});}
  add(key,x,y,z,a=0){const g=this.groups.get(key);if(!g||g.count>=LIMIT)return;const m=g.matrices,i=g.count++*16,c=Math.cos(a),s=Math.sin(a);m[i]=c;m[i+1]=0;m[i+2]=-s;m[i+3]=0;m[i+4]=0;m[i+5]=1;m[i+6]=0;m[i+7]=0;m[i+8]=s;m[i+9]=0;m[i+10]=c;m[i+11]=0;m[i+12]=x;m[i+13]=y;m[i+14]=z;m[i+15]=1;}
  addMatrix(key,m){const g=this.groups.get(key);if(!g||g.count>=LIMIT)return;g.matrices.set(m,g.count++*16);}
- actor(p,t){avatarParts(p,t,(key,m)=>this.addMatrix(key,m));if(ITEMS.includes(p.item))this.add('item:'+p.item,p.x+.48*Math.cos(p.a)+.52*Math.sin(p.a),p.y+.86,p.z-.48*Math.sin(p.a)+.52*Math.cos(p.a),p.a);}
+ actor(p,t){avatarParts(p,t,(key,m)=>this.addMatrix(key,m));if(ITEMS.includes(p.item))this.add('item:'+p.item,p.x+.48*Math.cos(p.a)+.52*Math.sin(p.a),p.y+.86,p.z-.48*Math.sin(p.a)+.52*Math.cos(p.a),p.a);if(p.toy)this.add('toy:'+p.toy,p.x+.45*Math.cos(p.a)+.68*Math.sin(p.a),p.y+1.00,p.z-.45*Math.sin(p.a)+.68*Math.cos(p.a),p.a);}
  setQuality(q){this.quality=QUALITY[q]||QUALITY.medium;this.engine.setHardwareScalingLevel(this.quality.scale/Math.min(1.5,globalThis.devicePixelRatio||1));this.engine.resize();this.scene.fogEnd=q==='low'?90:135;}
  setWeather(weather){if(this.weather===weather)return;this.weather=weather;const B=this.B;
   const palette={day:[[.57,.73,.85],[.67,.79,.88],1.02],twilight:[[.24,.39,.61],[.43,.57,.72],.82],night:[[.075,.13,.29],[.22,.31,.48],.7]}[weather]||[[.48,.65,.79],[.61,.74,.85],.9];
   this.scene.clearColor=new B.Color4(...palette[0],1);this.scene.fogColor=new B.Color3(...palette[1]);this.sky.intensity=palette[2];this.sun.intensity=weather==='night'?.13:weather==='day'?.44:.30;this.aurora.isVisible=weather!=='day';}
- drawScene(actors,shots,stars,eye,at,t,menu,props=[],treeProgress=0,loot=[],belt=[],own=null,paused=false,decorations=[]){
+ drawScene(actors,shots,stars,eye,at,t,menu,props=[],treeProgress=0,loot=[],belt=[],own=null,paused=false,decorations=[],toys=[],confetti=[]){
   for(const g of this.groups.values())g.count=0;
   for(const p of actors)if(Math.hypot(p.x-eye[0],p.z-eye[2])<85)this.actor(p,t);
+  for(const [eid,x,z,age] of confetti)for(let i=0;i<8;i++){const a=i*2.399+eid,r=.15+age*2.8;this.add('confetti:'+(i%3),x+Math.cos(a)*r,.45+Math.sin(age*Math.PI)*1.8,z+Math.sin(a)*r,t*8+i);}
+  for(const [,x,z,kind] of toys)this.add('toy:'+kind,x,.8+Math.sin(t*3+x)*.1,z,t*.5);
   for(const [,x,z] of props)this.add('present',x,.2,z,0);
   for(let i=0;i<treeProgress;i++){const band=Math.floor(i/15),a=i*2.399,r=4.1-band*.75;this.add('ornament-progress:'+(decorations[i]||['red','gold','blue'][i%3]),Math.cos(a)*r,2.25+band*1.7,Math.sin(a)*r,t*.2);}
   for(const [,x,z,c] of loot)if(Math.hypot(x-eye[0],z-eye[2])<75)this.add('loot:'+c,x,Math.sin(t*2.5+x)*.1,z,t*.5);

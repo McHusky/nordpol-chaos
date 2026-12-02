@@ -1,8 +1,8 @@
 # Nordpol Chaos
 
-**Version 1.0.0-rc.3** – Release-Kandidat der Weihnachtsolympiade, selbst hostbares 3D-Multiplayer-Browsergame. Eigenständiges Design mit prozeduralen Modellen, ohne Original-Assets des Steam-Spiels.
+**Version 1.0.0-rc.4** – Release-Kandidat der Weihnachtsolympiade, selbst hostbares 3D-Multiplayer-Browsergame. Eigenständiges Design mit prozeduralen Modellen, ohne Original-Assets des Steam-Spiels.
 
-Ein verschneites Dorf, 128 Wichtel-Kombinationen, neun Disziplinen, freies Chaos und eine Gesamtwertung. Einladungslink statt Installation oder Accounts. Desktop-Browser, Tastatur und Maus. Bis zu 100 Plätze pro Raum; 100 simulierte WebSocket-Verbindungen wurden getestet, nicht 100 echte 3D-Browser über das Internet.
+Ein verschneites Dorf, 4.608 zufällige Wichtel-Kombinationen, neun Disziplinen, freies Chaos und eine Gesamtwertung. Einladungslink statt Installation oder Accounts. Desktop-Browser, Tastatur und Maus. Bis zu 100 Plätze pro Raum; 100 simulierte WebSocket-Verbindungen wurden getestet, nicht 100 echte 3D-Browser über das Internet.
 
 ## Schnellstart auf Unraid
 
@@ -10,13 +10,13 @@ Ein verschneites Dorf, 128 Wichtel-Kombinationen, neun Disziplinen, freies Chaos
 
 - Bestehende Installation: Dateien auf GitHub übernehmen, Actions abwarten, Unraid **Check for Updates** / **Update**. Kein neues Template und keine neue Portfreigabe erforderlich.
 - Neue Installation: [Unraid-Setup](UNRAID_SETUP_DE.md), [XML-Template](unraid-templates/nordpol-chaos.xml).
-- [Update auf 1.0 RC](UPDATE_1.0_DE.md) · [Testprotokoll](TEST_RESULTS.md) · [Changelog](CHANGELOG.md)
+- [Update auf rc.4](UPDATE_1.0_DE.md) · [Testprotokoll](TEST_RESULTS.md) · [Changelog](CHANGELOG.md)
 
 Wichtig: Ein Neustart beendet laufende Partien. Automatische Container-Updates während der Veranstaltung deaktivieren. Dieses Paket erstellt keinen GitHub-Commit oder externen Build selbst.
 
 ## Spielablauf
 
-Der Gastgeber erstellt einen Raum und teilt den Link. Gäste wählen einen Namen, eine Mantelfarbe, eine Mütze und einen Hautton. Vor dem Start kann man das Dorf erkunden, Geschenke aufnehmen, ablegen und werfen, sich mit Schneebällen bewerfen und Emotes benutzen.
+Der Gastgeber erstellt einen Raum und teilt den Link. Gäste geben nur ihren Namen ein. Der Server weist beim Beitritt eine zufällige Kombination aus 16 Mantelfarben, 8 Kopfbedeckungen, 6 Hauttönen und 6 Kleidungsstilen zu. Innerhalb eines Raums sind die Kombinationen eindeutig; Reconnect und neue Partien im selben Raum behalten das Outfit. Vor dem Start kann man das Dorf erkunden, Geschenke aufnehmen, ablegen und werfen, sich mit Schneebällen bewerfen und Emotes benutzen.
 
 | Dauer | Runden | Aktive Spielzeit |
 |---|---:|---:|
@@ -67,9 +67,42 @@ Alle Punktentscheidungen und Objektinteraktionen werden serverseitig geprüft. D
 | Schubsen | Q oder Rechtsklick |
 | Gegenstand ablegen | R |
 | Kamera drehen | Maus ziehen oder V für Maussteuerung |
-| Winken / Tanzen / Jubeln / Verbeugen | 1–4 (im Stand) |
+| Emotes | B (Menü) oder 1–9 (Schnellwahl) |
+| Spielzeug aufnehmen / verwerfen | G / X |
+| Auf Bank setzen / aufstehen | C (auch Bewegung oder Sprung steht auf) |
+| Spielerliste | P |
+| Sprachchat (nach Freigabe) | T gedrückt halten |
+| Raumchat | Enter |
 
 In Lobby und Vorbereitung gibt es synchronisierte, frei liegende Geschenke sowie die Geschenkekiste. Aufheben mit E, werfen mit F, ablegen mit R. Geschenke können nach dem Wurf wieder aufgesammelt werden, sofern Platz und Position gültig sind. Während Disziplinen bleiben Aufgabenobjekte an die Regeln gebunden. Die Ton-Taste schaltet lokal erzeugten Wind und kurze Spielsignale an/aus. Standard: aus. Grafikqualität (Niedrig/Mittel/Hoch), FPS und Ping sind im Spiel sichtbar.
+
+## Social & Chaos (rc.4)
+
+- **Textchat:** raumweit; alle Teilnehmer dieses Raums können mitlesen. Maximal 240 Zeichen, fünf Nachrichten je zehn Sekunden pro Person. Der Client zeigt Text ohne HTML-Ausführung. Verlauf der letzten 60 Nachrichten für Reconnect/Beitritt; begrenzter RAM-Verlauf, keine Chat-Dateien.
+- **Spielerliste (P):** aktuell verbundene Wichtel, Sprechindikator, einzelne Teilnehmer und alle anderen lokal stummschalten. Stummschaltungen gelten pro Zuhörer und werden auch am Relay gefiltert. Textchat und Spielsounds bleiben davon unberührt.
+- **Voice:** im Spielermenü erst Sprachchat beitreten (Zuhören auch ohne Mikrofon), dann Mikrofon freigeben. T halten zum Sprechen; beim Loslassen, Fokusverlust oder Trennen stoppt die Übertragung. Keine automatische Mikrofonfreigabe. Headset empfohlen. Das Mikrofon lässt sich vollständig abschalten. Sprache funktioniert auch während der Spielpause.
+- **Zufällige Skins:** sechs Kleidungssilhouetten/Accessoire-Stile (klassisch, Schal, Bäckerschürze, Rentierweste, Schneemannkostüm, königlicher Umhang) plus neue Mützen und Farbvarianten. Insgesamt 4.608 Kombinationen, nicht 4.608 unabhängige Modelle.
+- **Sitzplätze:** sechs Bänke mit je zwei serverseitig reservierten Plätzen. Von der Vorderseite mit C hinsetzen, im Sitzen Emotes benutzen. C, Bewegung oder Sprung zum Aufstehen. In der freien Spielphase; bei Wettbewerbsbeginn stehen alle automatisch auf.
+- **Zwölf Emotes:** Winken, Tanzen, Jubeln, Verbeugen, Klatschen, Lachen, Dab, Muskeln zeigen, Frieren, Facepalm, Herz, Pirouette.
+- **Krampus:** nach anfänglicher Wartezeit wählt der Server alle 50–110 s zufällig einen verbundenen Spieler, mit mindestens vier Minuten Abstand pro Spieler. Nur diese Person erhält eine kurze Monster-Einblendung; optional ein leiser Sound bei aktivierten Spielsounds. Kein Einfluss auf Punkte und Steuerung, keine Blitzlichter, Abschaltung in der Spielerliste, reduzierte Animation bei entsprechender Systemeinstellung. Keine KI-Verfolgung oder permanent sichtbares Monster.
+
+### Spielzeugwaffen
+
+| Spielzeug | Munition | Effekt |
+|---|---:|---|
+| Schneeball-Minigun | 48 | F halten oder bei Maussteuerung linke Taste halten, ca. 7–8 Schneebälle pro Sekunde |
+| Geschenkewerfer | 6 | Geschenke statt Schneebällen, beim Auftreffen Konfetti und normale Trefferreaktion |
+| Dreifach-Blaster | 18 Salven | Drei Schneebälle pro Salve |
+
+Die Spielzeuge erscheinen zufällig im Dorf, mit violettem Punkt auf der Minimap; in Reichweite G drücken. Nach Aufheben erscheint ein Ersatz andernorts. Munition, Projektilgrenzen, Abstände und Wandkollisionen werden serverseitig geprüft. X verwirft das ausgerüstete Spielzeug. Nur in Lobby, Vorbereitung und Schneeballschlacht einsetzbar; in anderen Wettbewerben bleiben Aufgabenobjekte erhalten. Keine Verletzungen, nur spielerische Impulse und Wettbewerbswertung.
+
+### Voice auf Unraid / HTTPS
+
+**Wichtig: Browser geben Mikrofone auf einer normalen HTTP-LAN-Adresse wie `http://192.168.x.x:8080` nicht frei.** Verwende eine HTTPS-Domain mit vertrauenswürdigem Zertifikat (oder localhost nur auf demselben Rechner). Ein vorhandener Reverse Proxy (Caddy, Nginx Proxy Manager oder vergleichbar) kann auf den unveränderten Container-Port 8080 weiterleiten. WebSocket-Upgrades für `/ws` und `/voice` sowie den öffentlichen Host-Header erhalten; keine zusätzliche Portfreigabe oder TURN-/SFU-Instanz nötig. Bei selbstsigniertem oder internem Zertifikat muss die CA auf den Geräten vertrauenswürdig eingerichtet sein. Nicht die Browser-Sicherheit deaktivieren. HTTPS auch für Zuhörer empfohlen, da TLS den Transport schützt.
+
+Das Audio wird als 16-kHz-Mono, 8-Bit logarithmisch komprimiert, in 40-ms-Paketen über einen separaten WebSocket weitergeleitet. Keine Aufzeichnung oder Speicherung von Audiodateien, keine externen Sprachdienste. Es handelt sich nicht um Ende-zu-Ende-Verschlüsselung; der eigene Server verarbeitet die Pakete. Keine WebRTC-Mesh-Verbindungen. Die Übertragung ist nicht als professioneller VoIP-Ersatz ausgelegt.
+
+`VOICE_MAX_TALKERS` (Standard 8, 1–16) begrenzt die gleichzeitig aktiven Sender pro Raum; alle 100 können sprechen, wenn ein Sprechplatz frei ist, und gleichzeitig zuhören. Bei vollem Limit bekommt ein weiterer Sprecher einen Hinweis. Bei 100 Zuhörern und acht Sprechern beträgt die theoretische Audio-Ausgangslast ca. 102 Mbit/s zuzüglich WebSocket-/TLS-/IP-Overhead und Spielverkehr; bei zwei Sprechern ca. 25 Mbit/s. Für einen kleineren Testserver zunächst zwei bis vier gleichzeitige Sprecher einstellen. Paketpuffer sind begrenzt; langsame Empfänger können Audioaussetzer hören. Audioqualität/Internetlatenz/Sprachkomfort auf Zielgeräten müssen praktisch getestet werden.
 
 ## Gastgeber und Moderation
 
@@ -90,7 +123,7 @@ docker compose up -d --build
 curl http://127.0.0.1:8080/health
 ```
 
-`http://SERVER-IP:8080` im LAN. Konfiguration in `.env` optional: `PORT=8080`, `BIND_ADDRESS=0.0.0.0`, `MAX_ROOMS=1`. Der Container-Port bleibt 8080. Für einen privaten Test genügt ein kleiner x86-64-Server; für 100 echte Gäste CPU, RAM und vor allem Upload testen. Der lokale WebSocket-Test ist kein garantierter Hardwarebedarf.
+`http://SERVER-IP:8080` im LAN. Konfiguration in `.env` optional: `PORT=8080`, `BIND_ADDRESS=0.0.0.0`, `MAX_ROOMS=1`, `VOICE_MAX_TALKERS=8`. Der Container-Port bleibt 8080. Für einen privaten Test genügt ein kleiner x86-64-Server; für 100 echte Gäste CPU, RAM und vor allem Upload testen. Der lokale WebSocket-Test ist kein garantierter Hardwarebedarf.
 
 Öffentlicher Betrieb: Domain per DNS auf VPS zeigen lassen, `GAME_DOMAIN=deine.subdomain.example`, `BIND_ADDRESS=127.0.0.1` in `.env`, TCP 80/443 freigeben, dann `docker compose --profile https up -d --build`. Caddy übernimmt HTTPS und WebSocket-Upgrade. Bei einem anderen Reverse Proxy den öffentlichen Host-Header und WebSocket-Upgrade erhalten (Same-Origin-Prüfung), interne Ports nicht direkt öffentlich exponieren. Für die RC-Version zunächst LAN, VPN oder geschützte Testgruppe empfehlen; keine vollständige Sicherheitsprüfung oder DDoS-Abwehr enthalten.
 
@@ -113,6 +146,8 @@ npm test
 python tests/release_network.py
 python tests/world_network.py
 python tests/world_load.py
+python tests/social_network.py
+python tests/voice_load.py
 python scripts/validate_template.py
 # laufender Server, neue leere Instanz:
 python tests/load_test.py --url http://127.0.0.1:8080 --seconds 30
@@ -120,13 +155,15 @@ python tests/load_test.py --url http://127.0.0.1:8080 --seconds 30
 python -m pip install playwright==1.57.0
 python -m playwright install --with-deps chromium
 python tests/browser_smoke.py --url http://127.0.0.1:8080
+# Frische Serverinstanz; echter Browser mit synthetischem Mikrofon:
+python tests/voice_browser.py --url http://127.0.0.1:8080
 ```
 
-GitHub Actions nutzt explizit Ubuntu 24.04 und die Node-24-Actions, prüft Regeln, JavaScript, Netzwerkprotokoll, Template, testet das exakte Docker-Image mit 100 WebSocket-Clients und führt einen echten Zwei-Browser-Babylon-Test aus. Erst danach wird veröffentlicht. `main` -> `latest`; Release-Tags passend zu `VERSION` -> gleichnamiges Image-Tag; zusätzlich `sha-<commit>`. Kein fertiges GHCR-Image oder tatsächlicher GitHub-Push ist Teil des ZIP-Pakets.
+GitHub Actions nutzt explizit Ubuntu 24.04 und die Node-24-Actions, prüft Regeln, JavaScript, Netzwerkprotokoll, Template, testet das exakte Docker-Image mit 100 WebSocket-Clients und führt einen echten Zwei-Browser-Babylon-Test sowie einen separaten Browser-Mikrofon-/Mute-Test mit synthetischem Chromium-Audio aus. Erst danach wird veröffentlicht. `main` -> `latest`; Release-Tags passend zu `VERSION` -> gleichnamiges Image-Tag; zusätzlich `sha-<commit>`. Kein fertiges GHCR-Image oder tatsächlicher GitHub-Push ist Teil des ZIP-Pakets.
 
 ## Grenzen vor 1.0 final
 
-- Release-Kandidat, keine belegte Produktionsreife. Echte 100-Browser-Internettests, vierstündiger Echtzeit-Soak-Test, tatsächlicher Babylon.js-Test der neuen Version und Tests auf dem Ziel-Unraid stehen noch aus.
+- Release-Kandidat, keine belegte Produktionsreife. Echte 100-Browser-Internettests, vierstündiger Echtzeit-Soak-Test, tatsächlicher Babylon.js- und Mikrofon-Test der neuen Version und Tests auf dem Ziel-Unraid stehen noch aus.
 - Keine persistenten laufenden Partien; Container-Neustart beendet die Partie. Ergebnisexport nur aus der noch bestehenden Spielsitzung.
-- Grafik und Animationen sind einfache prozedurale Low-Poly-Modelle; keine vollständigen Ragdolls, Schlittenphysik, Voice-Chat, Mobile-Steuerung, Teams, Matchmaking oder gekauften Assets. Das frühere Konzeptbild ist ein Zielbild, kein Screenshot.
+- Grafik und Animationen sind einfache prozedurale Low-Poly-Modelle; keine vollständigen Ragdolls, Schlittenphysik, Mobile-Steuerung, Teams, Matchmaking oder gekauften Assets. Das frühere Konzeptbild ist ein Zielbild, kein Screenshot.
 - Keine fertige Open-Source-Lizenz festgelegt. Babylon.js-Lizenzhinweise befinden sich in `third-party/`.

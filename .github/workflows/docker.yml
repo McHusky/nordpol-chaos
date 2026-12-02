@@ -29,16 +29,21 @@ jobs:
       - run: npm test
       - run: python tests/release_network.py
       - run: python tests/world_network.py
+      - run: python tests/social_network.py
+      - run: python tests/voice_load.py
       - run: python tests/world_load.py
       - name: Validate source and Unraid template
         run: |
-          python -m compileall -q server.py tests scripts
+          python -m compileall -q server.py voice.py tests scripts
           node --input-type=module --check < public/engine.js
           node --input-type=module --check < public/game.js
           node --check public/babylon-renderer.js
           node --check public/motion.js
           node --check public/world-layout.js
           node --check public/avatar.js
+          node --check public/voice.js
+          node --check public/voice-capture.js
+          node --check public/social.js
           node --check scripts/vendor.mjs
           python scripts/validate_template.py
 
@@ -114,6 +119,13 @@ jobs:
             sleep 1
           done
           python tests/browser_smoke.py --url http://127.0.0.1:8080
+          # Reset the full game state, then exercise fake-microphone capture and audio relay.
+          docker restart nordpol-ci
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:8080/health; then break; fi
+            sleep 1
+          done
+          python tests/voice_browser.py --url http://127.0.0.1:8080
       - name: Upload browser screenshot
         if: always()
         uses: actions/upload-artifact@v6

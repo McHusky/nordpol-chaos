@@ -16,8 +16,8 @@ async def main(url,seconds):
   host,h=await conn({'t':'create','name':'Host','duration':240,'hat':'reindeer','skin':'#a86c49'});room=h['room']; print('Room',room,flush=True)
   guests=await asyncio.gather(*(conn({'t':'join','room':room,'name':f'Bot {i}','hat':'snowman','skin':'#75462f'}) for i in range(99)));all_ws=[host]+[x[0] for x in guests]
   ss=await until(host,'state',lambda d:len(d['p'])==100);assert ss['duration']==240; print('100 connected, 240-minute lobby',flush=True)
-  assert next(p for p in ss['p'] if p[0]==h['id'])[11:13]==['reindeer','#a86c49']
-  await host.send_json({'t':'emote','kind':'wave'});ss=await until(guests[0][0],'state',lambda d:any(p[0]==h['id'] and p[13]=='wave' for p in d['p']));assert any(p[0]==h['id'] and p[11:13]==['reindeer','#a86c49'] for p in ss['p']);print('Network cosmetics and emote propagation: PASS',flush=True)
+  profiles={p[0]:(p[2],*p[11:13],p[20]) for p in ss['p']};assert len(set(profiles.values()))==100
+  await host.send_json({'t':'emote','kind':'wave'});ss=await until(guests[0][0],'state',lambda d:any(p[0]==h['id'] and p[13]=='wave' for p in d['p']));assert any(p[0]==h['id'] and (p[2],*p[11:13],p[20])==profiles[h['id']] for p in ss['p']);print('Network cosmetics and emote propagation: PASS',flush=True)
   over=await session.ws_connect(url+'/ws');await over.send_json({'t':'join','room':room,'name':'Overflow'});err=await until(over,'error');assert 'voll' in err['message'];await over.close()
   await guests[0][0].send_json({'t':'duration','value':30});await guests[0][0].send_json({'t':'start'});ss=await until(host,'state');assert ss['phase']=='lobby' and ss['duration']==240
   await host.send_json({'t':'duration','value':60});ss=await until(host,'state',lambda d:d['duration']==60);await host.send_json({'t':'start'});ss=await until(host,'state',lambda d:d['phase']=='free');assert ss['rounds']==12 and ss['remaining']>=3598
@@ -49,7 +49,7 @@ async def main(url,seconds):
   assert min(received)>seconds*3,(min(received),seconds)
   print(f'{seconds}s active traffic: min/median snapshots per client {min(received)}/{statistics.median(received):.0f}; aggregate delivered {sum(bytes_in)/1e6:.2f} MB; median host snapshot interval {statistics.median(gaps)*1000:.0f} ms; max {max(gaps)*1000:.0f} ms',flush=True)
   assert positions[0]!=[x[3:5] for x in ss['p']]
-  old,w=guests[0];await old.close();resume,w2=await conn({'t':'resume','room':room,'token':w['token']});assert w2['id']==w['id'];resumed=await until(resume,'state');assert next(p for p in resumed['p'] if p[0]==w2['id'])[11:13]==['snowman','#75462f'];await resume.close()
+  old,w=guests[0];await old.close();resume,w2=await conn({'t':'resume','room':room,'token':w['token']});assert w2['id']==w['id'];resumed=await until(resume,'state');assert next((p[2],*p[11:13],p[20]) for p in resumed['p'] if p[0]==w2['id'])==profiles[w2['id']];await resume.close()
   await host.send_json({'t':'stop'});await until(host,'state',lambda d:d['phase']=='final');await host.send_json({'t':'reset'});await until(host,'state',lambda d:d['phase']=='lobby');print('Host controls, overflow rejection, movement, reconnect, stop and reset: PASS',flush=True)
   await asyncio.gather(*(ws.close() for ws in all_ws if not ws.closed))
 if __name__=='__main__':

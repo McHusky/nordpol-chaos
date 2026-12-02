@@ -109,3 +109,13 @@ export class SoftwareRenderer{
  const add=(a,staticMesh)=>{for(let i=0;i<a.length;i+=27){let x=a[i],y=a[i+1],z=a[i+2];let nx=a[i+3],ny=a[i+4],nz=a[i+5];if(nx*(eye[0]-x)+ny*(eye[1]-y)+nz*(eye[2]-z)<-.01)continue;let pts=[],d=0,skip=false;for(let j=0;j<3;j++){let k=i+j*9;let px=a[k],py=a[k+1],pz=a[k+2];let v=M[3]*px+M[7]*py+M[11]*pz+M[15];if(v<.12){skip=true;break;}d+=v;pts.push((M[0]*px+M[4]*py+M[8]*pz+M[12])/v*w*.5+w*.5,-(M[1]*px+M[5]*py+M[9]*pz+M[13])/v*h*.5+h*.5);}if(skip)continue;if(Math.max(pts[0],pts[2],pts[4])<0||Math.min(pts[0],pts[2],pts[4])>w||Math.max(pts[1],pts[3],pts[5])<0||Math.min(pts[1],pts[3],pts[5])>h)continue;let area=Math.abs((pts[2]-pts[0])*(pts[5]-pts[1])-(pts[4]-pts[0])*(pts[3]-pts[1]));if(area<.35)continue;let lit=.65+.35*Math.max(0,-nx*.44+ny*.79+nz*.40),fog=Math.max(0,Math.min(.83,(d/3-42)/63));let col=[0,1,2].map((c)=>Math.round(255*(a[i+6+c]*lit*(1-fog)+[.57,.72,.83][c]*fog)));let rec=[d,pts,'rgb('+col.join(',')+')'];if(a[i+1]<.08&&a[i+10]<.08&&a[i+19]<.08){rec[0]=(a[i+1]+a[i+10]+a[i+19])/3;ground.push(rec)}else tri.push(rec);}};
  add(this.static,true);add(mesh.a,false);tri.sort((a,b)=>b[0]-a[0]);g.fillStyle='#78abc8';g.fillRect(0,0,w,h);g.fillStyle='#e3eff7';g.fillRect(0,h*.36,w,h*.64);ground.sort((a,b)=>a[0]-b[0]);for(let [,p,c] of [...ground,...tri]){g.fillStyle=c;g.strokeStyle=c;g.lineWidth=.55;g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(p[2],p[3]);g.lineTo(p[4],p[5]);g.closePath();g.fill();g.stroke();}}
 }
+
+// Festive fantasy toy props, no realistic weapon geometry.
+export function toyMesh(m,x,y,z,kind,a=0){
+ const c=Math.cos(a),s=Math.sin(a),at=(dx,dz)=>[x+dx*c+dz*s,z-dx*s+dz*c];
+ const b=(dx,dy,dz,w,h,d,col)=>{const [xx,zz]=at(dx,dz);m.box(xx,y+dy,zz,w,h,d,col,a);};
+ const ball=(dx,dy,dz,r,col)=>{const [xx,zz]=at(dx,dz);m.sphere(xx,y+dy,zz,r,r,r,col,8,4);};
+ if(kind==='snowstorm'){b(0,0,0,.42,.42,.75,'#38a3ca');b(0,-.17,-.18,.24,.25,.22,'#245d90');for(let i=0;i<5;i++){const t=i*6.283/5;b(Math.cos(t)*.18,Math.sin(t)*.18,.48,.10,.10,.70,'#e4f6ff');}b(0,0,.55,.46,.46,.14,'#5d85b0');ball(0,.31,-.13,.19,'#fffaff');}
+ else if(kind==='giftlauncher'){b(0,0,0,.54,.50,1.05,'#ca4f5c');b(0,0,.08,.60,.56,.14,'#f5d166');b(0,0,.50,.61,.60,.18,'#f5d166');b(0,-.28,-.20,.20,.25,.23,'#378961');ball(-.19,.25,-.27,.13,'#fff4cb');}
+ else {b(0,0,0,.65,.36,.63,'#39ad87');for(const dx of [-.22,0,.22])b(dx,.03,.4,.14,.15,.61,'#f8f2cb');b(0,-.21,-.19,.22,.21,.23,'#d0784b');}
+}

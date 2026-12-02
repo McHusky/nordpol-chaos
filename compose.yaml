@@ -4,6 +4,7 @@ services:
     restart: unless-stopped
     environment:
       MAX_ROOMS: ${MAX_ROOMS:-8}
+      VOICE_MAX_TALKERS: ${VOICE_MAX_TALKERS:-8}
     ports:
       - "${BIND_ADDRESS:-0.0.0.0}:${PORT:-8080}:8080"
   caddy:

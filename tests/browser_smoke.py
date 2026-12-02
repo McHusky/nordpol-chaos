@@ -37,8 +37,7 @@ def main(url, fallback=False, executable=None):
         host.locator('.quality').first.select_option('low')
         expect(host.locator('body')).to_have_attribute('data-quality', 'low')
         host.locator('#name').fill('Browser Host')
-        host.locator('#hat').select_option('reindeer')
-        host.locator('#skins button').nth(2).click()
+        expect(host.locator('.random-wardrobe')).to_contain_text('4.608')
         host.locator('#duration').select_option('240')
         host.locator('#create').click()
         expect(host.locator('#hud')).to_be_visible(timeout=20000)
@@ -47,7 +46,6 @@ def main(url, fallback=False, executable=None):
             expect(guest.locator('body')).to_have_attribute('data-renderer', 'Babylon.js', timeout=30000)
         guest.locator('.quality').first.select_option('low')
         guest.locator('#name').fill('Browser Guest')
-        guest.locator('#hat').select_option('snowman')
         guest.locator('#join').click()
         expect(guest.locator('#hud')).to_be_visible(timeout=20000)
         expect(host.locator('#population')).to_contain_text('2 / 100', timeout=20000)
@@ -55,11 +53,18 @@ def main(url, fallback=False, executable=None):
         host.bring_to_front()
         host.wait_for_function("document.querySelector('#population').textContent.includes('2 / 100')")
         if not fallback:
-            host.wait_for_function("BABYLON.EngineStore.LastCreatedScene.getMeshByName('elf:hat:reindeer')?.thinInstanceCount>0 && BABYLON.EngineStore.LastCreatedScene.getMeshByName('elf:hat:snowman')?.thinInstanceCount>0", timeout=20000)
+            host.wait_for_function("BABYLON.EngineStore.LastCreatedScene.meshes.filter(m=>m.name.startsWith('elf:hat:')&&m.isVisible).reduce((n,m)=>n+m.thinInstanceCount,0)>=2", timeout=20000)
+        # Verify room chat and the individual/all mute controls in the actual UI.
+        host.locator('#openChat').click();host.locator('#chatInput').fill('Hallo Nordpol!');host.locator('#chatForm button').click()
+        guest.locator('#openChat').click();expect(guest.locator('#chatLog')).to_contain_text('Hallo Nordpol!',timeout=15000)
+        guest.locator('#chatDrawer [data-close-social]').click();host.locator('#chatDrawer [data-close-social]').click()
+        host.locator('#openPlayers').click();expect(host.locator('#playerList .player-row')).to_have_count(2)
+        host.locator('#playerList .mute-one:visible').click();expect(host.locator('#playerList .mute-one:visible')).to_have_attribute('aria-pressed','true')
+        host.locator('#voiceAll').click();expect(host.locator('#voiceAll')).to_have_attribute('aria-pressed','true');host.locator('#voiceAll').click();host.locator('#playersDrawer [data-close-social]').click()
         host.locator('#game').evaluate('(el)=>{el.tabIndex=0;el.focus();}')
         host.keyboard.press('Digit1')
         def seen_emote():
-            return any(p[0]==s['host'] and p[11]=='reindeer' and p[12]=='#a86c49' and p[13]=='wave' for s in snapshots for p in s['p'])
+            return any(p[0]==s['host'] and p[13]=='wave' for s in snapshots for p in s['p'])
         for _ in range(50):
             if seen_emote(): break
             host.wait_for_timeout(100)

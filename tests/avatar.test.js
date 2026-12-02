@@ -1,14 +1,14 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Mesh} from '../public/engine.js';
-import {appearance,COLORS,HATS,SKINS,EMOTES,avatarMeshes,avatarParts,partMatrix,drawAvatarFallback} from '../public/avatar.js';
+import {appearance,COLORS,HATS,SKINS,OUTFITS,EMOTES,avatarMeshes,avatarParts,partMatrix,drawAvatarFallback} from '../public/avatar.js';
 const near=(a,b)=>Math.abs(a-b)<1e-6;
 const transform=(m,x,y,z)=>[m[0]*x+m[4]*y+m[8]*z+m[12],m[1]*x+m[5]*y+m[9]*z+m[13],m[2]*x+m[6]*y+m[10]*z+m[14]];
 const player=(extra={})=>({x:8,y:0,z:10,a:0,color:COLORS[0],skin:SKINS[0],hat:HATS[0],...extra});
 function parts(p,t){const arr=[];avatarParts(p,t,(key,m)=>arr.push([key,m]));return arr;}
-test('all 128 combinations use a bounded shared mesh library',()=>{
- const lib=avatarMeshes();assert.equal(COLORS.length*HATS.length*SKINS.length,128);assert.equal(lib.size,26);
- for(const c of COLORS)for(const hat of HATS)for(const skin of SKINS){const list=parts(player({color:c,hat,skin}),0);assert.equal(list.length,8);for(const [key,m] of list){assert.ok(lib.has(key),key);assert.ok(m.every(Number.isFinite));}}
+test('all 4608 combinations use a bounded shared mesh library',()=>{
+ const lib=avatarMeshes();assert.equal(COLORS.length*HATS.length*SKINS.length*OUTFITS.length,4608);assert.equal(lib.size,53);
+ for(const c of COLORS)for(const hat of HATS)for(const skin of SKINS)for(const outfit of OUTFITS){const list=parts(player({color:c,hat,skin,outfit}),0);assert.equal(list.length,outfit==='classic'?8:9);for(const [key,m] of list){assert.ok(lib.has(key),key);assert.ok(m.every(Number.isFinite));}}
  for(const mesh of lib.values()){assert.ok(mesh.a.length>0&&mesh.a.length%27===0);assert.ok(mesh.a.every(Number.isFinite));}
 });
 test('malformed cosmetic choices safely default',()=>assert.deepEqual(appearance({color:'<script>',hat:{},skin:null}),{color:COLORS[0],hat:HATS[0],skin:SKINS[0]}));
@@ -23,3 +23,5 @@ test('emotes and airborne poses move limbs but not gameplay coordinates',()=>{
  const p=player();const idle=parts(p,0);for(const emote of EMOTES){let q=player({emote,emoteAge:1});const poses=parts(q,0);assert.notDeepEqual(poses,idle,emote);assert.deepEqual([q.x,q.y,q.z],[8,0,10]);}assert.notDeepEqual(parts(player({y:1}),0),idle);
 });
 test('fallback avatar has finite transformed vertices',()=>{const m=new Mesh();drawAvatarFallback(m,player({a:2,hat:'reindeer',emote:'dance',emoteAge:1}),1);assert.ok(m.a.length>1000&&m.a.length%27===0);assert.ok(m.a.every(Number.isFinite));});
+
+test('seated pose changes joints without changing world coordinates',()=>{let p=player({seat:'1:0'});assert.notDeepEqual(parts(p,0),parts(player(),0));assert.deepEqual([p.x,p.y,p.z],[8,0,10]);});

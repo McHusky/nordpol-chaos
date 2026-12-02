@@ -1,3 +1,12 @@
+# 1.0.0-rc.4 - Social & Chaos
+
+- Separater selbst gehosteter Voice-Relay mit Push-to-talk, Mikrofon-Freigabe, individueller und globaler Stummschaltung, Sprechindikatoren und bounded buffering.
+- Globaler Raumchat mit Rate-Limit, begrenztem Verlauf und Reconnect.
+- 4.608 serverseitig zufällig zugewiesene Outfit-Kombinationen, 12 Emotes.
+- 12 reservierbare Sitzplätze, drei verteilte Spielzeuge, Munition, Konfetti-Effekte und private Krampus-Überraschung mit Opt-out.
+- Neuer optionaler `VOICE_MAX_TALKERS`, gleicher Docker-Port und Image-Name.
+- Netzwerk-/Voice-Lasttests und verpflichtender Browser-Mikrofontest in CI.
+
 ## v1.0.0-rc.3 – Winter Village & Workshop
 
 - 136 × 106 Welt, neue Wege, Marktstände, Wald, acht Gebäude, zwei betretbare Innenräume, gemeinsame Layoutdaten.

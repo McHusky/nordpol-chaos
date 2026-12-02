@@ -1,10 +1,11 @@
 // Original modular low-poly character. Geometry is created once; parts are
 // animated with rigid pivot transforms and batched as Babylon thin instances.
 import {Mesh} from './engine.js';
-export const COLORS=['#d44e47','#3da66d','#4d91db','#ad76de','#f0af41','#ea78a7','#34bfc0','#e8e2d4'];
-export const HATS=['elf','santa','reindeer','snowman'];
-export const SKINS=['#f5c6a1','#d69e73','#a86c49','#75462f'];
-export const EMOTES=['wave','dance','cheer','bow'];
+export const COLORS=['#d44e47','#3da66d','#4d91db','#ad76de','#f0af41','#ea78a7','#34bfc0','#e8e2d4','#874c37','#475376','#b6d84e','#f17d49','#8b3159','#1e746e','#b9acdb','#e9c38b'];
+export const HATS=['elf','santa','reindeer','snowman','crown','gingerbread','penguin','tree'];
+export const SKINS=['#f5c6a1','#d69e73','#a86c49','#75462f','#e9b38b','#935b43'];
+export const OUTFITS=['classic','scarf','baker','reindeer','snowman','royal'];
+export const EMOTES=['wave','dance','cheer','bow','clap','laugh','dab','flex','shiver','facepalm','heart','twirl'];
 export const EMOTE_SECONDS=3;
 const pick=(v,arr)=>arr.includes(v)?v:arr[0];
 export function appearance(p={}){return {color:pick(p.color,COLORS),hat:pick(p.hat,HATS),skin:pick(p.skin,SKINS)};}
@@ -24,6 +25,15 @@ export function avatarMeshes(){
  put('hat:santa',g=>{g.cyl(0,.01,0,.47,.47,.15,white,12);g.cyl(0,.27,0,.43,.12,.48,'#c74345',12);g.sphere(.04,.51,0,.15,.12,.15,'#c74345',8,4);g.sphere(.14,.55,.01,.14,.14,.14,white,8,5);});
  put('hat:reindeer',g=>{g.sphere(0,.05,-.02,.45,.19,.38,'#a46b43',10,5);for(const q of [-1,1]){g.sphere(q*.35,.22,0,.16,.12,.16,'#9f653d',8,4);g.box(q*.27,.33,-.03,.095,.47,.12,'#74513c');g.box(q*.37,.43,-.03,.24,.10,.12,'#74513c');g.box(q*.45,.52,-.03,.09,.25,.12,'#74513c');g.box(q*.18,.49,-.03,.09,.19,.12,'#74513c');}g.sphere(0,-.34,.40,.10,.1,.11,'#e94d4c',8,4);});
  put('hat:snowman',g=>{g.cyl(0,.02,0,.54,.54,.10,'#303d52',14);g.cyl(0,.24,0,.34,.32,.42,'#303d52',12);g.cyl(0,.085,0,.35,.35,.10,'#d34f50',12);g.sphere(.28,.11,.22,.07,.07,.07,gold,6,4);});
+ put('hat:crown',g=>{g.cyl(0,.05,0,.43,.43,.15,'#e3ac37',12);for(let i=0;i<6;i++){const a=i*Math.PI/3;g.cyl(Math.sin(a)*.33,.23,Math.cos(a)*.33,.12,.02,.4,'#ffd56a',5);g.sphere(Math.sin(a)*.33,.46,Math.cos(a)*.33,.07,.07,.07,'#e2575a',6,3);}});
+ put('hat:gingerbread',g=>{g.sphere(0,.05,0,.48,.18,.43,'#9b5832',12,6);g.sphere(0,.30,0,.33,.32,.28,'#b57644',10,6);for(const q of [-1,1])g.sphere(q*.12,.34,.25,.07,.07,.04,white,6,3);g.box(0,.18,.27,.15,.035,.035,white);});
+ put('hat:penguin',g=>{g.sphere(0,.11,0,.48,.27,.42,'#263744',12,6);g.sphere(0,.08,.28,.30,.23,.17,white,10,5);for(const q of [-1,1])g.sphere(q*.12,.17,.42,.045,.045,.04,dark,6,3);g.sphere(0,.03,.43,.11,.07,.10,'#ed9a38',6,4);});
+ put('hat:tree',g=>{for(let i=0;i<3;i++)g.cyl(0,.10+i*.18,0,.47-i*.12,.05,.38,'#3a9060',9);g.sphere(0,.63,0,.12,.12,.12,gold,7,4);for(let i=0;i<5;i++){const a=i*2.4;g.sphere(Math.sin(a)*.30,.12+i*.07,Math.cos(a)*.30,.075,.075,.075,i%2?gold:'#d44550',6,3);}});
+ put('outfit:scarf',g=>{g.cyl(0,.60,0,.40,.40,.19,'#cf4352',12);g.box(.23,.36,.33,.23,.47,.12,'#cf4352');for(let i=0;i<3;i++)g.box(.23,.17+i*.12,.40,.24,.05,.04,'#fff0c9');});
+ put('outfit:baker',g=>{g.box(0,.22,.35,.60,.69,.07,'#f9e3c2');g.box(0,.04,.41,.38,.26,.055,'#b67d50');g.box(0,.39,.39,.48,.06,.04,'#d66e64');g.box(-.20,.50,.29,.07,.30,.10,'#fff7dd');g.box(.20,.50,.29,.07,.30,.10,'#fff7dd');});
+ put('outfit:reindeer',g=>{g.sphere(0,.27,.25,.40,.46,.16,'#a16c46',12,6);g.sphere(0,.27,.38,.27,.37,.075,'#e7c39a',10,5);g.cyl(0,.56,0,.38,.38,.13,'#935640',10);g.sphere(0,.46,.37,.09,.09,.08,gold,8,4);});
+ put('outfit:snowman',g=>{g.sphere(0,.26,.12,.48,.47,.32,'#f0f8ff',12,6);for(let i=0;i<3;i++)g.sphere(0,.08+i*.18,.43,.060,.060,.04,'#343747',7,4);g.cyl(0,.60,0,.40,.40,.16,'#559ed2',10);});
+ put('outfit:royal',g=>{g.box(0,.23,-.27,.85,.77,.13,'#783e76');g.box(0,-.12,-.29,.87,.10,.14,gold);g.cyl(0,.58,0,.42,.42,.17,'#a44b88',12);for(const q of [-1,1])g.sphere(q*.39,.51,0,.19,.09,.22,gold,8,4);g.sphere(0,.49,.33,.10,.10,.07,'#f7d15e',7,4);});
  return result;
 }
 // Compose yaw about world Y, then local Z roll, then local X pitch. Column-major.
@@ -35,35 +45,47 @@ export function partMatrix(x,y,z,yaw=0,pitch=0,roll=0,scale=1){
 export function advanceAnimation(p,t){
  const state=p.animation||(p.animation={t,phase:0,weight:0});
  const dt=Math.max(0,Math.min(.1,t-state.t));state.t=t;
- const active=p.moving&&!p.emote&&p.y<.13;const goal=active?1:0;
+ const active=p.moving&&!p.emote&&!p.seat&&p.y<.13;const goal=active?1:0;
  state.weight+=(goal-state.weight)*(1-Math.exp(-dt*12));
  state.phase=(state.phase+dt*(p.running?15:10))%(Math.PI*2);
  return state;
 }
 export function avatarParts(p,t,add){
- const {color,skin,hat}=appearance(p),a=p.a||0,c=Math.cos(a),s=Math.sin(a),anim=advanceAnimation(p,t);
+ const {color,skin,hat}=appearance(p),anim=advanceAnimation(p,t);
  const emote=EMOTES.includes(p.emote)?p.emote:'',age=Math.max(0,Math.min(EMOTE_SECONDS,p.emoteAge||0));
  const blend=emote?Math.max(0,Math.min(1,age*8,(EMOTE_SECONDS-age)*8)):0;
+ const a=(p.a||0)+(emote==='twirl'?Math.PI*2*age/EMOTE_SECONDS:0),c=Math.cos(a),s=Math.sin(a);
  const walk=Math.sin(anim.phase)*anim.weight*(p.running?.72:.48),air=Math.min(1,Math.max(0,p.y*3));
  const bob=Math.abs(Math.sin(anim.phase))*anim.weight*.075+Math.sin(t*2.7)*.016;
  const dance=emote==='dance'?Math.sin(age*10)*blend:0;
  const cheer=emote==='cheer'?blend:0;
  const bow=emote==='bow'?Math.sin(age*Math.PI/EMOTE_SECONDS)*blend:0;
  const wave=emote==='wave'?blend:0;
- const h=bob+Math.abs(dance)*.07;
+ const h=p.seat?-.01:bob+Math.abs(dance)*.07+(emote==='laugh'?Math.abs(Math.sin(age*12))*.07*blend:0)+(emote==='shiver'?Math.sin(age*25)*.025*blend:0);
  const place=(key,dx,dy,dz,pitch=0,roll=0,scale=1)=>add('elf:'+key,partMatrix(p.x+dx*c+dz*s,p.y+dy,p.z-dx*s+dz*c,a,pitch,roll,scale));
  add('elf:shadow',partMatrix(p.x,.075,p.z,a,0,0,1-air*.26));
- for(const side of [-1,1])place('leg',side*.20,.57+h*.35,0,side*walk-air*.30,side*.025+dance*.15);
- place('coat:'+color,0,.62+h,0,.05*anim.weight+bow*.4,dance*.10);
+ for(const side of [-1,1])place('leg',side*.20,p.seat?.80:.57+h*.35,p.seat?.12:0,p.seat?-1.40:side*walk-air*.30,side*.025+dance*.15);
+ place('coat:'+color,0,(p.seat?.80:.62)+h,0,.05*anim.weight+bow*.4,dance*.10);
+ if(OUTFITS.includes(p.outfit)&&p.outfit!=='classic')place('outfit:'+p.outfit,0,(p.seat?.80:.62)+h,0,.05*anim.weight+bow*.4,dance*.10);
  place('head:'+skin,0,1.52+h,-bow*.12,bow*.23,dance*.13);
  place('hat:'+hat,0,1.9+h,-bow*.15,bow*.23,dance*.13);
  for(const side of [-1,1]){
   let pitch=-side*walk*.78-air*.2,roll=side*.16;
-  if(p.item&&side===1)pitch=-1.05;
+  if(p.seat)pitch=-.7;
+  if((p.item||p.toy)&&side===1)pitch=-1.05;
+  if(emote==='clap'){pitch-=blend*1.65;roll-=side*blend*(.5+.25*Math.sin(age*15));}
+  if(emote==='laugh'){pitch-=blend*.95;roll-=side*blend*.22;}
+  if(emote==='dab'){pitch-=blend*(side===1?.7:1.8);roll+=side*blend*(side===1?2.3:.85);}
+  if(emote==='flex'){pitch-=blend*.55;roll+=side*blend*1.9;}
+  if(emote==='shiver'){pitch-=blend*.9;roll-=side*blend*(.2+.08*Math.sin(age*28));}
+  if(emote==='facepalm'&&side===1){pitch-=blend*2.55;roll-=blend*.45;}
+  if(emote==='heart'){pitch-=blend*2.7;roll+=side*blend*.65;}
+  if(emote==='twirl'){roll+=side*blend*1.1;}
+  
   if(cheer){roll+=side*2.45*cheer;pitch-=cheer*.35;}
   if(wave&&side===1){roll+=wave*(2.15+.28*Math.sin(age*13));pitch-=wave*.30;}
   if(dance){roll+=side*(.8+.65*dance)*blend;pitch+=side*dance*.55;}
-  place('arm:'+color,side*.44,1.14+h,0,pitch,roll);
+  place('arm:'+color,side*.44,(p.seat?1.22:1.14)+h,0,pitch,roll);
  }
 }
 let fallbackMeshes;
