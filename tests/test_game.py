@@ -1,0 +1,38 @@
+"""Deterministic rules checks; run from project root: python -m unittest discover -s tests."""
+import unittest
+import server as s
+class WS:
+ closed=False
+class Rules(unittest.TestCase):
+ def setUp(self):
+  self.p=s.Player('A','#d44e47',WS());self.q=s.Player('B','#3da66d',WS());self.r=s.Room('ABCDE',self.p,30);self.r.players[self.q.id]=self.q
+ def at(self,key):
+  self.p.x,self.p.z,_=s.STATIONS[key];self.p.last_action=0;self.r.action(self.p,'interact')
+ def test_all_durations(self):
+  for d in s.DURATIONS:
+   self.r.start(d); t=self.r.started
+   self.r.update_phase(t+.1);self.assertEqual(self.r.phase,'free');self.assertEqual(self.r.round,0)
+   self.r.update_phase(t+31);self.assertEqual(self.r.phase,'contest');self.assertEqual(self.r.game,'tree')
+   self.r.update_phase(t+281);self.assertEqual(self.r.phase,'results')
+   self.r.update_phase(t+301);self.assertEqual(self.r.game,'cookies')
+   self.r.update_phase(t+d*60-.1);self.assertNotEqual(self.r.phase,'final');self.assertEqual(self.r.round,d//5-1)
+   self.r.update_phase(t+d*60);self.assertEqual(self.r.phase,'final')
+ def test_tree(self):
+  self.r.phase='contest';self.r.game='tree';self.at('ornaments');self.assertEqual(self.p.item,'ornament');self.at('tree');self.assertEqual(self.p.raw,10);self.assertEqual(self.p.item,'')
+ def test_bakery(self):
+  self.r.phase='contest';self.r.game='cookies';self.at('cookies');self.assertEqual(self.p.raw,0);self.at('flour');self.at('oven');self.assertEqual(self.p.item,'cookie');self.at('cookies');self.assertEqual(self.p.raw,15)
+ def test_gifts(self):
+  self.r.phase='contest';self.r.game='gifts';self.at('toys');self.at('wrap');self.at('delivery');self.assertEqual(self.p.raw,15)
+ def test_snowman(self):
+  self.r.phase='contest';self.r.game='snowman';self.at('snowpile');self.at('snowman');self.assertEqual(self.p.raw,10)
+ def test_ice(self):
+  self.r.phase='contest';self.r.game='ice';self.r.stars=[[0,23,22]];self.p.x,self.p.z=23,22;self.r.action(self.p,'interact');self.assertEqual(self.p.raw,5)
+ def test_snowball_hit(self):
+  self.r.phase='contest';self.r.game='snowballs';self.p.x,self.p.z,self.p.a=0,10,0;self.q.x,self.q.z=0,13;self.r.action(self.p,'throw');self.r.tick(s.now(),.1);self.assertEqual(self.p.raw,10);self.assertGreater(self.q.kz,0)
+ def test_rank_and_no_double_award(self):
+  self.r.round=0;self.p.raw=30;self.q.raw=10;self.r.award();self.assertEqual((self.p.total,self.q.total),(1000,500));self.r.award();self.assertEqual(self.p.total,1000)
+ def test_tie(self):
+  self.r.round=0;self.p.raw=self.q.raw=10;self.r.award();self.assertEqual((self.p.total,self.q.total),(1000,1000))
+ def test_no_remote_scoring(self):
+  self.r.phase='contest';self.r.game='tree';self.p.x,self.p.z=40,30;self.r.action(self.p,'interact');self.assertEqual(self.p.item,'');self.assertEqual(self.p.raw,0)
+if __name__=='__main__': unittest.main()

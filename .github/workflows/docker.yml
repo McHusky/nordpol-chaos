@@ -1,0 +1,121 @@
+name: Test and publish Docker image to GHCR
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m pip install -r requirements.txt
+      - run: python -m unittest discover -s tests -v
+      - name: Validate source and Unraid template
+        run: |
+          python -m compileall -q server.py tests scripts
+          node --input-type=module --check < public/engine.js
+          node --input-type=module --check < public/game.js
+          python scripts/validate_template.py
+
+  publish:
+    needs: test
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    concurrency:
+      group: ghcr-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -r requirements.txt
+      - name: Resolve image and validate release tag
+        id: image
+        shell: bash
+        run: |
+          set -euo pipefail
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          version="$(cat VERSION)"
+          if [[ "$GITHUB_REF" == refs/tags/* && "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "Release tag must match VERSION (v$version)" >&2
+            exit 1
+          fi
+          echo "name=$image" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Build Linux amd64 image
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}
+          VERSION: ${{ steps.image.outputs.version }}
+          SOURCE: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          docker build --pull --platform linux/amd64 \
+            --label "org.opencontainers.image.title=Nordpol Chaos" \
+            --label "org.opencontainers.image.description=Self-hosted multiplayer Christmas party game" \
+            --label "org.opencontainers.image.source=$SOURCE" \
+            --label "org.opencontainers.image.version=$VERSION" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            -t "$IMAGE:sha-$GITHUB_SHA" .
+      - name: Smoke test exact image and 100 WebSocket clients
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run -d --name nordpol-ci -e MAX_ROOMS=1 \
+            -p 127.0.0.1:8080:8080 "$IMAGE:sha-$GITHUB_SHA"
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:8080/health; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8080/health
+          curl -fsS http://127.0.0.1:8080/ -o /tmp/nordpol-index.html
+          curl -fsS http://127.0.0.1:8080/assets/game.js -o /tmp/nordpol-game.js
+          python tests/load_test.py --url http://127.0.0.1:8080 --seconds 10
+      - name: Container logs and cleanup
+        if: always()
+        run: |
+          docker logs nordpol-ci || true
+          docker rm -f nordpol-ci || true
+      - name: Publish tested image
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io' EXIT
+          docker push "$IMAGE:sha-$GITHUB_SHA"
+          if [[ "$GITHUB_REF" == refs/heads/main ]]; then
+            # A slower run for an older commit must not replace a newer main build.
+            head_sha="$(git ls-remote origin refs/heads/main | cut -f1)"
+            if [[ "$head_sha" != "$GITHUB_SHA" ]]; then
+              echo "main has advanced; SHA image published, skipping latest"
+              exit 0
+            fi
+            docker tag "$IMAGE:sha-$GITHUB_SHA" "$IMAGE:latest"
+            docker push "$IMAGE:latest"
+          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            docker tag "$IMAGE:sha-$GITHUB_SHA" "$IMAGE:$GITHUB_REF_NAME"
+            docker push "$IMAGE:$GITHUB_REF_NAME"
+          fi

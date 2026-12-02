@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Container version="2">
+  <Name>nordpol-chaos</Name>
+  <Repository>ghcr.io/mchusky/nordpol-chaos:latest</Repository>
+  <Registry>https://github.com/McHusky/nordpol-chaos/pkgs/container/nordpol-chaos</Registry>
+  <Network>bridge</Network>
+  <MyIP/>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/McHusky/nordpol-chaos/issues</Support>
+  <Project>https://github.com/McHusky/nordpol-chaos</Project>
+  <Overview>Nordpol Chaos ist ein selbst hostbares 3D-Weihnachts-Partyspiel im Browser für bis zu 100 Spieler pro Raum. Sechs Minispiele, Raumcodes, Live-Rangliste und wählbare Spielzeiten von 30, 60, 120 oder 240 Minuten. MVP für private Tests im LAN. Kein Appdata-Verzeichnis erforderlich; laufende Partien gehen beim Neustart verloren.</Overview>
+  <Category>GameServers:</Category>
+  <WebUI>http://[IP]:[PORT:8080]/</WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/McHusky/nordpol-chaos/main/unraid-templates/nordpol-chaos.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/McHusky/nordpol-chaos/main/icon.png</Icon>
+  <ReadMe>https://raw.githubusercontent.com/McHusky/nordpol-chaos/main/UNRAID_SETUP_DE.md</ReadMe>
+  <Screenshot>https://raw.githubusercontent.com/McHusky/nordpol-chaos/main/preview/gameplay.png</Screenshot>
+  <ExtraParams>--restart=unless-stopped</ExtraParams>
+  <PostArgs/>
+  <Config Name="WebUI Port" Target="8080" Default="8080" Mode="tcp" Description="Host-Port für HTTP und WebSocket. Bei Konflikten z. B. 8095 verwenden. Container-Port 8080 unverändert lassen." Type="Port" Display="always" Required="true" Mask="false">8080</Config>
+  <Config Name="Maximale Spielräume" Target="MAX_ROOMS" Default="1" Mode="" Description="Maximal gleichzeitig erstellbare Räume. Jeder Raum hat bis zu 100 Plätze. Ein Raum ist für den ersten Test empfohlen." Type="Variable" Display="always" Required="true" Mask="false">1</Config>
+</Container>

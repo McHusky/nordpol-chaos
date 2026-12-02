@@ -1,0 +1,9 @@
+# Prebuilt image; no source build required. For Unraid use the XML template instead.
+services:
+  game:
+    image: ${GAME_IMAGE:-ghcr.io/mchusky/nordpol-chaos:latest}
+    restart: unless-stopped
+    environment:
+      MAX_ROOMS: ${MAX_ROOMS:-1}
+    ports:
+      - "${BIND_ADDRESS:-0.0.0.0}:${PORT:-8080}:8080"
