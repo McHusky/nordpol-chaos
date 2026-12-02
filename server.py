@@ -10,6 +10,12 @@ MAX_PLAYERS = 100
 TICK = 1/20
 SNAP = 1/10
 ROUND = float(os.getenv('ROUND_SECONDS','300'))
+# Keep match deadlines in integer microseconds; float subtraction followed
+# by ceil can otherwise introduce a whole extra second after a pause.
+CLOCK_SCALE = 1_000_000
+ROUND_US = round(ROUND*CLOCK_SCALE)
+FREE_US = (ROUND_US+5)//10
+CONTEST_END_US = (14*ROUND_US+7)//15
 DURATIONS = (30,60,120,240)
 GAMES = ['tree','cookies','gifts','snowballs','snowman','ice','race','hunt','quiz']
 # First six are familiar; later cycles rotate through the additional games.
@@ -50,6 +56,8 @@ ROOMS = {}
 LOG = logging.getLogger('christmas')
 
 def now(): return time.monotonic()
+def clock_us(t): return round(t*CLOCK_SCALE)
+def seconds_left(deadline_us,t_us): return max(0,(deadline_us-t_us+CLOCK_SCALE-1)//CLOCK_SCALE)
 def clamp(v,a,b): return max(a,min(b,v))
 def near(p,s):
  x,z,r=STATIONS[s]; return (p.x-x)**2+(p.z-z)**2 <= r*r
@@ -89,9 +97,14 @@ class Player:
 class Room:
  def __init__(self,code,p,duration):
   self.code=code; self.players={p.id:p}; self.host=p.id; self.duration=duration
-  self.started=None; self.phase='lobby'; self.round=-1; self.game='tree'; self.projectiles=[]; self.stars=[]
-  self.last_active=now(); self.round_end=0; self.events=[]; self.shots=0; self.last_awarded=-1
+  self._started_us=None; self.phase='lobby'; self.round=-1; self.game='tree'; self.projectiles=[]; self.stars=[]
+  self.last_active=now(); self._round_end_us=0; self.events=[]; self.shots=0; self.last_awarded=-1
   self.last_result=[]; self.paused_at=None; self.locked=False; self.mode='classic'; self.playlist=list(GAMES); self.schedule=[]; self.quiz_order=[]; self.quiz_index=-1; self.event_seq=0; self.weather='twilight'; self.modifier='normal'; self.history=[]; self.final_results=[]; self.props=[]; self.prop_seq=0; self.seed_props()
+ @property
+ def started(self):
+  return None if self._started_us is None else self._started_us/CLOCK_SCALE
+ @property
+ def round_end(self): return self._round_end_us/CLOCK_SCALE
  def emit(self,text): self.events.append(str(text)[:150]); self.events=self.events[-6:]; self.event_seq+=1
  def seed_props(self):
   self.props=[]
@@ -102,13 +115,13 @@ class Room:
   if any(abs(x-ox)<hx+.5 and abs(z-oz)<hz+.5 for ox,oz,hx,hz in OBSTACLES): return
   self.prop_seq+=1; self.props.append([self.prop_seq,round(x,2),round(z,2)])
  def reset(self):
-  self.started=None; self.phase='lobby'; self.round=-1; self.last_awarded=-1; self.game='tree'; self.projectiles=[]; self.stars=[]; self.last_result=[]; self.paused_at=None; self.quiz_index=-1; self.history=[]; self.final_results=[]; self.schedule=[]; self.weather='twilight'; self.modifier='normal'; self.seed_props()
+  self._started_us=None; self.phase='lobby'; self.round=-1; self.last_awarded=-1; self.game='tree'; self.projectiles=[]; self.stars=[]; self.last_result=[]; self.paused_at=None; self.quiz_index=-1; self.history=[]; self.final_results=[]; self.schedule=[]; self.weather='twilight'; self.modifier='normal'; self.seed_props()
   self.players={k:p for k,p in self.players.items() if p.online}
   for p in self.players.values():
    p.emote=''; p.total=p.raw=0; p.item=''; p.x,p.z=spawn(); p.kx=p.kz=p.mx=p.mz=p.y=p.vy=0; p.run=False; p.checkpoint=0; p.answered=-1; p.answer=-1
  def start(self,d):
   if d not in DURATIONS: return
-  self.reset(); self.duration=d; self.started=now()
+  self.reset(); self.duration=d; self._started_us=clock_us(now())
   if self.mode=='custom':
    self.schedule=(self.playlist*((d//5+len(self.playlist)-1)//len(self.playlist)))[:d//5]
   else:
@@ -119,17 +132,17 @@ class Room:
     self.schedule.extend(cycle)
   self.schedule=self.schedule[:d//5]; self.emit('Die Weihnachtsolympiade beginnt!')
  def pause(self,t):
-  if self.started is None or self.phase in ('lobby','final') or self.paused_at is not None: return False
+  if self._started_us is None or self.phase in ('lobby','final') or self.paused_at is not None: return False
   self.paused_at=t
   for p in self.players.values(): p.mx=p.mz=0; p.run=False
   self.emit('Spielpause. Zeit und Punkte sind eingefroren.'); return True
  def resume(self,t):
   if self.paused_at is None: return False
-  delta=max(0,t-self.paused_at); self.started+=delta; self.round_end+=delta; self.paused_at=None
+  delta_us=max(0,clock_us(t)-clock_us(self.paused_at)); self._started_us+=delta_us; self._round_end_us+=delta_us; self.paused_at=None
   self.emit('Weiter geht es!'); return True
  def stop(self,t):
   if self.phase in ('lobby','final'): return
-  self.award(); self.capture_final(); self.phase='final'; self.paused_at=None; self.started=t-(self.duration//5)*ROUND; self.projectiles=[]; self.stars=[]; self.emit('Partie beendet!')
+  self.award(); self.capture_final(); self.phase='final'; self.paused_at=None; self._started_us=clock_us(t)-(self.duration//5)*ROUND_US; self.projectiles=[]; self.stars=[]; self.emit('Partie beendet!')
  def capture_final(self):
   self.final_results=[{'name':q.name,'points':q.total,'id':q.id} for q in sorted(self.players.values(),key=lambda q:(-q.total,q.name,q.id))]
  def remove(self,p):
@@ -151,18 +164,18 @@ class Room:
   self.last_result=result[:8]; self.history.append({'round':self.round+1,'game':self.game,'results':result})
   self.emit('Runde beendet! '+(result[0][0]+' liegt vorn.' if result else 'Keine Punkte in dieser Runde.'))
  def update_phase(self,t):
-  if self.started is None or self.paused_at is not None or self.phase=='final': return
-  elapsed=t-self.started; rounds=self.duration//5
-  if t>=self.started+rounds*ROUND:
+  if self._started_us is None or self.paused_at is not None or self.phase=='final': return
+  elapsed_us=max(0,clock_us(t)-self._started_us); rounds=self.duration//5
+  if elapsed_us>=rounds*ROUND_US:
    if self.phase!='final':
     self.award(); self.capture_final(); self.phase='final'; self.projectiles=[]; self.stars=[]; self.emit('Die Weihnachtsolympiade ist vorbei!')
    return
-  idx=int(elapsed//ROUND); inside=elapsed-idx*ROUND
+  idx,inside_us=divmod(elapsed_us,ROUND_US)
   if idx!=self.round:
    self.award(); self.round=idx; self.game=self.schedule[idx] if idx<len(self.schedule) else GAMES[idx%len(GAMES)]; self.phase='free'; self.projectiles=[]; self.stars=[]; self.last_result=[]
    self.seed_props(); self.quiz_index=-1; self.quiz_order=[]; self.weather=['twilight','night','day'][idx%3]; self.modifier='normal' if idx<6 else ['turbo','normal','lowgravity'][idx%3]
    for p in self.players.values(): p.raw=0; p.item=''; p.checkpoint=0; p.answered=-1; p.answer=-1
-  phase='free' if inside<ROUND*.10 else 'contest' if inside<ROUND*(280/300) else 'results'
+  phase='free' if inside_us<FREE_US else 'contest' if inside_us<CONTEST_END_US else 'results'
   if phase!=self.phase:
    self.phase=phase
    if phase=='contest':
@@ -175,8 +188,8 @@ class Room:
     self.emit('Disziplin gestartet!')
    elif phase=='results': self.award(); self.projectiles=[]; self.stars=[]
   if phase=='contest' and self.game=='quiz' and self.quiz_order:
-   self.quiz_index=min(4,int((inside-ROUND*.10)/(ROUND*(250/300)/5)))
-  self.round_end=self.started+(idx+(0.10 if phase=='free' else 280/300 if phase=='contest' else 1))*ROUND
+   self.quiz_index=min(4,(inside_us-FREE_US)*5//(CONTEST_END_US-FREE_US))
+  self._round_end_us=self._started_us+idx*ROUND_US+(FREE_US if phase=='free' else CONTEST_END_US if phase=='contest' else ROUND_US)
  def new_star(self,i):
   a=random.uniform(0,math.tau); r=random.uniform(1,9)
   return [i,round(23+math.cos(a)*r,2),round(22+math.sin(a)*r,2)]
@@ -258,7 +271,7 @@ class Room:
   self.update_phase(t)
   for p in list(self.players.values()):
    if not p.online:
-    if self.started is None and t-p.offline>90: self.players.pop(p.id,None)
+    if self._started_us is None and t-p.offline>90: self.players.pop(p.id,None)
     continue
    if self.paused_at is not None: continue
    if t-p.last_input>0.6: p.mx=p.mz=0; p.run=False
@@ -303,11 +316,12 @@ class Room:
   if any(p.online for p in self.players.values()): self.last_active=t
  def snapshot(self,t):
   t=self.paused_at if self.paused_at is not None else t
-  end=self.started+(self.duration//5)*ROUND if self.started is not None else t
+  t_us=clock_us(t)
+  end_us=self._started_us+(self.duration//5)*ROUND_US if self._started_us is not None and self.phase!='final' else t_us
   question=None
   if self.phase=='contest' and self.game=='quiz' and 0<=self.quiz_index<len(self.quiz_order):
    text,answers,_=QUIZ[self.quiz_order[self.quiz_index]]; question={'index':self.quiz_index,'text':text,'answers':answers}
-  return {'t':'state','room':self.code,'host':self.host,'duration':self.duration,'phase':self.phase,'game':self.game,'round':self.round+1,'rounds':self.duration//5,'remaining':max(0,math.ceil(end-t)),'phaseRemaining':max(0,math.ceil(self.round_end-t)) if self.phase not in ('lobby','final') else 0,'p':[p.data(t) for p in self.players.values()],'shots':[[s[0],round(s[2],2),round(s[3],2),round(s[4],2),s[8]] for s in self.projectiles],'stars':self.stars,'result':self.last_result,'events':self.events,'eventSeq':self.event_seq,'paused':self.paused_at is not None,'locked':self.locked,'mode':self.mode,'playlist':self.playlist,'weather':self.weather,'modifier':self.modifier,'quiz':question,'props':self.props if self.phase in ('lobby','free') else [],'finalResults':self.final_results if self.phase=='final' else [],'treeProgress':min(36,sum(p.raw for p in self.players.values())//10) if self.game=='tree' and self.phase in ('contest','results') else 0,'progress':{p.id:[p.checkpoint,p.answered,p.answer] for p in self.players.values()} if self.game in ('race','quiz') else {}}
+  return {'t':'state','room':self.code,'host':self.host,'duration':self.duration,'phase':self.phase,'game':self.game,'round':self.round+1,'rounds':self.duration//5,'remaining':seconds_left(end_us,t_us),'phaseRemaining':seconds_left(self._round_end_us,t_us) if self.phase not in ('lobby','final') else 0,'p':[p.data(t) for p in self.players.values()],'shots':[[s[0],round(s[2],2),round(s[3],2),round(s[4],2),s[8]] for s in self.projectiles],'stars':self.stars,'result':self.last_result,'events':self.events,'eventSeq':self.event_seq,'paused':self.paused_at is not None,'locked':self.locked,'mode':self.mode,'playlist':self.playlist,'weather':self.weather,'modifier':self.modifier,'quiz':question,'props':self.props if self.phase in ('lobby','free') else [],'finalResults':self.final_results if self.phase=='final' else [],'treeProgress':min(36,sum(p.raw for p in self.players.values())//10) if self.game=='tree' and self.phase in ('contest','results') else 0,'progress':{p.id:[p.checkpoint,p.answered,p.answer] for p in self.players.values()} if self.game in ('race','quiz') else {}}
 
 async def send(ws,obj):
  if not ws.closed: await ws.send_str(json.dumps(obj,separators=(',',':'),ensure_ascii=False))

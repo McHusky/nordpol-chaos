@@ -1,4 +1,4 @@
-# Update auf Nordpol Chaos 1.0.0-rc.1
+# Update auf Nordpol Chaos 1.0.0-rc.2
 
 Dieser Release-Kandidat fasst die Schritte nach v0.3 in einem Build zusammen. Kein neues Unraid-Template nötig; das Image `ghcr.io/mchusky/nordpol-chaos:latest`, der interne Port 8080 und MAX_ROOMS bleiben kompatibel.
 
@@ -15,11 +15,11 @@ git push origin main
 ```
 
 4. Öffne https://github.com/McHusky/nordpol-chaos/actions. Warte auf den erfolgreichen Workflow. Der neue Build veröffentlicht `latest` erst nach den Tests. Die Ubuntu-24.04-Festlegung bleibt erhalten. Bei Fehlschlag wird das alte `latest` nicht ersetzt.
-5. Wenn du zusätzlich ein dauerhaftes Rollback-Tag willst, nach erfolgreichen Tests `git tag v1.0.0-rc.1` und `git push origin v1.0.0-rc.1` ausführen. Das löst einen weiteren Build aus, der das Versionstag veröffentlicht.
+5. Wenn du zusätzlich ein dauerhaftes Rollback-Tag willst, nach erfolgreichen Tests `git tag v1.0.0-rc.2` und `git push origin v1.0.0-rc.2` ausführen. Das löst einen weiteren Build aus, der das Versionstag veröffentlicht.
 
 ## 2. Unraid aktualisieren
 
-Laufende Partien beenden. Im Docker-Tab **Check for Updates** und **Update** für den vorhandenen Container wählen. Bei Bedarf Browser hart neu laden (Strg+F5). Versionsnummer unten im Anmeldebildschirm prüfen: `v1.0.0-rc.1`. Sollte das neue Image nicht funktionieren, auf ein bereits veröffentlichtes, bekannt funktionierendes SHA-Tag zurückwechseln (unter Container bearbeiten -> Repository; Beispiel-Form `ghcr.io/mchusky/nordpol-chaos:sha-DEIN_COMMIT_SHA`). Kein unüberprüftes Tag annehmen.
+Laufende Partien beenden. Im Docker-Tab **Check for Updates** und **Update** für den vorhandenen Container wählen. Bei Bedarf Browser hart neu laden (Strg+F5). Versionsnummer unten im Anmeldebildschirm prüfen: `v1.0.0-rc.2`. Sollte das neue Image nicht funktionieren, auf ein bereits veröffentlichtes, bekannt funktionierendes SHA-Tag zurückwechseln (unter Container bearbeiten -> Repository; Beispiel-Form `ghcr.io/mchusky/nordpol-chaos:sha-DEIN_COMMIT_SHA`). Kein unüberprüftes Tag annehmen.
 
 ## 3. Abnahme im Heimnetz
 

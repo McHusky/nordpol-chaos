@@ -1,3 +1,17 @@
+# Testprotokoll – 1.0.0-rc.2
+
+## Hotfix erneut lokal geprüft
+
+- 32/32 Python-Tests, inklusive des unveränderten ursprünglichen Pausentests und fünf neuen Regressionstests. Der alte Code scheiterte mit den neuen deterministischen Testwerten (8 fehlgeschlagene Assertions/Subtests); der korrigierte Code besteht alle.
+- 15/15 JavaScript-Tests.
+- Echter aiohttp-WebSocket-Protokolltest bestanden (Origin, Rollen, Sperre, Reconnect, Pause, Kick, Report, Reset).
+- 100 gleichzeitige WebSocket-Spieler für 10 Sekunden: 100/104 Snapshots min/median, 100 ms medianer und 107 ms maximaler Host-Snapshot-Abstand, 109,73 MB aggregierte empfangene JSON-Nutzdaten. Überlauf, Bewegung, Reconnect und Gastgeberfunktionen bestanden.
+- Unraid-Template und Referenzen erfolgreich geprüft.
+
+Docker, Babylon-Browsertest und vierstündiger Echtzeitbetrieb sind für rc.2 nicht lokal verifiziert. Der unveränderte GitHub-Workflow behält alle verpflichtenden Tests vor der Veröffentlichung bei.
+
+---
+
 # Testprotokoll – 1.0.0-rc.1
 
 ## Lokal erfolgreich

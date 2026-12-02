@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0-rc.2 – Clock hotfix
+
+- Partie-, Phasen- und Quizzeit intern in ganzzahligen Mikrosekunden; keine Rundungssekunde mehr durch Pause/Fortsetzen.
+- Fünf neue deterministische Regressionstests, inklusive 200 wiederholter Pausen, exakter Übergänge und aller vier Spieldauern.
+- Keine Änderung am GitHub-Workflow, Unraid-Template, Image-Namen oder Netzwerkprotokoll.
+
 ## 1.0.0-rc.1 – Winter Wonderland / Chaos / Olympics / Party / Scaling / Polish
 
 - Neun Disziplinen: Rundlauf, Schatzsuche, Weihnachtsquiz zusätzlich zu den bisherigen sechs.
