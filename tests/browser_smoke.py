@@ -32,11 +32,13 @@ def main(url, fallback=False, executable=None):
             host.wait_for_function("""() => {
               const scene = BABYLON.EngineStore.LastCreatedScene;
               return scene && scene.getMeshByName('village')?.getTotalVertices()>1000 &&
-                scene.getActiveMeshes().length>0 && scene.getMeshByName('elf:#d44e47:1')!==null;
+                scene.getActiveMeshes().length>0 && scene.getMeshByName('elf:coat:#d44e47')!==null && scene.getMeshByName('aurora')?.getTotalVertices()>0;
             }""", timeout=45000)
         host.locator('.quality').first.select_option('low')
         expect(host.locator('body')).to_have_attribute('data-quality', 'low')
         host.locator('#name').fill('Browser Host')
+        host.locator('#hat').select_option('reindeer')
+        host.locator('#skins button').nth(2).click()
         host.locator('#duration').select_option('240')
         host.locator('#create').click()
         expect(host.locator('#hud')).to_be_visible(timeout=20000)
@@ -45,15 +47,43 @@ def main(url, fallback=False, executable=None):
             expect(guest.locator('body')).to_have_attribute('data-renderer', 'Babylon.js', timeout=30000)
         guest.locator('.quality').first.select_option('low')
         guest.locator('#name').fill('Browser Guest')
+        guest.locator('#hat').select_option('snowman')
         guest.locator('#join').click()
         expect(guest.locator('#hud')).to_be_visible(timeout=20000)
         expect(host.locator('#population')).to_contain_text('2 / 100', timeout=20000)
         expect(host.locator('#hostDuration')).to_have_value('240')
         host.bring_to_front()
+        host.wait_for_function("document.querySelector('#population').textContent.includes('2 / 100')")
+        if not fallback:
+            host.wait_for_function("BABYLON.EngineStore.LastCreatedScene.getMeshByName('elf:hat:reindeer')?.thinInstanceCount>0 && BABYLON.EngineStore.LastCreatedScene.getMeshByName('elf:hat:snowman')?.thinInstanceCount>0", timeout=20000)
+        host.locator('#game').evaluate('(el)=>{el.tabIndex=0;el.focus();}')
+        host.keyboard.press('Digit1')
+        def seen_emote():
+            return any(p[0]==s['host'] and p[11]=='reindeer' and p[12]=='#a86c49' and p[13]=='wave' for s in snapshots for p in s['p'])
+        for _ in range(50):
+            if seen_emote(): break
+            host.wait_for_timeout(100)
+        assert seen_emote(), 'Host emote or cosmetics not synchronized'
+        host.locator('#hostMode').select_option('custom')
+        expect(host.locator('#playlist')).to_be_visible()
+        host.locator('#playlist summary').click()
+        host.locator('#playlistChoices input[value=tree]').uncheck()
+        host.wait_for_function("!document.querySelector('#playlistChoices input[value=tree]').checked")
+        host.locator('#playlist summary').click()
+        host.locator('#hostMode').select_option('classic')
+        host.locator('#lock').click()
+        expect(host.locator('#lock')).to_have_text('Raum öffnen')
+        host.locator('#lock').click()
+        expect(host.locator('#lock')).to_have_text('Raum sperren')
         host.locator('#hostDuration').select_option('30')
         expect(host.locator('#hostDuration')).to_have_value('30')
         host.locator('#start').click()
         expect(host.locator('#phaseText')).to_contain_text('Runde 1', timeout=20000)
+        host.locator('#pause').click()
+        expect(host.locator('#pauseBanner')).to_be_visible(timeout=20000)
+        expect(guest.locator('#pauseBanner')).to_be_visible(timeout=20000)
+        host.locator('#pause').click()
+        expect(host.locator('#pauseBanner')).to_be_hidden(timeout=20000)
         host.wait_for_timeout(1200)
         assert snapshots, 'No WebSocket snapshots captured'
         before = snapshots[-1]

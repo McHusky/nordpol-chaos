@@ -16,8 +16,8 @@ export function inputVector(keys,yaw,lastAim,aim=false){
  const mag=Math.max(1,Math.hypot(x,z));x/=mag;z/=mag;
  return {x,z,a:aim?yaw:Math.abs(x)+Math.abs(z)>.1?Math.atan2(x,z):lastAim,run:keys.has('ShiftLeft')||keys.has('ShiftRight')};
 }
-export function predict(p,input,dt,now,rtt){
- dt=clamp(dt,0,.1);const speed=input.run?9:6;
+export function predict(p,input,dt,now,rtt,speedScale=1){
+ dt=clamp(dt,0,.1);const speed=(input.run?9:6)*speedScale;
  // Advance the local avatar immediately, then gently correct toward a bounded
  // estimate of server position. This is continuous-input prediction, not exact replay.
  [p.x,p.z]=move(p.x,p.z,input.x*speed*dt,input.z*speed*dt);

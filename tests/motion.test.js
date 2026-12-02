@@ -30,3 +30,6 @@ test('prediction reacts immediately and remains bounded with stale packets',()=>
 test('local correction snaps to authoritative position after large displacement',()=>{
  const p={x:35,z:30,y:0,a:0,tx:8,tz:8,ty:0,received:0};predict(p,{x:0,z:0,a:0,run:false},.016,10,0);assert.equal(p.x,8);assert.equal(p.z,8);
 });
+test('turbo modifier scales local movement consistently',()=>{
+ const normal={x:8,z:8,y:0,a:0,tx:8,tz:8,ty:0,received:0};const turbo={...normal};const input={x:1,z:0,a:Math.PI/2,run:false};predict(normal,input,.05,50,0,1);predict(turbo,input,.05,50,0,1.25);assert.ok(turbo.x>normal.x);
+});

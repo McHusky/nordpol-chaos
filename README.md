@@ -1,214 +1,126 @@
 # Nordpol Chaos
 
-**Version 0.2.0 – Game Engine & Movement Update (Test-Build)**
+**Version 1.0.0-rc.1** – Release-Kandidat der Weihnachtsolympiade, selbst hostbares 3D-Multiplayer-Browsergame. Eigenständiges Design mit prozeduralen Modellen, ohne Original-Assets des Steam-Spiels.
 
-Ein verschneites Dorf, bunte Wichtel und eine Weihnachtsolympiade für bis zu 100 Spieler in einem Raum. Die Spieler benötigen keine Accounts und keine Installation. Für die Steuerung ist ein Desktop-Browser mit Tastatur und Maus vorgesehen.
+Ein verschneites Dorf, 128 Wichtel-Kombinationen, neun Disziplinen, freies Chaos und eine Gesamtwertung. Einladungslink statt Installation oder Accounts. Desktop-Browser, Tastatur und Maus. Bis zu 100 Plätze pro Raum; 100 simulierte WebSocket-Verbindungen wurden getestet, nicht 100 echte 3D-Browser über das Internet.
 
-Der Name ist ein eigenständiger Arbeitstitel. Das Spiel ist von weihnachtlichen Partyspielen inspiriert, nutzt aber selbst erzeugte geometrische Modelle und eigenen Code. Es enthält keine Original-Assets des Steam-Spiels.
+## Schnellstart auf Unraid
 
-## Schnellstart: GitHub + Unraid
+**Image:** `ghcr.io/mchusky/nordpol-chaos:latest` · Linux/amd64 · Port `8080/tcp`.
 
-![Archivierte Spielszene v0.1 aus dem isolierten UI-Test](preview/gameplay.png)
+- Bestehende Installation: Dateien auf GitHub übernehmen, Actions abwarten, Unraid **Check for Updates** / **Update**. Kein neues Template und keine neue Portfreigabe erforderlich.
+- Neue Installation: [Unraid-Setup](UNRAID_SETUP_DE.md), [XML-Template](unraid-templates/nordpol-chaos.xml).
+- [Update auf 1.0 RC](UPDATE_1.0_DE.md) · [Testprotokoll](TEST_RESULTS.md) · [Changelog](CHANGELOG.md)
 
-*Vorschau aus v0.1, kein Babylon.js-Screenshot.*
+Wichtig: Ein Neustart beendet laufende Partien. Automatische Container-Updates während der Veranstaltung deaktivieren. Dieses Paket erstellt keinen GitHub-Commit oder externen Build selbst.
 
-## Update v0.2.0
+## Spielablauf
 
-- Babylon.js 9.38.0 als lokal ausgelieferte Engine; persistente GPU-Geometrie und Thin Instances für Wichtel, Items und Schneeflocken.
-- Lokale Bewegungsvorhersage, gepufferte Interpolation für andere Spieler und Projektile, weniger DOM-Neuaufbauten.
-- Grafikqualität Niedrig/Mittel/Hoch, Anzeige des aktiven Renderers, FPS und WebSocket-Roundtrip-Zeit.
-- GitHub Actions mit Node-24-kompatiblen Actions, zusätzlichen Bewegungstests und einem Chromium-Test mit zwei echten Browsern. Der Publish-Schritt darf erst nach dessen Erfolg laufen.
-- Server, Regeln, vier Spieldauern, Unraid-Ports und Image-Name bleiben kompatibel.
+Der Gastgeber erstellt einen Raum und teilt den Link. Gäste wählen einen Namen, eine Mantelfarbe, eine Mütze und einen Hautton. Vor dem Start kann man das Dorf erkunden, Geschenke aufnehmen, ablegen und werfen, sich mit Schneebällen bewerfen und Emotes benutzen.
 
-[Update-Anleitung für das bestehende Repository](UPDATE_0.2_DE.md) · [Aktuelles Testprotokoll](TEST_RESULTS.md)
+| Dauer | Runden | Aktive Spielzeit |
+|---|---:|---:|
+| 30 Minuten | 6 | 30 min |
+| 1 Stunde | 12 | 60 min |
+| 2 Stunden | 24 | 120 min |
+| 4 Stunden | 48 | 240 min |
 
-[**Unraid-Installation und Updates (Deutsch)**](UNRAID_SETUP_DE.md) · [Changelog](CHANGELOG.md) · [Testprotokoll](TEST_RESULTS.md)
+Pro Runde: 30 s Vorbereitung, 250 s Wettbewerb, 20 s Auswertung. Lobbyzeit und vom Gastgeber ausgelöste Pausen zählen nicht mit. Die Serveruhr ist maßgeblich; die gewählte Spielzeit ist die aktive Spieldauer. Keine Eliminierung. In jeder Runde erhalten Teilnehmer mit positiven Disziplinpunkten nach Platzierung 100–1000 Gesamtpunkte. Gleichstände erhalten gleiche Punkte. Gesamtwertung nach allen Runden, bei Gleichstand geteilter Sieg.
 
-Dieses Repository ist für automatisierte Docker-Builds in GitHub Actions und GHCR vorbereitet. Das Ziel ist das bestehende Repository `McHusky/nordpol-chaos`. Dieses Update-Paket wurde noch nicht auf GitHub veröffentlicht.
+### Rundenplan
 
-- Image nach erfolgreichem Push auf `main`: `ghcr.io/mchusky/nordpol-chaos:latest` (Linux/amd64)
-- Unraid-Template: [`unraid-templates/nordpol-chaos.xml`](unraid-templates/nordpol-chaos.xml)
-- HTTP und WebSocket über TCP 8080; Host-Port frei konfigurierbar
-- Für den ersten Unraid-Test ist ein Raum mit bis zu 100 Spielern voreingestellt. Keine persistenten Spielstände; Updates und Neustarts beenden laufende Partien.
-- Kein öffentlicher Community-Applications-Eintrag, keine Lizenzwahl getroffen. Die Icon-Grafik stammt aus dem früheren Konzeptbild und ist kein echter Spiel-Screenshot.
+- **Klassisch + Abwechslung:** erste sechs bekannte Spiele, bei längerer Partie folgen die drei neuen Spiele und anschließend gemischte Neuner-Zyklen ohne direkte Wiederholung am Zykluswechsel.
+- **Zufallsauswahl:** zufällige Reihenfolge aus allen neun Disziplinen; 30 Minuten enthalten sechs davon. Ab einer Stunde kommen alle neun vor.
+- **Eigene Auswahl:** Gastgeber aktiviert mindestens eine Disziplin. Die Auswahl wird in der Reihenfolge der Checkliste wiederholt, bis die Partiezeit erreicht ist. Gut für gezielte Einzeltests.
 
-Sobald das GHCR-Paket tatsächlich veröffentlicht und öffentlich pullbar ist, kann auch jeder andere Docker-Host das vorkompilierte Image ohne lokalen Build verwenden:
+In längeren Partien kommen zusätzlich Turbo (25 % höhere Bewegungsgeschwindigkeit) und Mondschwerkraft (höhere, längere Sprünge) vor. Tag, Dämmerung und Nacht wechseln nach Runden. Lichtstimmungen und Nordlichter benötigen Babylon.js.
+
+## Disziplinen
+
+| Spiel | Ablauf | Disziplinpunkte |
+|---|---|---|
+| Baum schmücken | Kugeln vom Dekostand zum Baum tragen. Zusätzliche Kugeln erscheinen am Baum. | 10 je Kugel |
+| Plätzchen backen | Zutaten holen, am Ofen backen, am Abgabestand abliefern. | 15 je Lieferung |
+| Geschenkefabrik | Spielzeug holen, verpacken, abliefern. | 15 je Lieferung |
+| Schneeballschlacht | Andere Wichtel mit Schneebällen treffen. | 10 je Treffer |
+| Schneemann bauen | Schnee sammeln und zum Schneemann bringen. | 10 je Lieferung |
+| Eis-Arena | Goldene Sterne auf der Eisfläche sammeln. | 5 je Stern |
+| Nordpol-Rundlauf | Vier Checkpoints in Reihenfolge anlaufen, jeweils mit E bestätigen. | 5 je Checkpoint, 20 zusätzlich je Runde |
+| Sternenschatzsuche | Sterne im ganzen Dorf finden und mit E einsammeln. | 10 je Stern |
+| Weihnachtsquiz | Auf Antwortfeld A, B oder C gehen und E drücken. Fünf Fragen je Runde, eine Antwort pro Frage. | 20 je richtiger Antwort |
+
+Alle Punktentscheidungen und Objektinteraktionen werden serverseitig geprüft. Die Eis-Arena ist ein Sammelspiel auf einer Eisfläche, keine vollständige Eislaufphysik. Der Rundlauf ist ein Laufparcours, kein Schlittenrennen. Die Spiele sind bewusst unkomplizierte, gemeinsame Wettbewerbe, keine separaten Level oder Teams.
+
+## Steuerung
+
+| Aktion | Taste |
+|---|---|
+| Laufen | WASD / Pfeiltasten |
+| Sprinten | Shift |
+| Springen | Leertaste |
+| Interagieren / aufheben / abgeben | E |
+| Werfen | F oder Mausklick |
+| Schubsen | Q oder Rechtsklick |
+| Gegenstand ablegen | R |
+| Kamera drehen | Maus ziehen oder V für Maussteuerung |
+| Winken / Tanzen / Jubeln / Verbeugen | 1–4 (im Stand) |
+
+In Lobby und Vorbereitung gibt es synchronisierte, frei liegende Geschenke sowie die Geschenkekiste. Aufheben mit E, werfen mit F, ablegen mit R. Geschenke können nach dem Wurf wieder aufgesammelt werden, sofern Platz und Position gültig sind. Während Disziplinen bleiben Aufgabenobjekte an die Regeln gebunden. Die Ton-Taste schaltet lokal erzeugten Wind und kurze Spielsignale an/aus. Standard: aus. Grafikqualität (Niedrig/Mittel/Hoch), FPS und Ping sind im Spiel sichtbar.
+
+## Gastgeber und Moderation
+
+Dauer, Rundenplan und optional eigene Spielauswahl werden vor dem Start festgelegt. Pause/Fortsetzen frieren Spieluhr, Bewegungen und Punkte ein. Vorzeitiges Beenden zeigt die Gesamtwertung. Die Raumsperre blockiert neue Gäste; bekannte Sitzungstokens können sich weiterhin verbinden. Über **Spieler verwalten** lassen sich Gäste entfernen. Das widerruft ihre Sitzung; ohne Raumsperre könnten sie erneut beitreten. Das ist keine dauerhafte IP-Sperre. Wer den Raum bewusst verlässt, gibt seinen Platz und seinen aktiven Punktestand auf; bei einem Verbindungsabbruch bleibt die Sitzung während der Partie erhalten. Bei einem länger getrennten Gastgeber übernimmt ein anderer verbundener Teilnehmer automatisch die Rolle. Im Finale kann jeder Teilnehmer ein JSON-Ergebnis mit Gesamtwertung und Rundenhistorie herunterladen. Finalergebnisse bleiben auch bei nachträglichen Abgängen unverändert, solange der Raum existiert.
+
+## Docker / VPS
+
+Vorbereiteter Image-Start:
 
 ```sh
 docker compose -f compose.ghcr.yaml up -d
-# Update, ausschließlich außerhalb laufender Partien:
-docker compose -f compose.ghcr.yaml pull
-docker compose -f compose.ghcr.yaml up -d
 ```
 
-Die folgende Anleitung bleibt für lokale Source-Builds und VPS-Installationen gültig. Für Unraid empfiehlt sich stattdessen der XML-Import aus der verlinkten Anleitung.
-
-## 1. In fünf Schritten auf einen eigenen Server
-
-Voraussetzungen: Linux-VPS (z. B. Ubuntu oder Debian), SSH-Zugang, Docker Engine mit Compose-Plugin. Docker muss einmalig installiert werden; siehe die Installationsanleitung unter https://docs.docker.com/engine/install/ für deine Distribution. Die erste Image-Erstellung benötigt Internetzugriff zum Abruf der Node-/Python-Basisimages sowie der gepinnten Babylon.js- und Python-Abhängigkeiten.
-
-1. ZIP lokal entpacken und den gesamten Ordner `nordpol-chaos` auf den Server übertragen (z. B. mit SFTP oder `scp -r nordpol-chaos USER@SERVER_IP:~/`).
-2. Per SSH auf dem Server anmelden und in den Ordner wechseln: `cd ~/nordpol-chaos`.
-3. Spiel starten:
-
-   ```sh
-   docker compose up -d --build
-   ```
-
-4. Status prüfen:
-
-   ```sh
-   docker compose ps
-   curl http://127.0.0.1:8080/health
-   ```
-
-5. Zum Testen im Browser `http://SERVER_IP:8080` öffnen (Port 8080 muss für diesen HTTP-Test in Server- und Anbieter-Firewall erreichbar sein). Namen eingeben, Farbe und Spieldauer wählen, Raum erstellen, Einladungslink an Teilnehmer schicken. Der Gastgeber startet die Partie.
-
-**Für eine echte Veranstaltung HTTPS verwenden.** Unverschlüsselte Verbindungen sind nur für einen lokalen bzw. kurzfristigen Test gedacht.
-
-### Empfohlene öffentliche Adresse mit HTTPS
-
-Eine eigene Domain bzw. Subdomain, z. B. `weihnachten.example.org`, per DNS-A-Record (und nur bei korrekt eingerichtetem IPv6 optional AAAA) auf den Server zeigen lassen. Ports TCP 80/443 in der Firewall freigeben; optional UDP 443 für HTTP/3. Lege eine `.env` im Projektordner an:
-
-```dotenv
-GAME_DOMAIN=weihnachten.example.org
-BIND_ADDRESS=127.0.0.1
-PORT=8080
-MAX_ROOMS=8
-```
-
-Ersetze den Beispiel-Domainnamen durch deine echte Domain. Dann:
+Oder eigener Build (benötigt Netzwerkzugriff beim Build, nicht beim Spielen):
 
 ```sh
-docker compose --profile https up -d --build
-docker compose --profile https ps
-docker compose logs -f caddy
+docker compose up -d --build
+curl http://127.0.0.1:8080/health
 ```
 
-Caddy übernimmt Reverse Proxy, WebSocket-Upgrades und das TLS-Zertifikat. Sobald DNS und Zertifikat funktionieren, erreichst du das Spiel unter `https://DEINE_DOMAIN`. Port 8080 bleibt nun an localhost gebunden; schließe ihn auch in der externen Firewall. Für Zertifikate muss der Server die erforderlichen öffentlichen Dienste erreichen können.
+`http://SERVER-IP:8080` im LAN. Konfiguration in `.env` optional: `PORT=8080`, `BIND_ADDRESS=0.0.0.0`, `MAX_ROOMS=1`. Der Container-Port bleibt 8080. Für einen privaten Test genügt ein kleiner x86-64-Server; für 100 echte Gäste CPU, RAM und vor allem Upload testen. Der lokale WebSocket-Test ist kein garantierter Hardwarebedarf.
 
-### Wartung
+Öffentlicher Betrieb: Domain per DNS auf VPS zeigen lassen, `GAME_DOMAIN=deine.subdomain.example`, `BIND_ADDRESS=127.0.0.1` in `.env`, TCP 80/443 freigeben, dann `docker compose --profile https up -d --build`. Caddy übernimmt HTTPS und WebSocket-Upgrade. Bei einem anderen Reverse Proxy den öffentlichen Host-Header und WebSocket-Upgrade erhalten (Same-Origin-Prüfung), interne Ports nicht direkt öffentlich exponieren. Für die RC-Version zunächst LAN, VPN oder geschützte Testgruppe empfehlen; keine vollständige Sicherheitsprüfung oder DDoS-Abwehr enthalten.
 
-```sh
-docker compose logs -f game                 # Logs ansehen
-docker compose --profile https down         # anhalten (löscht laufende Partien)
-docker compose --profile https up -d --build # nach einem Quellcode-Update
-```
+## Entwicklung und Qualität
 
-Server **nicht während einer Partie neu starten**: Der Spielstand liegt im RAM. Die Caddy-Zertifikate liegen dagegen in Docker-Volumes. Keine `down -v` verwenden, wenn diese erhalten bleiben sollen.
-
-## 2. Erst auf dem eigenen Rechner ausprobieren
-
-Mit Docker Desktop/Compose: im entpackten Projektordner `docker compose up --build` ausführen und `http://localhost:8080` öffnen. Einen Raum erstellen und in einem zweiten Browserfenster oder privaten Fenster per Raumcode beitreten. Zum Beenden im Terminal Strg+C.
-
-Alternativ ohne Docker (Python 3.13 und Node.js 24):
+Python 3.13 + aiohttp, Babylon.js aus lokal beim Docker-Build vendorter NPM-Bibliothek, TypeScript-freies ES-Modul-JavaScript, WebSocket, serverautoritativ. Keine externen Grafik- oder Audiodienste beim Spielen. Im Fehlerfall kompatibler WebGL- oder Software-Renderer, letzterer ist erheblich langsamer und hat nicht alle visuellen Effekte. GPU-Beschleunigung im Browser empfohlen.
 
 ```sh
-python -m venv .venv
-# Linux/macOS:
-source .venv/bin/activate
-# Windows PowerShell: .venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
-npm install --ignore-scripts --no-audit --no-fund
+npm install --ignore-scripts --no-audit --no-fund --package-lock=false
 npm run vendor
 python server.py
 ```
 
-Im Browser `http://localhost:8080` öffnen. Nicht `index.html` direkt doppelklicken: Der WebSocket-Spielserver muss laufen. Python-Pakete werden bei der erstmaligen Installation aus dem Internet geladen. Danach nutzt der Client keine externen CDN- oder Grafikdienste.
-
-## 3. Spielablauf und Dauer
-
-| Dauer | Runden | Durchläufe der sechs Disziplinen |
-| --- | ---: | ---: |
-| 30 Minuten | 6 | 1 |
-| 1 Stunde | 12 | 2 |
-| 2 Stunden | 24 | 4 |
-| 4 Stunden | 48 | 8 |
-
-Die Lobbyzeit vor dem Start zählt nicht mit. Jede Runde dauert exakt fünf Minuten auf der Serveruhr (30 Sekunden Vorbereitung, 4 Minuten 10 Sekunden Disziplin, 20 Sekunden Auswertung). Die sechs Disziplinen laufen nacheinander; bei längeren Partien wiederholt sich der Zyklus. Die Gesamtwertung bleibt bis zum Finale erhalten. Bei einem Gleichstand gibt es einen geteilten Sieg. Die Siegerehrung bleibt nach Ablauf der gewählten Zeit geöffnet.
-
-Der Gastgeber kann die Zeit vor Spielbeginn ändern, eine laufende Partie vorzeitig beenden und nach dem Finale eine neue Partie vorbereiten. Spieler können mit Raumcode oder Einladungslink hinzukommen, auch nach Start, solange Plätze frei sind. Es gibt keine Eliminierung. Wenn ein Spieler offline geht, bleibt sein Platz während der laufenden Partie reserviert, damit er mit seinem Punktestand zurückkehren kann. Bei Verlust des Gastgeber-Browsers wird nach 45 Sekunden ein anderer verbundener Teilnehmer Gastgeber. Beim Verlassen aller Teilnehmer wird der Raum nach fünf Minuten gelöscht.
-
-### Disziplinen
-
-- Weihnachtsbaum schmücken: Kugeln am Dekostand holen und am Weihnachtsbaum abgeben (+10).
-- Plätzchen backen: Zutaten aufnehmen, am Backofen verarbeiten, am Abgabestand liefern (+15).
-- Geschenkefabrik: Spielzeug holen, verpacken, am Auslieferstand abgeben (+15).
-- Schneeballschlacht: Andere Wichtel mit Schneebällen treffen (+10 pro Treffer).
-- Schneemann bauen: Schnee aufnehmen und zum Schneemann bringen (+10).
-- Sterne auf dem Eis: Goldene Sterne in der Eis-Arena per E einsammeln (+5 pro Stern, gesammelte Sterne erscheinen neu).
-
-Rundenpunkte werden aus dem Rang in der jeweiligen Disziplin berechnet, maximal 1000 Punkte, Teilnehmer mit null Rohpunkten erhalten null Rundenpunkte. Dadurch zählt jede Disziplin grundsätzlich gleich stark. Alle Rangpunkte summieren sich zur Gesamtwertung.
-
-### Steuerung
-
-| Taste | Aktion |
-| --- | --- |
-| WASD / Pfeiltasten | relativ zur Kamera laufen |
-| Shift | sprinten |
-| Leertaste | springen |
-| E | an der Station interagieren / Item aufnehmen / abgeben |
-| F / Linksklick | Schneeball bzw. in der Lobby gehaltenes Geschenk werfen |
-| Q / Rechtsklick | andere Spieler vor dir schubsen |
-| Maus mit gedrückter linker Taste ziehen | Kamera drehen |
-| V | freie Maussteuerung (Pointer Lock) ein-/ausschalten |
-| Escape | Pointer Lock verlassen |
-
-Die Minikarte und goldene Beschriftung markieren das nächste Ziel. Die Würfe und Schubser wirken im gemeinsamen Spiel. Keine fremden Accounts, keine Voice-Chats, keine Ranglisten außerhalb der laufenden Partie.
-
-## 4. Servergröße und Leistung
-
-Startpunkt für **einen Raum mit bis zu 100 Spielern**: 4 vCPU, 8 GB RAM, guter Netzwerkanschluss (1 Gbit/s vorzugsweise; 100 Mbit/s könnte bereits knapp werden). Das ist eine Planungsannahme, keine Zusicherung. Die tatsächliche Leistung hängt von CPU, Netzwerk, VPS-Sharing und Browser-Grafik ab. Die Datenrate hängt von aktiven Spielern und Aktionen ab. Im lokalen 10-Sekunden-Lasttest wurden ca. 75 MB Nutzdaten an 100 Clients geliefert, im Mittel rund 60 Mbit/s ausgehend (ohne zusätzlichen Netzwerk-Overhead). Das kann bei vier Stunden viel Traffic ergeben. Ausreichendes Traffic-Volumen einplanen; bei dieser beobachteten Rate wären es grob 108 GB in vier Stunden, nicht garantiert.
-
-Der Server verarbeitet Regeln und Bewegung mit 20 Hz und verschickt Zustandsbilder etwa 10 Hz. Die Clients interpolieren Positionen. Der Python/aiohttp-WebSocket-Server bleibt unverändert im Protokoll und in der Simulation. Babylon.js übernimmt ab v0.2 die Grafik; prozedurale Modelle werden einmal erzeugt und wiederverwendet. Der lokale Client sagt horizontale Bewegung voraus und korrigiert sie sanft zum Serverzustand; andere Spieler und Würfe werden mit 125 ms Anzeige-Puffer interpoliert. Die Vorhersage ist kein exaktes Replay. Bei fehlender Babylon-Bibliothek oder nicht verfügbarer GPU bleibt der bisherige WebGL-/Software-Fallback verfügbar. Die Bildrate hängt vom Endgerät ab.
-
-### Lasttest auf deinem Server
-
-Im Projektordner mit einer Python-Umgebung, in der `requirements.txt` installiert wurde:
+Tests (im Projektordner):
 
 ```sh
 python -m unittest discover -s tests -v
-python tests/load_test.py --url http://127.0.0.1:8080 --seconds 60
+npm test
+python tests/release_network.py
+python scripts/validate_template.py
+# laufender Server, neue leere Instanz:
+python tests/load_test.py --url http://127.0.0.1:8080 --seconds 30
+# optional echter Browser (Docker-Build inkl. Babylon.js erforderlich):
+python -m pip install playwright==1.57.0
+python -m playwright install --with-deps chromium
+python tests/browser_smoke.py --url http://127.0.0.1:8080
 ```
 
-Der Test erstellt einen Raum mit 100 WebSocket-Verbindungen, simuliert Bewegung, Sprünge und Würfe und überprüft Gastgeberrechte, Platzlimit, Wiederverbindung und Neustart einer Partie. Bei HTTPS kann auch die öffentliche URL an `--url` übergeben werden. Den Test nur auf einem eigenen oder freigegebenen Server ausführen. Für einen echten Abnahme-Test zusätzlich eine Probe mit realen Browsern, möglichst auf den vorgesehenen Geräten, und einen längeren Test unter Last durchführen. Beobachten: `docker stats`, Netzwerklast, Browser-FPS und Verbindungsabbrüche.
+GitHub Actions nutzt explizit Ubuntu 24.04 und die Node-24-Actions, prüft Regeln, JavaScript, Netzwerkprotokoll, Template, testet das exakte Docker-Image mit 100 WebSocket-Clients und führt einen echten Zwei-Browser-Babylon-Test aus. Erst danach wird veröffentlicht. `main` -> `latest`; Release-Tags passend zu `VERSION` -> gleichnamiges Image-Tag; zusätzlich `sha-<commit>`. Kein fertiges GHCR-Image oder tatsächlicher GitHub-Push ist Teil des ZIP-Pakets.
 
-## 5. Stand und bekannte Grenzen
+## Grenzen vor 1.0 final
 
-- Spielregeln und alle vier Zeitmodi sind automatisiert geprüft. 100 WebSocket-Testclients wurden parallel verbunden und zehn Sekunden belastet. Die volle Spielzeit von vier Stunden wurde nicht in Echtzeit durchgespielt.
-- Browserdarstellung und UI wurden in Chromium isoliert mit simuliertem Netzwerkzustand und Canvas-Fallback geprüft. Die Testumgebung blockiert NPM-Download, lokale Browsernavigation und Docker; der neue Babylon-GPU-Pfad wurde hier nicht ausgeführt. GitHub Actions muss vor Publish die Bibliothek herunterladen, den Container bauen und den Babylon-Browser-Smoke-Test bestehen. Der WebSocket-Server und die Bewegungslogik wurden lokal separat geprüft.
-- Der Low-Poly-Look ist eine einfache, eigenständige Version und nicht auf dem Detailgrad eines kommerziellen Spiels oder des vorherigen Konzeptbilds. Stationen sind interaktive Außenbereiche; keine betretbaren Innenräume, Ragdoll-Physik, aufwendigen Animationen oder Soundeffekte. Baum-/Schneemannaufgaben werden über Punktestand und Itemwechsel abgebildet; die Modelle wachsen nicht für jeden Beitrag. Die Eis-Arena ist eine Sammeldisziplin, keine vollständige Rutschphysik.
-- Alle 100 Teilnehmer spielen in derselben Welt. Die einfache Synchronisierung überträgt den Gesamtzustand; kein ausgefeiltes Interest Management oder serverübergreifendes Skalieren. Der 100er-Test ist kein Nachweis für 100 echte 3D-Browser über das öffentliche Internet oder für mehr als einen voll belegten Raum.
-- Kein dauerhaftes Speichern, keine Accounts, kein Passwortschutz, keine Admin-Kick-/Moderationsoberfläche und kein vollständiger Schutz gegen absichtliche Störung oder DDoS. Für geschlossene, vertrauenswürdige Veranstaltungen gedacht. Ein Raumcode ist kein Authentifizierungsmechanismus. Bei einer öffentlichen Veröffentlichung erst Zugangsschutz, Moderation, Sicherheitsprüfung und Monitoring ergänzen.
-- Work-in-progress: auf dem eigenen Server prüfen, bevor das Spiel für eine größere Veranstaltung eingesetzt wird.
-
-## 6. Projektstruktur
-
-```text
-nordpol-chaos/
-  server.py                Spielserver, Rooms, Regeln, WebSocket
-  public/index.html        Lobby, HUD, Gastgebermenü
-  public/style.css         UI-Design
-  public/engine.js         Geometrie, Welt und Kompatibilitätsrenderer
-  public/babylon-renderer.js GPU-Renderer mit Thin Instances
-  public/motion.js         Bewegungsvorhersage und Interpolation
-  package.json             Babylon.js Build-Abhängigkeit
-  public/game.js           Steuerung, Multiplayer-Client, HUD
-  Dockerfile              Server-Image
-  compose.yaml             Docker Compose (optional HTTPS)
-  Caddyfile                Reverse Proxy
-  .env.example             Konfigurationsbeispiel
-  requirements.txt         Python-Abhängigkeit
-  tests/test_game.py        Regeltests
-  tests/load_test.py        100-Client-WebSocket-Test
-  TEST_RESULTS.md           Testprotokoll
-  preview/                 Screenshots aus isoliertem UI-Test
-  icon.png                 Icon aus dem Konzeptbild
-  .github/workflows/       Test- und Publish-Workflow
-  unraid-templates/        Unraid-XML-Template
-  scripts/                 Template-Validierung
-  compose.ghcr.yaml        Compose mit vorgebautem GHCR-Image
-  UNRAID_SETUP_DE.md       GitHub, Unraid, Updates und Rollback
-  VERSION                  Versionsnummer
-  CHANGELOG.md             Änderungshistorie
-```
+- Release-Kandidat, keine belegte Produktionsreife. Echte 100-Browser-Internettests, vierstündiger Echtzeit-Soak-Test, tatsächlicher Babylon.js-Test der neuen Version und Tests auf dem Ziel-Unraid stehen noch aus.
+- Keine persistenten laufenden Partien; Container-Neustart beendet die Partie. Ergebnisexport nur aus der noch bestehenden Spielsitzung.
+- Grafik und Animationen sind einfache prozedurale Low-Poly-Modelle; keine vollständigen Ragdolls, Schlittenphysik, Voice-Chat, Mobile-Steuerung, Teams, Matchmaking oder gekauften Assets. Das frühere Konzeptbild ist ein Zielbild, kein Screenshot.
+- Keine fertige Open-Source-Lizenz festgelegt. Babylon.js-Lizenzhinweise befinden sich in `third-party/`.

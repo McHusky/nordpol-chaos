@@ -25,5 +25,5 @@ for key in ('Icon', 'ReadMe', 'Screenshot', 'TemplateURL'):
     rel = url.split('/main/', 1)[1]
     assert (root / rel).is_file(), (key, rel)
 assert 'EXPOSE 8080' in (root / 'Dockerfile').read_text()
-assert re.fullmatch(r'\d+\.\d+\.\d+\n?', (root / 'VERSION').read_text())
+assert re.fullmatch(r'\d+\.\d+\.\d+(?:-[a-zA-Z0-9.]+)?\n?', (root / 'VERSION').read_text())
 print('Unraid template and package references: PASS')

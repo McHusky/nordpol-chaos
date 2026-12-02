@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.0.0-rc.1 – Winter Wonderland / Chaos / Olympics / Party / Scaling / Polish
+
+- Neun Disziplinen: Rundlauf, Schatzsuche, Weihnachtsquiz zusätzlich zu den bisherigen sechs.
+- Gastgeber: klassische, zufällige oder eigene Disziplinfolge, Pause/Fortsetzen, Raumsperre, Spieler entfernen und JSON-Ergebnisexport.
+- Längere Partien mit wechselnden Rundenplänen, Turbo und Mondschwerkraft.
+- Gemeinsame Geschenkobjekte, Aufheben/Ablegen/Werfen; sichtbarer Fortschritt beim Schmücken.
+- Gebäudedetails, Girlanden, Quizfelder, Tag/Dämmerung/Nacht, Nordlicht, optionale prozedurale Spielsignale und Wind.
+- Spatial Hash für Projektil-Kollisionen, Begrenzung von Impulsen und Objekten, Origin-Check, Handshake-Timeout, leere Räume freigeben.
+- CI: Ubuntu 24.04 bleibt; Protokolltest, 30 Sekunden/100 WebSockets, erweiterter Babylon-Browsertest als Pflicht vor Veröffentlichung.
+- RC statt final, da echte Browser-, Internet- und Langzeittests noch fehlen.
+
+## 0.3.0 – Character Update (Test-Build)
+
+- Modulares Low-Poly-Modell mit 26 GPU-batchfähigen Teilen und 128 Aussehen-Kombinationen.
+- Charakterauswahl mit echter geometrischer Vorschau im Startmenü; lokale Speicherung und Reconnect-Unterstützung.
+- Kontinuierliche Idle-, Lauf-, Sprint- und Sprungposen statt fünf diskreter Laufbilder.
+- Vier serverseitig validierte, synchronisierte Emotes, ohne Einfluss auf Spielpunkte.
+- 14 Python- und 12 JavaScript-Tests, erweiterter 100-Client- und Chromium-Smoke-Test.
+- Beide GitHub-Jobs dauerhaft auf Ubuntu 24.04 gepinnt, um den bisherigen Playwright-Fehler zu vermeiden.
+- Keine Änderung am Unraid-Template, Image-Namen oder den vier Partiedauern.
+
 ## 0.2.0 – Game Engine & Movement (Test-Build)
 
 - Babylon.js 9.38.0 wird im Docker-Build installiert und lokal ausgeliefert; kein CDN beim Spielen.
