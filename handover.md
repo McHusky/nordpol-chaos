@@ -1,0 +1,449 @@
+# Nordpol Chaos — Developer Handover
+
+**Stand:** 02.12.2026 · letzter erstellter Build: `1.0.0-rc.6` (Quality & Feel)  
+**Nächster sinnvoller Schritt:** Qualitäts- und Spieltiefen-Update auf Basis des realen rc.6-Codes, zunächst als rc.7; keine vorschnelle Umbenennung in 1.0 final.  
+**Sprache:** Deutsch für Kommunikation, Oberfläche und Anwenderdokumentation; bestehende englische Codebezeichner und Commit-Konventionen beibehalten.
+
+> Diese Datei ist der zentrale Einstieg für einen neuen Entwicklungs-Chat. Sie dokumentiert Projektziele, Entscheidungen, technische Ausgangslage, bereits implementierte Funktionen, bekannte Grenzen und Prioritäten. Sie ersetzt nicht den Quellcode. Den tatsächlichen Repository-Stand vor Änderungen immer mit dem letzten Paket abgleichen. Nach jedem Update diese Datei fortschreiben.
+
+## 1. Auftrag an den nächsten Chat
+
+Der Nutzer möchte Nordpol Chaos eigenständig und iterativ weiterentwickeln lassen. Nicht nach jeder kleinen technischen oder gestalterischen Entscheidung fragen: sinnvolle Entscheidungen selbst treffen, umsetzen, testen und dokumentieren. Der Nutzer installiert Builds auf seinem kleinen Unraid-Testserver und meldet praktische Auffälligkeiten zurück. Die Entwicklung soll nicht bei immer neuen Konzepten stehen bleiben, sondern funktionsfähige, überprüfbare Update-ZIPs liefern.
+
+- Auf bestehendem Code aufbauen, nicht das Spiel neu erfinden oder funktionierende Features entfernen.
+- Immer erst `VERSION`, `CHANGELOG.md`, `TEST_RESULTS.md`, aktuelle CI und relevanten Code lesen; falls möglich aktuelles GitHub-`main` mit dem Archiv vergleichen. Eigene Nutzeränderungen nicht blind überschreiben.
+- Neue Funktionen client- und serverseitig konsistent implementieren, vorhandene Tests erhalten und Regressionstests ergänzen. Kein Abschalten wichtiger CI-Tests, nur damit ein Build grün wird.
+- Das bestehende Docker-/GHCR-/Unraid-Deployment beibehalten. Änderungen am Port, Image, Format oder den Hosting-Anforderungen nur aus gutem Grund und mit klarer Migrationsanleitung.
+- Am Ende ein Delta-ZIP für den konkret genannten Vorgängerstand und möglichst ein vollständiges Repository-ZIP erstellen. Auch versteckte Dateien (`.github`, `.dockerignore`, `.gitignore`) berücksichtigen; keine Secrets, Caches oder temporären Dateien beilegen.
+- Version an allen relevanten Stellen aktualisieren, Changelog, Update-Anleitung, Testprotokoll und `handover.md` aktualisieren. Geänderte Dateien, Testbefehle, echte Ergebnisse und bekannte Einschränkungen nennen. Commit-Message vorschlagen.
+- Kein automatischer GitHub-Push/Deployment angenommen. Der Nutzer übernimmt die Pakete selbst. Ohne ausdrückliche Berechtigung und tatsächlichen Zugang keine externen Änderungen behaupten.
+- Keine Hintergrundentwicklung versprechen: während einer laufenden Anfrage möglichst viel real umsetzen. Keine Zeitabschätzungen oder Bestätigungsfragen für unwesentliche Designentscheidungen.
+
+**Startprompt für einen neuen Chat:**
+
+> Lies die handover.md und verwende das beigefügte vollständige Nordpol-Chaos-rc.6-Paket bzw. den neuesten Repository-Stand. Setze die Entwicklung selbstständig fort. Priorisiere tatsächlichen Spielspaß, hochwertige Grafik, flüssige Animationen und intuitive Steuerung, ausgearbeitete Wettbewerbe und Stabilität mit 24–100 Spielern. Erhalte sämtliche bisherigen Funktionen und die vier Spielzeiten, führe die Tests aus und liefere ein GitHub-/Unraid-kompatibles Update-ZIP, ein vollständiges Paket und eine aktualisierte handover.md. Kennzeichne ehrlich, was du getestet hast und was noch in GitHub Actions oder auf meinem Homeserver geprüft werden muss. Keine unnötigen Nachfragen.
+
+## 2. Projektvision und feste Nutzeranforderungen
+
+Ein eigenständiges, selbst hostbares 3D-Multiplayer-Browser-Partyspiel für Weihnachtsfeiern mit **24–100 Teilnehmern**. Inspiration: [Christmas Chaos auf Steam](https://store.steampowered.com/app/3363730/Christmas_Chaos), kombiniert mit einer sozialen Weihnachts-Sandbox und kompetitiven Disziplinen. Keine Original-Assets aus dem Steam-Spiel übernehmen. Arbeitstitel: **Nordpol Chaos**.
+
+- Gäste öffnen einen Link, geben einen Namen ein und sind im selben 3D-Dorf. Desktop-Browser, Third Person, keine Installation, keine Accounts und im Spielbetrieb keine externen Dienste vorausgesetzt.
+- Der Gastgeber wählt **30 Minuten / 1 Stunde / 2 Stunden / 4 Stunden**. Wettbewerbe mit durchgehender Gesamtwertung und Gewinner am Ende. Keine vorzeitige Eliminierung. Auch längere Spielzeiten sollen abwechslungsreich bleiben.
+- Die Welt ist nicht nur eine Kulisse: herumlaufen, Häuser betreten, Gegenstände greifen und werfen, gegenseitig schubsen/umboxen, auf Bänken sitzen, quatschen und gemeinsam Quatsch machen.
+- Wettbewerbe mit echten Aufgaben, z. B. verstreute Weihnachtskugeln suchen und zum Baum tragen, in einer Bäckerei arbeiten oder an einer Geschenkefabrik mit Fließbändern und Wichteln Aufgaben erfüllen. Keine banalen Wege von einem Tisch zum nächsten.
+- Große Welt, glaubwürdige Kollisionen: nicht einfach durch Wände, Möbel oder Zäune laufen. Nicht durch Wände interagieren oder punkten.
+- Ingame-Voice für alle, Spielerliste mit individuellen und globalen Stummschaltungen, globaler Textchat innerhalb des Raums.
+- Viele lustige Emotes, viele **zufällig vom Server zugewiesene** Skins; ausdrücklich keine freie Skin-Auswahl durch die Spieler.
+- Cartoon-Spielzeugwaffen (Schneeball-Minigun, Geschenkewerfer etc.) mit passenden Sounds, humorvollem Trefferfeedback, kein realistischer Gewaltstil. Spieler sollen sich spielerisch umboxen können.
+- Krampus soll zufällig einzelne Spieler erschrecken; Sound wichtig, derzeit persönliche Einblendung. Individuellen Opt-out beibehalten.
+- Das ursprüngliche generierte Konzeptbild zeigt ein detailreiches verschneites Dorf bei Nacht, viele niedliche individualisierte Wichtel, zentralen Weihnachtsbaum, Bäckerei, Geschenkefabrik, fliegende Schneebälle, Nordlicht und dezentes HUD. Das ist das visuelle Zielbild, **kein Screenshot eines implementierten Builds**. Originaldatei aus dem Chat: `a_vibrant_colorful_3d_cartoon_low_poly_winter_chr.png`. Wenn verfügbar, im neuen Chat zusätzlich anhängen.
+
+Leitidee: Die Leute sollen nach den Wettbewerben freiwillig noch im Weihnachtsdorf bleiben. Die vorhandenen neun Disziplinen besser machen ist wichtiger als wahllos weitere oberflächliche Sammelaufgaben hinzuzufügen.
+
+## 3. Letzter Stand und Arbeitsgrundlage
+
+| Gegenstand | Stand |
+|---|---|
+| Letztes vollständiges geliefertes Archiv | `Nordpol-Chaos-v1.0.0-rc.6-GitHub-Unraid.zip` |
+| Letztes Delta | `Nordpol-Chaos-v1.0.0-rc.6-Update.zip` (nur für rc.5 als Ausgangspunkt) |
+| Version im Paket | `1.0.0-rc.6` |
+| Öffentlicher Repository-Link des Nutzers | https://github.com/McHusky/nordpol-chaos |
+| GitHub Actions | https://github.com/McHusky/nordpol-chaos/actions |
+| Image | `ghcr.io/mchusky/nordpol-chaos:latest` |
+| Zielsystem | Linux/amd64, Docker, Unraid; kleiner Homeserver zum Testen |
+
+**Wichtig:** Der Nutzer hat früher bestätigt, dass die Deployment-Kette funktioniert, v0.2 läuft und nach dem rc.2-Uhrfix das Spiel läuft. In den letzten Nachrichten bewertet er die weitere Entwicklung positiv, nennt aber konkret Grafik, Maussteuerung, Animationen und fehlenden Krampus-Ton als Schwächen. rc.6 wurde zuletzt geliefert; eine erfolgreiche Installation bzw. ein grüner GitHub-Build von rc.6 wurde danach nicht ausdrücklich bestätigt. Diese Handover-Erstellung prüft lokale Dateien, nicht das aktuelle Remote-`main` oder den Live-Container.
+
+**Archiv-Identifikation (SHA-256, lokal geprüft):**
+
+- Vollständiges rc.6-ZIP: `d27ee2aed0fab0c515ebbdbf2ff6d3792474614c6ec73c3f94fb4dd26b6aae93`
+- rc.6-Update-ZIP: `1a8e458565eb81493e3429c4f16568e2c9323ed14d0aea14042482afea6ff714`
+
+Für einen neuen Chat bitte das vollständige ZIP zusätzlich zu dieser Datei hochladen, sofern kein Zugriff auf den tatsächlichen Repository-Quellcode besteht. Das Delta allein enthält nicht alle Dateien. Die Sandbox-Pfade aus alten Chats sind nicht als dauerhaft verfügbar anzunehmen.
+
+## 4. Architektur — so ist das Spiel tatsächlich gebaut
+
+Die ursprünglich diskutierten Ideen TypeScript, Colyseus, Node-Backend und Rapier wurden **nicht** so umgesetzt. Der existierende Stack ist:
+
+| Komponente | Implementierung |
+|---|---|
+| Game Server | Python 3.13, `aiohttp==3.13.3`, asyncio, `server.py` |
+| Rendering | Babylon.js `9.38.0`, beim Docker-Build lokal vendort, kein CDN zur Laufzeit |
+| Client | Vanilla ES-Modul-JavaScript, HTML, CSS, kein React/TypeScript-Build |
+| Physik | Eigene einfache serverautoritative Bewegung, AABB-/Segmentkollisionen und Impulse; kein Rapier, keine Ragdoll-Engine |
+| Netz | WebSocket, 20-Hz-Server-Tick, 10-Hz-Snapshots, horizontale Client-Side Prediction und Snapshot-Interpolation |
+| Kompression seit rc.6 | Gzip einmal je Raum für `nordpol-gzip-v1`; ältere Clients weiter JSON; Kontrollnachrichten JSON |
+| Voice | Separater Audio-WebSocket (`voice.py`), kein WebRTC, keine externe SFU, kein TURN |
+| Persistenz | In-Memory-Räume und Partien, keine Datenbank, kein persistenter Match-Recovery |
+| Sounds | Lokale Web-Audio-Synthese, keine externen Audiodienste |
+| Deployment | Mehrstufiges Dockerfile (Node 24 zum Vendoring, Python 3.13 slim zur Laufzeit), non-root, Healthcheck |
+
+### Server und Protokoll
+
+- HTTP `GET /`, `GET /health`, statische Assets unter `/assets/`.
+- Spiel-WebSocket `/ws`, Audio-WebSocket `/voice` (gleicher HTTP-Port 8080). Raumcodes und geheime Sitzungstokens, Reconnect, Hostrolle; Token nicht in Logs oder Beispielen veröffentlichen.
+- `Player` und `Room` in `server.py` sind maßgeblich für Bewegung, interaktive Objekte, Punkte, Kollisionen, Timer, Hostberechtigungen und Ereignisse. Obergrenze 100 Spieler je Raum. Raumlimit konfigurierbar.
+- `Player.data()` liefert ein positionsgebundenes Array, keine beliebig erweiterbare Objektstruktur. Beim Ändern der Felder `game.js`, Renderer und alle Protokoll-/Browser-/Lasttests mitziehen. Gleiches gilt für Snapshot- und Soundereignisformate.
+- `world-layout.json` ist gemeinsame Weltgrundlage; Änderungen an Welt und Kollisionen müssen auf Server, Client, Minimap, Spawns und Tests konsistent sein.
+- Kollision und Sichtlinie serverseitig prüfen, nicht allein auf Clientdarstellung verlassen. Gegenstände nur einmal vergeben; Hostaktionen nur für Host; Grenzwerte und Cooldowns erhalten.
+- `Room`-Uhr intern als ganzzahlige Mikrosekunden; keine Rückkehr zu Float-Deadline-Subtraktion mit `ceil`. rc.2 war ein konkreter CI-Fix dafür.
+- Kompression, begrenzte Sound-/Event-Historien, Chat-Deltas, bounded Voice-Puffer, Spatial Hash für Projektile und Verbindungs-/Raumlimits sind bereits umgesetzt. Details im Code prüfen, bevor man ein zweites System erfindet.
+- Aktuell weiterhin überwiegend vollständige Snapshots an alle Spieler desselben Raums. Interest Management und Delta-Snapshots sind **noch nicht** als umfassende Netzwerkoptimierung umgesetzt.
+
+### Relevante Dateistruktur
+
+```text
+nordpol-chaos/
+  server.py                       Player, Room, Uhr, Wettbewerbe, Kollision, WebSocket
+  voice.py                        authentifizierter raumbezogener Audio-Relay
+  public/
+    index.html                    Startmenü, HUD, Host-/Chat-/Voice-/Emote-UI
+    style.css                     Layout, Overlay, Krampus, Rundenbanner
+    game.js                       Eingaben, Netzwerk, Prediction, UI, Spielablauf
+    babylon-renderer.js           primärer GPU-Renderer, Welt, Charaktere, Effekte
+    engine.js                     Kompatibilitätsrenderer
+    avatar.js                     modulare Charaktermodelle und Posen
+    motion.js                     Bewegung, Kollision, Prediction, Interpolation
+    camera.js                     Maus-Orbit, Zoom, Kamera-Kollision (rc.6)
+    visuals.js                    Winterdetails, Partikel (rc.6)
+    wire.js                       Gzip-/JSON-Decoding (rc.6)
+    world-layout.json             gemeinsame statische Weltdaten
+    world-layout.js               Client-Zugriff auf Weltdaten
+    social.js                     soziale UI-/Spielzeug-/Emote-Helfer
+    voice.js                      Browser-Voice-Client
+    voice-capture.js              Mikrofonaufnahme
+    sfx.js                        synthetische, räumliche Soundeffekte
+  scripts/
+    make_world.py                 Weltgenerator
+    vendor.mjs                    Babylon-Bibliothek/Lizenz nach public/vendor kopieren
+    validate_template.py          Unraid- und Paket-Validierung
+  tests/                          Python, JS, Netzwerk, Last, Browser, Audio
+  .github/workflows/docker.yml    Test- und Publish-Pipeline
+  Dockerfile
+  compose.yaml                    eigener Build, optional Caddy-HTTPS-Profil
+  compose.ghcr.yaml               Start aus vorgebautem GHCR-Image
+  Caddyfile
+  .env.example
+  .dockerignore
+  .gitignore
+  package.json
+  requirements.txt
+  third-party/                    Babylon-Lizenzhinweise
+  unraid-templates/nordpol-chaos.xml
+  VERSION
+  README.md
+  CHANGELOG.md
+  TEST_RESULTS.md
+  UNRAID_SETUP_DE.md
+  UPDATE_1.0_DE.md
+  preview/                        ältere/isolierte Test-Screenshots
+  handover.md                     diese Datei, neu hinzuzufügen
+```
+
+## 5. Aktuelles Gameplay und Regeln (rc.6)
+
+### Ablauf und Gastgeber
+
+| Spieldauer | Runden |
+|---|---:|
+| 30 Minuten | 6 |
+| 1 Stunde | 12 |
+| 2 Stunden | 24 |
+| 4 Stunden | 48 |
+
+Je Runde 300 s: 30 s Vorbereitung/freies Chaos, 250 s Wettbewerb, 20 s Auswertung. Lobby und vom Host ausgelöste Pausen zählen nicht zur aktiven Spielzeit. Spieler sammeln Disziplinpunkte; daraus platzierungsabhängig 100–1000 Gesamtpunkte für positive Ergebnisse, Gleichstände gleich behandeln. Am Ende Gesamtwertung und Sieger, keine Eliminierung. Klassischer Ablauf, gemischter Ablauf oder eigene Auswahl; längere Partien mit Turbo (+25 % Bewegung) und Mondschwerkraft. Tag/Dämmerung/Nacht wechseln nach Runden.
+
+Host kann Start, Pause, Fortsetzen, vorzeitiges Ende, Raumsperre und Entfernen von Spielern steuern. Bekannte Reconnect-Tokens können trotz Raumsperre weiter verbinden. Hostwechsel bei längerer Trennung; JSON-Ergebnisexport inkl. Rundenhistorie. Entfernen eines Spielers widerruft seine Sitzung, ist aber keine dauerhafte IP-Sperre. Spielstände nur im RAM.
+
+### Welt und neun Disziplinen
+
+Karte 136 × 106 Spieleinheiten (ca. 2,5-fache nominelle Fläche der ersten Karte; nicht alles begehbar). Dorfplatz, großer Baum, Marktstände, Wald, Bänke, Zäune, Häuser, Straßenlaternen, Eisfläche, Minimap. Zwei begehbare Innenräume: Bäckerei und Geschenkefabrik; andere Häuser sind Kulisse. Kollisionen mit Wänden, Fließbändern, Möbeln und Bäumen. Dächer werden im Babylon-Renderer beim Betreten ausgeblendet. Spieler dürfen sich gegenseitig überlappen, damit Eingänge mit vielen Personen nicht verstopfen. Niedrige Hindernisse derzeit auch beim Springen blockierend.
+
+| Spiel-ID | Disziplin | Derzeitiger Mechanismus |
+|---|---|---|
+| `tree` | Baum schmücken | 40–120 zufällig verteilte Kugeln, eine gleichzeitig tragen, an den Baum bringen; rot 10, blau 20, gold 35 Punkte; eingesammelte Kugeln erscheinen an anderer Stelle, Baum zeigt tatsächliche Farben |
+| `cookies` | Plätzchen backen | Zutaten holen, in der Bäckerei 2 s am Ofen arbeiten, abliefern; 15 Punkte; beim Weglaufen Arbeitsabbruch |
+| `gifts` | Geschenkefabrik | Zwei serverseitig bewegte Fließbänder, Spielzeug aufnehmen, 1,5 s verpacken, passend farbig sortieren; 25 Punkte; vier dekorative animierte NPC-Wichtel |
+| `snowballs` | Schneeballschlacht | 10 Punkte je Treffer; Spielzeugwaffen zugelassen |
+| `snowman` | Schneemann bauen | Schnee sammeln und zum Schneemann bringen, 10 Punkte |
+| `ice` | Eis-Arena | Goldene Sterne sammeln, 5 Punkte; seit rc.6 Trägheit auf dem Eis |
+| `race` | Nordpol-Rundlauf | Acht Checkpoints in Reihenfolge, seit rc.6 automatisch registriert (E auch möglich); 5 je Checkpoint, 20 Zusatz pro Runde |
+| `hunt` | Sternenschatzsuche | Im Dorf verteilte Sterne finden und einsammeln, 10 Punkte |
+| `quiz` | Weihnachtsquiz | Fünf Fragen je Runde, Feld A/B/C und E; einmal antworten, 20 Punkte für richtige Antwort |
+
+Keine separaten Instanzen oder Teams, keine echte Schlittenphysik, keine tiefen Rezeptketten oder arbeitenden NPCs. Bei 100 Teilnehmern können Bäckerei/Fabrik und ähnliche Stationen zu Engpässen führen. Das ist eine prioritäre Designaufgabe, nicht nur eine Lasttestfrage.
+
+### Social & Chaos
+
+- **4.608 kombinatorische Skins** (16 Mantelfarben × 8 Kopfbedeckungen × 6 Hauttöne × 6 Outfits), keine 4.608 eigenständigen Modelle. Zufällig serverseitig vergeben, innerhalb eines Raums eindeutig, bei Reconnect erhalten. Keine Charakterauswahl wieder einführen. Mützen u. a. Wichtel, Santa, Rentier, Schneemann, Krone, Lebkuchen, Pinguin und Baum; Outfits u. a. klassisch, Schal, Bäckerschürze, Rentier, Schneemann, königlich.
+- **12 Emotes:** Winken, Tanzen, Jubeln, Verbeugen, Klatschen, Lachen, Dab, Muskeln zeigen, Frieren, Facepalm, Herz, Pirouette.
+- **12 Sitzplätze** (6 Bänke à 2), serverseitig reserviert; Bewegung/Sprung steht auf; sitzende Wichtel vor Boxen geschützt.
+- **Globaler Raumchat:** begrenzter Verlauf, Rate-Limit, Reconnect. Spieler-Liste, Voice-Status, Mute einzeln/alle.
+- **Drei Spielzeuge** mit zufälligen Pickups: Schneeball-Minigun (48 Schuss, etwa 7–8/s), Geschenkewerfer (6 Geschenke, Konfetti), Dreifach-Blaster (18 Salven). Munition, Treffer, Cooldowns und Phasenbeschränkung serverseitig. Lobby/Vorbereitung und Schneeballschlacht; nicht in anderen Wettbewerben.
+- **Boxen:** Q, Schlag, kurzer Rückstoß, Umfallen ca. 1 s, Sterne, Wiederaufstehen, Schutz vor Dauerschlägen. Sichtlinie und Reichweite beachten. Rechtsklick bleibt Schubsen. Cartoon-Sturzpose, keine echte Ragdoll. Chaosaktionen in dafür vorgesehenen freien Phasen, keine unfaire Störung von Aufgaben.
+- **Geschenke:** frei liegende gemeinsam nutzbare Gegenstände. Aufheben/ablegen/werfen. Öffnen mit H: Konfetti, Sprungfeder oder Spielzeugbonus. Vier Sprungbretter, Partyhupe (3 s Cooldown).
+- **Krampus:** privates Ereignis an eine zufällige Person, ungefähr alle 50–110 s je Raum nach Anfangswarten, mindestens 4 min je Spieler. Kein Punkt-/Steuerungsverlust, abschaltbar. rc.6 ergänzt tieferes Knurren/Rasseln, animierte Annäherung; kein Sound bei ausgeblendetem Tab. Kein echtes 3D-Krampus-Monster, keine KI-Verfolgung. Der Nutzer hatte zuvor ausdrücklich fehlenden Sound bemängelt; tatsächlichen Hörtest auf Zielbrowser nach Update noch durchführen.
+
+### Steuerung (letzter implementierter Stand)
+
+| Eingabe | Aktion |
+|---|---|
+| WASD / Pfeile | Bewegung relativ zur Blickrichtung |
+| Maus | Kamera direkt, wenn Mausfang aktiv |
+| Erster Linksklick oder V | Mausfang (erster Klick schießt nicht) |
+| Weitere Linksklicks / F | Werfen / schießen, bei Spielzeug halten möglich |
+| Rechtsklick | Schubsen |
+| Esc / V | Maus freigeben, Menüs schließen entsprechend Kontext |
+| Mittlere Maustaste ziehen | Alternativer Kamera-Orbit |
+| Mausrad | Kamera zoomen |
+| Shift / Leertaste | Sprinten / springen |
+| E / R | Interagieren bzw. Gegenstand ablegen |
+| Q | Boxen |
+| G / X | Spielzeug aufnehmen / verwerfen |
+| H / J | Überraschungsgeschenk öffnen / Partyhupe |
+| C | Hinsetzen / aufstehen |
+| B / 1–9 | Emote-Menü / Schnellwahl |
+| P | Spieler-Liste |
+| T halten | Push-to-talk nach Mikrofonfreigabe |
+| Enter | Raumchat |
+
+Mausempfindlichkeit, Y-Invertierung, FPS/Ping/Renderer-Diagnose, Grafikqualität Niedrig/Mittel/Hoch, Spielsound-Einstellung vorhanden. Kamera zieht sich vor Hindernissen heran und kehrt sanft zurück. Fokusverlust/Menüs müssen Eingaben zuverlässig zurücksetzen; Maus-/Chat-/Voice-Tasten dürfen nicht unbeabsichtigt Aktionen auslösen.
+
+### Grafik und Ton
+
+Prozedurale Low-Poly-Geometrie, Babylon GPU-Batching/Thin Instances, vereinfachte entfernte Wichtel, laufende Gelenk-/Posenanimationen. Winterdetails, Nordlichter, Tag/Nacht, Mond/Sterne, Schneekanten, Fensterläden, Lichterketten, Holzböden und Werkstatt, Kontaktschatten, optional Glow, Schneestaub und Treffer-/Konfettipartikel. rc.6 hat Lauf-/Sprint-, Schlag- und Rückstoßpose verbessert. Noch weit entfernt von Studio-Assets oder dem Konzeptbild. Software-Kompatibilitätsrenderer ist funktional, aber visuell reduziert und langsam (isoliert ca. 9 FPS). Nicht als Zielrenderer optimieren, ohne Babylon zu prüfen.
+
+16 synthetische Soundeffekte, einschließlich eigener Waffen-, Treffer-, Box-, Umfall-, Konfetti-, Sprung- und Krampus-Effekte; Distanzabschwächung und Stereo-Panning; separate Spielsound- und Voice-Einstellungen. Tatsächlicher subjektiver Hörtest und Mischqualität noch offen.
+
+## 6. Voice-Betrieb und Netzwerkbudget
+
+Der aktuelle selbst gehostete Audio-Relay über `/voice` authentifiziert sich mit dem vorhandenen Spielraum/Sitzungstoken. Alle 100 können beitreten und zuhören; standardmäßig dürfen 8 gleichzeitig senden, konfigurierbar über `VOICE_MAX_TALKERS` (1–16). Push-to-talk, Stummschalten einzelner Teilnehmer bzw. aller, Sprechindikator und begrenzte Pakete/Warteschlangen. Kein Audioarchiv, kein externer Dienst; keine Ende-zu-Ende-Verschlüsselung (Server verarbeitet Audio).
+
+Format: 16 kHz, Mono, logarithmisch komprimiert auf 8 Bit (mu-law-artig), 40 ms/640 Byte pro Frame. Ein aktiver Sender benötigt ca. 128 kbit/s Nutzdaten; Relay sendet an alle nicht stummgeschalteten anderen Zuhörer. Bei 100 Teilnehmern und acht gleichzeitigen Sprechern ca. **101,4 Mbit/s Server-Upload** nur für Voice; bei zwei ca. 25,3 Mbit/s (ohne Header/TLS). Spielverkehr kommt dazu. Das ist für einen typischen kleinen Heimserver potenziell der Flaschenhals, nicht nur CPU/RAM. Für den ersten Test 2–4 Sprecher erwägen. Professionellere Opus-Kompression, serverseitiges Mixing oder WebRTC-SFU/Proximity-Voice sind Optionen für später, aber nicht ohne Prüfung der Hosting-Komplexität oder ohne Erhalt der Mute-Funktionen einführen.
+
+**HTTPS ist für Mikrofone verpflichtend:** normaler Browserzugriff auf `http://192.168.x.x:8080` erlaubt kein Mikrofon. Vertrauenswürdige HTTPS-Domain über vorhandenen Reverse Proxy oder localhost am selben Rechner verwenden. Bei eigener CA muss diese auf Endgeräten vertrauenswürdig sein. Keine Browser-Sicherheit deaktivieren. Proxy muss WebSocket-Upgrades für `/ws` und `/voice` sowie den öffentlichen Host-Header erhalten (Origin-Prüfung). Keine zusätzlichen Ports für den jetzigen Voice-Relay erforderlich.
+
+## 7. Deployment, GitHub und Unraid
+
+### Feste Infrastruktur
+
+- Repository: `McHusky/nordpol-chaos`, Branch `main`.
+- Image: `ghcr.io/mchusky/nordpol-chaos:latest`, Linux/amd64. GHCR-Paket muss für anonymes Pull öffentlich zugänglich sein.
+- Unraid XML: `unraid-templates/nordpol-chaos.xml`, Bridge-Netz, nicht privilegiert, Container-Port `8080/tcp`, Host-Port frei wählbar (8080 standardmäßig, z. B. 8095 bei Konflikt).
+- Unraid `MAX_ROOMS=1` standardmäßig, `VOICE_MAX_TALKERS=8` optional. Der nackte Server/Source-Compose hat teilweise Standardwert 8 Räume; für ersten Test einen Raum setzen. `PORT=8080`, optional `BIND_ADDRESS`, `GAME_DOMAIN` in Compose. `ROUND_SECONDS` ist serverseitiger Testparameter, im normalen Betrieb 300 belassen.
+- Kein Appdata-Mount erforderlich, da keine Persistenz. **Updates/Neustarts beenden laufende Partien.** Automatische Container-Updates während der Feier ausschalten. Rollback mit vorherigem SHA- oder passendem Versionstag.
+
+### Normaler Update-Ablauf
+
+1. Delta für genau den installierten Vorgängerstand entpacken (sonst vollständiges Paket verwenden). Dateien ins vorhandene Repository übernehmen, versteckte Workflow-Dateien nicht vergessen und Nutzeränderungen per Diff prüfen.
+2. Auf `main` committen und pushen. [GitHub Actions](https://github.com/McHusky/nordpol-chaos/actions) muss erfolgreich sein, bevor das getestete Image publiziert wird.
+3. Unraid: Docker → Check for Updates → Container aktualisieren. Kein neuer Container und für rc.6 kein neues Template notwendig. Browser vollständig neu laden; Versionsanzeige im Menü kontrollieren.
+4. Funktionstest mit mindestens zwei echten Browsern durchführen. Bei Fehler nicht sofort weitere Features stapeln: Fehlerlog, Renderer/FPS, Ping, Browserkonsole und konkrete Reproduktionsschritte sichern. Bei Bedarf vorheriges Image zurückrollen.
+
+Letzte Commit-Message für rc.6: `feat: polish camera, visuals, audio and network performance`.
+
+Template-Erstimport (nur falls benötigt):
+
+```sh
+mkdir -p /boot/config/plugins/dockerMan/templates-user
+wget -O /boot/config/plugins/dockerMan/templates-user/nordpol-chaos-template.xml \
+  https://raw.githubusercontent.com/McHusky/nordpol-chaos/main/unraid-templates/nordpol-chaos.xml
+```
+
+In Unraid Docker → Add Container → Template `nordpol-chaos` auswählen. Lokal über `http://SERVER-IP:8080`, für Voice über HTTPS. Weitere Informationen im vorhandenen `UNRAID_SETUP_DE.md`.
+
+Alternativ eigener Docker-Build bzw. vorgebautes Image:
+
+```sh
+docker compose up -d --build
+# oder
+docker compose -f compose.ghcr.yaml up -d
+curl http://127.0.0.1:8080/health
+```
+
+`compose.yaml` enthält optional das Profil `https` mit Caddy. Für öffentlichen VPS-Betrieb DNS, vertrauenswürdiges Zertifikat, Proxy und Firewall korrekt einrichten; privaten Spiel-Port möglichst nicht direkt ins Internet veröffentlichen. Keine vollständige Sicherheitsprüfung/DDoS-Abwehr vorhanden; vorerst geschützte Testgruppe/LAN/VPN bevorzugen. Kein bestimmter Hardwarebedarf für 100 echte Teilnehmer belegt.
+
+### GitHub-Actions-Pipeline — unbedingt erhalten
+
+Datei `.github/workflows/docker.yml`:
+
+- Trigger: PR auf main, Push auf main, Tags `v*`, manuell `workflow_dispatch`.
+- **Beide Jobs fest auf `ubuntu-24.04`**, nicht `ubuntu-latest`. Vorheriger CI-Fehler: `Playwright does not support chromium on ubuntu26.04-x64`, obwohl Playwright installiert wurde. Dieser Fehler war Runner-Inkompatibilität, kein Spielfehler.
+- Action-Versionen im rc.6-Paket: `actions/checkout@v7`, `actions/setup-python@v7`, `actions/setup-node@v7`; Python 3.13, Node 24, `package-manager-cache: false`. Ältere Node-20-Actions hatten Deprecation-Warnungen. Die Versionen bei Änderungen anhand tatsächlicher Upstream-Releases prüfen, nicht raten.
+- Job `test`: Python-Unittests, Node-Tests, echte lokale Netzwerk-/Lasttests, Syntaxprüfung und Templatevalidierung. Job `publish` hängt davon ab, baut exaktes amd64-Docker-Image, installiert `playwright==1.57.0` und Chromium auf Ubuntu 24.04, prüft Web-Audio, Healthcheck, lokal ausgelieferte Babylon-Bibliothek, 100 WebSocket-Clients für 30 s, echten Babylon-Browsertest und separaten Zwei-Browser-Mikrofon-/Mute-Test mit synthetischem Audio. Server zwischen Last- und Browsertests neu starten, weil `MAX_ROOMS=1`.
+- Erst nach allen Pflichtprüfungen Image pushen. `sha-<commit>` immer für Publish, `latest` nur für aktuellen main-HEAD (Schutz vor älteren Builds); passende Git-Tags `v<VERSION>` ergeben Versionstags. PRs veröffentlichen keine Images. `VERSION` und Release-Tag müssen übereinstimmen.
+- Bei Browserfehlern Logs und `browser-smoke`-Artefakte prüfen; nicht still auf Software-Rendering ausweichen und dann einen Babylon-Test als bestanden melden.
+- Erstes Workflow-Event des initialen Repositories musste einmal manuell ausgelöst werden. Ursache nicht sicher festgestellt. Spätere Änderungen per normalem Push sollen Actions automatisch triggern.
+
+## 8. Teststatus und reproduzierbare Checks
+
+### Aktuell nachgewiesen
+
+Beim Schreiben dieser Handover erneut lokal geprüft: `python -m unittest discover -s tests -q` **64/64 bestanden**, `npm test` **31/31 bestanden**, Unraid-Template/Paketreferenzen bestanden, vollständiges rc.6-ZIP ohne Archivfehler. Keine Codeänderung in diesem Handover-Schritt.
+
+Die folgenden Ergebnisse stammen aus dem dokumentierten rc.6-Entwicklungslauf (`TEST_RESULTS.md`), nicht aus einer neuen vollständigen Messung beim Schreiben dieser Datei:
+
+| Prüfung | Dokumentiertes Ergebnis / Aussagegrenze |
+|---|---|
+| `compression_load.py --seconds 20` | 100 aktive WebSocket-Spieler (99 Gzip, 1 Legacy); min./median 198 Snapshots, Host-Intervall Median 100 ms, p95 114 ms; 336,40 MB JSON vs. 103,69 MB übertragene Snapshot-Nutzdaten, 69,2 % weniger; keine Voice, kein Protokoll-Overhead. Entspricht grob 41,5 Mbit/s aggregiertem Snapshot-Upload im Szenario. |
+| `voice_load.py` | 100 komprimierte Spiel- plus 100 Voice-Verbindungen, 8 synthetische Sprecher, 4 s; min./median 614/702 Audioframes, min. 40 Spiel-Snapshots, Host-Intervall Median 100 ms. Keine echten Mikrofone/Lautsprecher in diesem Lasttest. |
+| `world_load.py` | 100 Legacy-JSON-Clients, je 8 s Schmückwettbewerb/Fabrik, Median 100 ms; aktive Pickups/Fließband. |
+| `chaos_load.py` | 100 Legacy-JSON-Clients, 6 s, Median 100 ms; Boxen, Minigun und SFX, 99,22 MB. |
+| `release_network.py`, `world_network.py`, `social_network.py`, `chaos_network.py` | Echte WebSockets, Raumtrennung, Hostrechte, Pause, Export, Reconnect, einmalige Items, Fabrik, Voice-Mute/Auth, Sitzplätze, Waffen, Boxen, Krampus. |
+| Vierstunden-Modus | 48 Runden auf simulierter Spieluhr; **kein vierstündiger Echtzeit-Test**. |
+| `sfx_browser.py --executable /usr/bin/chromium` | Alle 16 Effekte mit echter Chromium-Web-Audio-Engine zu PCM berechnet, nicht-stille und endliche Samples, unterscheidbare Waffensounds, Stereo-Ortung und Peak-Headroom. Kein physischer Hörtest. |
+| `ui_isolated.py` | Chromium-UI mit simuliertem Socket und Software-Renderer, keine Seitenfehler, ca. 9 FPS. Nicht die echte Babylon-Performance. |
+
+**Ausstehend/unbekannt:** echter Babylon.js-Renderer dieses konkreten Builds, visuelle Qualität/FPS auf Nutzergeräten, echter Browser-Spielablauf und Mikrofon-Test des rc.6-Containers, rc.6-CI- und Unraid-Status, Internet-Latenz und reale 100-Spieler-Veranstaltung, vierstündiger Soak-Test. Die früher verwendete Entwicklungsumgebung konnte Babylon-NPM wegen DNS/Netzwerkbeschränkungen nicht herunterladen, Browserzugriff auf lokalen HTTP-Server war eingeschränkt, Docker/Unraid nicht lokal verfügbar. Eine neue Umgebung kann andere Möglichkeiten haben — zuerst tatsächlich prüfen. Niemals aus einem UI-Mock, einem Syntaxcheck oder einer simulierten Verbindung auf fertige reale Spielbarkeit schließen.
+
+### Lokaler Start und Testbefehle
+
+Im entpackten Repository (Python 3.13 und Node 24 empfohlen, beim Vendoring Netzwerk nötig):
+
+```sh
+python -m pip install -r requirements.txt
+npm install --ignore-scripts --no-audit --no-fund --package-lock=false
+npm run vendor
+python server.py
+```
+
+Testbefehle (eigene Shell, die Netzwerk-/Lastskripte erzeugen überwiegend selbst Testserver; bei Portkonflikten frische Umgebung verwenden):
+
+```sh
+python -m unittest discover -s tests -v
+npm test
+python scripts/validate_template.py
+python -m compileall -q server.py voice.py tests scripts
+python tests/release_network.py
+python tests/world_network.py
+python tests/social_network.py
+python tests/chaos_network.py
+python tests/chaos_load.py
+python tests/compression_load.py --seconds 20
+python tests/voice_load.py
+python tests/world_load.py
+```
+
+Echte End-to-End-Prüfung mit lokal laufendem Server und lokal vendortem Babylon; die CI-Datei ist maßgeblich für Reihenfolge und Setup:
+
+```sh
+python -m pip install playwright==1.57.0
+python -m playwright install --with-deps chromium
+python tests/sfx_browser.py
+python tests/load_test.py --url http://127.0.0.1:8080 --seconds 30
+# frische Serverinstanz starten, dann:
+python tests/browser_smoke.py --url http://127.0.0.1:8080
+# erneut frische Serverinstanz starten, dann:
+python tests/voice_browser.py --url http://127.0.0.1:8080
+```
+
+### Konkrete Regressionen, die nicht wiederkommen sollen
+
+- rc.1-Pausentest `test_pause_no_motion_no_clock_no_points` in CI: `239 != 238`, weil Float-Rundung plus Aufrunden eine Sekunde ergänzte. rc.2: ganzzahlige Mikrosekunden, fünf Regressionstests inkl. 200 Pausen und exakten Übergängen. Test niemals abschwächen.
+- Playwright/Ubuntu 26.04-Fehler: Ubuntu 24.04 fixieren, Runner-Upgrades bewusst testen.
+- Node.js-20-Deprecation-Warnung: geprüfte moderne Actions-Versionen beibehalten.
+- Keine Kugeln/Spielzeuge doppelt vergeben, keine Lieferungen oder Schläge durch Wände, erreichbare Stationen, keine unfairen Treffer während Aufgaben; Eingabe und Timer während Pause eingefroren.
+- Keine zweite Stimme für denselben Spieler ohne Authentifizierung, keine Audioframes zwischen Räumen oder an stummgeschaltete Teilnehmer; Mute und Krampus-Opt-out auch bei Reconnect kontrollieren.
+- Kamerafokus, Pointer Lock, Chat und Menüs dürfen nicht hängende Bewegungs-/Schusstasten verursachen. Soundeffekte deduplizieren, keine Lautstärkesprünge oder Stille durch fehlende Nutzerinteraktion verschweigen.
+
+## 9. Versionsgeschichte
+
+| Version | Schwerpunkt / Ergebnis |
+|---|---|
+| v0.1 | Grundgerüst: 3D-Dorf, Multiplayer, sechs Disziplinen, vier Zeitmodi, eigener Renderer |
+| v0.1.1 | GitHub-/GHCR-/Unraid-Paket, Docker, Healthcheck, CI, Versions-/Rollback-Tags |
+| v0.2.0 | Babylon.js, GPU-Geometrie, Prediction, Interpolation, Grafikstufen, FPS/Ping; CI-Runner-Fix im Anschluss |
+| v0.3.0 | Modulare Charaktere, weichere Animationen, zunächst 128 auswählbare Skins und vier Emotes (Auswahl später entfernt) |
+| v1.0.0-rc.1 | Zusammengefasste v0.4–v0.9-Roadmap: Winterwelt, neun Disziplinen, Host- und Pausensystem, Chaosgeschenke, Rundenpläne, Ergebnisexport, erste Skalierung |
+| v1.0.0-rc.2 | Ganzzahlige Spieluhr, Pause-Rundungsfehler behoben |
+| v1.0.0-rc.3 | Größere Karte, zufällige Baumkugeln, betretbare Bäckerei/Fabrik, echte Fließbänder und Kollisionen |
+| v1.0.0-rc.4 | Voice, Mute-Liste, Textchat, zufällige 4.608 Skins, 12 Emotes, Waffen, Bänke, privater Krampus |
+| v1.0.0-rc.5 | Bonk & Bounce: räumliche Sounds, Boxen/Stürze, Überraschungsgeschenke, Sprungbretter, Partyhupe |
+| v1.0.0-rc.6 | Quality & Feel: Pointer Lock/Zoom/Kamera-Kollision, Grafikdetails, Animationen, Krampus-Sound, bessere Eisphysik, automatische Checkpoints, Gzip-Snapshots |
+| v1.0.0-rc.7+ | Noch nicht implementiert; Vorschläge/Prioritäten in Abschnitt 10 |
+
+Die ursprüngliche 0.1–1.0-Roadmap ist als erste Feature-Umsetzung weitgehend abgedeckt, aber der aktuelle RC ist **keine** final freigegebene v1.0. Ein höherer Versionsname macht das Spiel nicht ausgereift.
+
+## 10. Offene Baustellen und empfohlene nächste Entwicklung
+
+Die folgenden Punkte sind Arbeitsaufträge/Vorschläge, **keine bereits implementierten Features**. Der Nutzer bat zuletzt darum, „alles in geil“ zu machen, Grafik/Animationen/Maussteuerung/Krampus-Ton zu verbessern und das Spiel auf Herz und Nieren zu prüfen. Er fragt ausdrücklich, ob 100 Leute daran wirklich Spaß hätten. Er möchte keine Rückfragen pro Entwicklungsschritt.
+
+### P0 — Qualität tatsächlich nachweisen, bevor neue Funktionen massenhaft hinzukommen
+
+- [ ] Neuesten GitHub-Stand, CI-Status und reale rc.6-Basis prüfen. Babylon installieren/ausführen, sofern neue Umgebung es erlaubt. Richtige Babylon-Screenshots und Videos statt nur Software-UI-Mocks. FPS, Frame-Time, Ping, Event-Loop-Latenz, Upload und Speicher mit wenigen sowie vielen Spielern messen.
+- [ ] Kamera und Steuerung mit echter Maus/Pointer Lock testen: Innenräume, Wandnähe, Zoom, Sprinten, seitliches Laufen, Schießen, Chat, Emotes, Fokuswechsel. Intuitive Standardwerte, klare erste Steuerungshilfe, keine störenden Kamerasprünge. Bei Bedarf Steuerung/Animation entkoppeln und lokale Prediction/Reconciliation nachschärfen.
+- [ ] Krampus-Ton tatsächlich im Browser hören/abspielen und bei unterschiedlichen Lautstärkeeinstellungen, AudioContext-Autoplay und Voice-Überlagerung prüfen. Opt-out, reduzierte Animation und keine extremen Lautstärken erhalten. Spielsound-Lautstärke, ggf. getrennte Regler für Musik/Effekte/Voice, zugängliche Einstellungen.
+- [ ] Performance-Budget festlegen und messen statt 60 FPS pauschal versprechen. Ziel: auf typischen Desktop-Browsern flüssig, auch mit vielen Wichteln; Frame-Time-Spitzen und Fallback klar diagnostizieren.
+
+### P1 — Visuell deutlicher Sprung Richtung Konzeptbild
+
+- [ ] Einheitlicher Art-Stil: eigenständige hochwertige stilisierte Wichtel, runde Silhouetten, Mützen, Gesichter, Kleidung, Animationen mit Idle-Varianten, Vorwärtsneigung, Hand-/Armbewegungen, glaubwürdige Treffer-/Sturz-/Aufstehsequenzen, Emotes mit Persönlichkeit. Zufällige serverseitige Skins behalten.
+- [ ] Statt nur mehr einfache Quader: glaubwürdige Häuser mit verschneiten Schindeldächern, Tiefenstaffelung, Holzbalken, Fenstern, Marktständen, Schildern, Innenräumen, sauberer Materialpalette, Details und gut erkennbaren Laufwegen. Asset-Pipeline für eigene GLB/glTF-Modelle und Texturen erwägen; nur selbst erstellte oder eindeutig lizenzierte Assets. LOD, Instancing und Textur-/Meshbudgets berücksichtigen. Neue Assets nicht extern bei jedem Spielstart laden.
+- [ ] Schönere Beleuchtung, dezente Schatten, Schnee-/Atem-/Schrittpartikel, warme Fenster, tiefer Winterhimmel, atmosphärische Musik und Ambience (abschaltbar, rechtlich nutzbare Musik). Treffer, Punkte und Interaktionen mit visuellem und akustischem Feedback kombinieren. Keine unnötigen Postprocessing-Kosten auf niedriger Qualitätsstufe.
+- [ ] Mehr begehbare Orte und kleine Geheimnisse, funktionierende Marktstände, verständliche Schilder und Orientierung; sichtbare Geometrie, Kollision, Minimap, Spawns und Erreichbarkeit gemeinsam ändern. Niedrige Hindernisse künftig glaubwürdig überspringbar machen, ohne Wandglitches.
+
+### P1 — Wettbewerbe mit Spieltiefe, nicht nur Sammeln
+
+- [ ] Baum: unterschiedlich schwierige Sammelorte, sichtbare Dekoration, sinnvolle Anreize für seltene Kugeln, Bonusaufgaben/Serien, mehrere Abgabezugänge statt eines Staus. Bei 100 Spielern Verfügbarkeit und Wege messen. Kein Zurück zum direkt daneben stehenden Abholtisch.
+- [ ] Fabrik: wechselnde Bestellungen, unterschiedliche Spielzeugtypen, arbeitende NPC-Wichtel, mehrere parallele Arbeitsstationen, sinnvolle Produktionskette/Fehlersituationen; Team- oder Gruppenwettbewerb optional. Bäckerei: echte Rezepte, verschiedene Zutaten, Backzeiten, Qualität/Bestellungen statt einfacher Lieferung. Verständliche kurze Tutorial-Aufgaben.
+- [ ] Schneeballschlacht: abwechslungsreiche Ziele, Deckung, Trefferfeedback, faire Power-ups, mehrere Spielvarianten. Eis-Arena: mehr spielerische Entscheidungen, Hindernisse, rutschende Bewegung. Schneemannbau: unterschiedliche Teile/Größen/Zubehör statt derselben Sammelschleife. Schatzsuche: wechselnde Fundorte und Hinweise. Rundlauf: Hindernisparcours und ggf. eigene Schlitten-Disziplin. Quiz: deutlich größerer, variabler Fragenpool (aktuell nur 12 Fragen im Code); nicht nach zwei Runden auswendig gelernt.
+- [ ] Für 24/50/100 Teilnehmer skalierende Ressourcen, parallele Bereiche/Teams oder instanzierte Wettbewerbe konzipieren, ohne das gemeinsame Dorf aufzugeben. Balancing und faire Wertung bei unterschiedlichen Gruppengrößen. Alle vier Dauern und Host-Auswahl beibehalten.
+- [ ] 30-Minuten-Partie darf nicht nur ein Vorgeschmack auf dieselben 48 Fünf-Minuten-Runden sein: variable Herausforderungen, Teamwechsel, Bonusereignisse, freie Phasen und Pausen, keine Langeweile durch acht Wiederholungen.
+
+### P2 — Soziale Sandbox und bewusst albernes Chaos
+
+- [ ] Fahrbare Schlitten (ggf. gemeinsam nutzbar), Schneeballkanonen, Bananenschalen/Ausrutschen, Rentier-Ereignisse, Geschenkeregen, Schneestürme, spontane Bonusaufgaben. Neue Gegenstände mit eigenen Sounds und gutem physischem Feedback, immer servervalidiert und begrenzt. Keine wiederholten unfairen Störungen oder blockierten Wege.
+- [ ] Krampus als tatsächliches stylisiertes 3D-Monster, das durchs Dorf streunt bzw. einzelne Spieler überrascht, mit räumlichem Geräusch und sinnvoller KI/Wegfindung. Nicht alle gleichzeitig erschrecken; persönliche Abschaltung konsequent respektieren. Derzeit nur Overlay.
+- [ ] Ragdoll-ähnliche Animationen verbessern; volle Physik nur mit kontrolliertem Performance-/Synchronisierungsaufwand. Mehr Interaktionen, gemeinsames Sitzen, Tanzen, Gruppenemotes, kleine versteckte Gags, soziale Treffpunkte.
+- [ ] Voice-Komfort verbessern (Sprechindikator, Regelung, Stummschaltungen, ggf. Proximity-Modus als Option); moderations- und barrierefreundlich. Keine Aufnahme ohne explizites Ziel und Zustimmung.
+
+### P0/P1 — Skalierung und Release-Härtung laufen parallel
+
+- [ ] Gzip ist nur erster Schritt. Relevanzfilter/Interest Management, inkrementelle Snapshots, Quantisierung und statische Daten nicht ständig übertragen; Profiling vorher/nachher, kontrollierte Protokollmigration und Fallback. Broadcast- und Queue-Limits, Frame-Limits, Disconnect/Reconnect und langsame Clients robust behandeln.
+- [ ] Audio-Upload deutlich effizienter machen oder ausreichende Serverbandbreite sicherstellen. 100 Sprecher sind nicht gleichzeitig unterstützt, 100 Zuhörer können schon bei wenigen Sprechern viel Upload beanspruchen. Tatsächliche Zielkonfiguration messen.
+- [ ] Längere Lasttests mit wechselnden Disziplinen, Jitter, Reconnects, Voice und aktiven Spielobjekten; 4-h-Soak-Test, CPU/RAM/Netzwerk und Browser-FPS erfassen. Nicht nur Verbindungen zählen. Sicherheitsprüfung (Inputgrößen, Hostrechte, Origin, Raumtrennung, Spam, XSS, Rechte von Reconnect-Tokens, Reverse Proxy). Datenschonend instrumentieren.
+- [ ] Optionale Wiederherstellung laufender Partien nach Serverneustart bzw. persistente Ergebnisdaten untersuchen, ohne unnötige Betriebsabhängigkeiten. Derzeit RAM-only; bis dahin automatische Updates während der Veranstaltung deaktiviert lassen.
+- [ ] Lizenz des eigenen Repositories klären (bisher keine eigene Open-Source-Lizenz festgelegt), verwendete Fremd-Assets/Lizenzen dokumentieren; keine Rechte im Namen des Nutzers festlegen.
+
+## 11. Wie beurteilen wir Spielspaß mit 100 Teilnehmern?
+
+Letzte qualitative Einschätzung im Chat: Mit Freunden/Kollegen könnte das derzeit für 15–30 Minuten unterhaltsam sein; eine gelungene vierstündige Weihnachtsfeier ist **nicht belegt und in der jetzigen Form eher unwahrscheinlich**. Das ist eine Design-Einschätzung, keine empirische Nutzerstudie. Ein 100-WebSocket-Test ist kein Playtest mit 100 Menschen.
+
+Empfohlener Freigabepfad vor finaler 1.0:
+
+| Stufe | Praxisprüfung | Was beobachten/messen? |
+|---|---|---|
+| 2–4 echte Browser | LAN, alle Grundaktionen, 1–2 Runden | Kamera/Fokus, Kollisionen, Audio, Chat, Reconnect, Hostrechte, Fehlerkonsole |
+| 8–12 reale Menschen | 30 Minuten | Verstehen Neulinge die Steuerung? Spielen sie freiwillig weiter? Welche Mechaniken/Spiele machen Spaß? Wo sind Staus, Wartezeiten, Frust? |
+| 24–50 reale Menschen | 30–60 Minuten | Stationen/Wege, Punktefairness, Gruppen, Voice-Komfort, Internet-Ping, Bandbreite, Browser-FPS, Abbrüche |
+| 100 reale Menschen | 30–60 Minuten und anschließend langer Test | End-to-End-Stabilität, Ressourcen, Moderation, Zugänglichkeit, hohe Last mit echten 3D-Clients und Voice |
+| Vierstunden-Freigabe | 4 Stunden echte Serverlaufzeit und aktive Runden | Kein RAM-/Queue-Wachstum, Drift, Absturz oder ungewollte Unterbrechung; abwechslungsreicher Spielablauf und sichere Pausen |
+
+Release-Gate: grüne CI inkl. echtem Babylon-/Audio-Browser-Test, realer Homeserver-/Internet-Test, akzeptable Performance mit Zielspielern, keine kritischen Blocker, klare Anleitung, stabiler Langzeitablauf und vor allem positives freiwilliges Spielerfeedback. Final 1.0 erst nach belastbarer Prüfung statt allein aufgrund einer fertig klingenden Featureliste.
+
+## 12. Fortlaufendes Tracking
+
+Nach jeder nächsten Version hier einen datierten Eintrag ergänzen und Abschnitte 3, 5, 8–10 aktualisieren. `CHANGELOG.md` bleibt die detaillierte technische Historie und `TEST_RESULTS.md` das konkrete Testprotokoll. Widersprüche immer anhand des aktuellen Codes und realer Tests auflösen.
+
+### 02.12.2026 — Handover erstellt (rc.6)
+
+- Vorhandenes rc.6-Archiv, Repository-Dateien, technische Architektur und Testprotokolle gelesen.
+- Vollständiges Archiv und Delta per SHA-256 identifiziert. ZIP-Integrität, 64 Python-Tests, 31 JS-Tests und Unraid-Template erneut lokal geprüft, alle erfolgreich.
+- Kein neuer Spiel-Build, keine Codeänderung, kein Push, kein neues Docker-Image. Aktueller Remote- und Homeserver-Status nicht neu verifiziert.
+- Nächste Priorität: tatsächliche Babylon-Qualität und Steuerung prüfen, visuellen Stil deutlich verbessern, vorhandene Minispiele mit echter Spieltiefe ausbauen, reale Spieler- und Langzeittests vorbereiten.
+
+### Vorlage für den nächsten Eintrag
+
+```text
+Datum / Version / Basis-Commit oder Archiv:
+Implementiert:
+Geänderte Dateien / Datenmigration:
+Entscheidungen und Begründung:
+Regressionstests / tatsächliche Befehle und Ergebnisse:
+Lasttests (Dauer, Anzahl echter oder simulierter Clients, Messwerte):
+Echte Browser-/Grafik-/Audioprüfung:
+GitHub-/Unraid-Status (bestätigt oder unbekannt):
+Offene Fehler, Einschränkungen, nicht geprüfte Annahmen:
+Update-ZIP / vollständiges ZIP / SHA-256 / Vorgängerstand:
+Nächste priorisierte Aufgaben:
+```
