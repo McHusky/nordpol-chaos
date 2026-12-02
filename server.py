@@ -20,7 +20,11 @@ DURATIONS = (30,60,120,240)
 GAMES = ['tree','cookies','gifts','snowballs','snowman','ice','race','hunt','quiz']
 # First six are familiar; later cycles rotate through the additional games.
 # In 30-minute mode hosts can opt for a shuffled selection of six.
-RACE = [(-12,10),(0,-12),(13,10),(0,27)]
+WORLD=json.loads((ROOT/'world-layout.json').read_text())
+BOUNDS=WORLD['bounds']; RACE=WORLD['race']; OBSTACLES=WORLD['obstacles']
+STATIONS={k:tuple(v[:3]) for k,v in WORLD['stations'].items()}
+BELTS=WORLD['belts']; BUILDINGS=WORLD['buildings']
+CARGO_COLORS=('red','green','blue'); ORNAMENT_VALUES={'red':10,'blue':20,'gold':35}
 QUIZ = [
  ('Wie viele Kerzen hat ein klassischer Adventskranz?', ['3','4','6'],1),
  ('Welches Gewürz passt zu Zimtsternen?', ['Zimt','Pfeffer','Paprika'],0),
@@ -36,17 +40,6 @@ QUIZ = [
  ('Welches davon ist keine Jahreszeit?', ['Winter','Herbst','Dezember'],2),
 ]
 QUIZ_STATIONS = ['answerA','answerB','answerC']
-# x,z,radius: the shared world uses the same coordinates on server and browser.
-STATIONS = {
- 'ornaments':(-9,6,2.4),'tree':(0,0,4.0),
- 'flour':(-22,-7,2.5),'oven':(-28,-7,2.5),'cookies':(-34,-7,2.5),
- 'toys':(22,-7,2.5),'wrap':(28,-7,2.5),'delivery':(34,-7,2.5),
- 'snowpile':(-26,20,3),'snowman':(-12,23,3),
- 'chaos':(8,8,2.5),'ice':(23,22,10),
- 'answerA':(-5,15,2.2),'answerB':(0,15,2.2),'answerC':(5,15,2.2),
-}
-# Physical footprints of buildings, tree trunk and props (axis aligned).
-OBSTACLES = [(-28,-19,8,7),(28,-19,8,7),(-35,13,5,4),(35,5,5,4),(0,0,1.3,1.3),(-10,-24,5,4),(10,-24,5,4)]
 COLORS = ['#d44e47','#3da66d','#4d91db','#ad76de','#f0af41','#ea78a7','#34bfc0','#e8e2d4']
 HATS = ('elf','santa','reindeer','snowman')
 SKINS = ('#f5c6a1','#d69e73','#a86c49','#75462f')
@@ -60,7 +53,28 @@ def clock_us(t): return round(t*CLOCK_SCALE)
 def seconds_left(deadline_us,t_us): return max(0,(deadline_us-t_us+CLOCK_SCALE-1)//CLOCK_SCALE)
 def clamp(v,a,b): return max(a,min(b,v))
 def near(p,s):
- x,z,r=STATIONS[s]; return (p.x-x)**2+(p.z-z)**2 <= r*r
+ x,z,r=STATIONS[s]; return (p.x-x)**2+(p.z-z)**2 <= r*r and clear_line(p.x,p.z,x,z,ignore_end=s in ('tree','snowman','chaos'))
+def blocked(x,z,margin=.45):
+ return any(abs(x-ox)<hx+margin and abs(z-oz)<hz+margin for ox,oz,hx,hz in OBSTACLES)
+def clear_line(x,z,tx,tz,margin=.03,ignore_end=False):
+ # Exact segment/AABB intersection, including very thin walls.
+ minx,maxx=sorted((x,tx)); minz,maxz=sorted((z,tz))
+ for ox,oz,hx,hz in OBSTACLES:
+  if ignore_end and abs(tx-ox)<hx and abs(tz-oz)<hz: continue
+  if maxx<ox-hx-margin or minx>ox+hx+margin or maxz<oz-hz-margin or minz>oz+hz+margin: continue
+  lo,hi=0.,1.
+  for a,d,mn,mx in ((x,tx-x,ox-hx-margin,ox+hx+margin),(z,tz-z,oz-hz-margin,oz+hz+margin)):
+   if abs(d)<1e-10:
+    if a<=mn or a>=mx: lo=2.; break
+   else:
+    u,v=sorted(((mn-a)/d,(mx-a)/d)); lo=max(lo,u); hi=min(hi,v)
+    if lo>hi: break
+  if lo<=hi: return False
+ return True
+def indoors(x,z):
+ return any(opened and abs(x-bx)<w/2 and abs(z-bz)<d/2 for _,bx,bz,w,d,_,_,opened in BUILDINGS)
+def factory_inside(p): return abs(p.x-34)<11.6 and abs(p.z+25)<11.6
+
 
 def clean_name(value):
  if not isinstance(value,str): return 'Wichtel'
@@ -70,8 +84,11 @@ def cosmetic(value, choices):
  return value if isinstance(value,str) and value in choices else choices[0]
 
 def spawn():
- a=random.uniform(0,math.tau); r=random.uniform(5,9)
- return math.cos(a)*r,math.sin(a)*r
+ for _ in range(100):
+  a=random.uniform(0,math.tau); r=random.uniform(7,9)
+  x,z=math.cos(a)*r,math.sin(a)*r
+  if not blocked(x,z): return x,z
+ return 0,8
 
 class Player:
  def __init__(self,name,color,ws,hat=None,skin=None):
@@ -79,7 +96,7 @@ class Player:
   self.name=clean_name(name); self.color=color if color in COLORS else random.choice(COLORS)
   self.ws=ws; self.offline=0; self.x,self.z=spawn(); self.y=0.; self.vy=0.; self.a=0.
   self.mx=self.mz=0.; self.run=False; self.last_input=now(); self.kx=self.kz=0.
-  self.item=''; self.raw=self.total=0; self.last_action=self.last_shot=self.last_push=0.
+  self.item=''; self.work=0.; self.work_station=''; self.raw=self.total=0; self.last_action=self.last_shot=self.last_push=0.
   self.hat=cosmetic(hat,HATS); self.skin=cosmetic(skin,SKINS)
   self.emote=''; self.emote_at=-100.; self.last_emote=-100.
   self.joined=now(); self.last_report=-100.; self.checkpoint=0; self.answered=-1; self.answer=-1
@@ -92,14 +109,14 @@ class Player:
  def data(self,t=None):
   t=now() if t is None else t; age=max(0,t-self.emote_at)
   active=self.emote if age<EMOTE_SECONDS else ''
-  return [self.id,self.name,self.color,round(self.x,2),round(self.z,2),round(self.y,2),round(self.a,2),self.item,self.raw,self.total,int(self.online),self.hat,self.skin,active,round(age,2) if active else 0,int(self.run)]
+  return [self.id,self.name,self.color,round(self.x,2),round(self.z,2),round(self.y,2),round(self.a,2),self.item,self.raw,self.total,int(self.online),self.hat,self.skin,active,round(age,2) if active else 0,int(self.run),round(self.work,2)]
 
 class Room:
  def __init__(self,code,p,duration):
   self.code=code; self.players={p.id:p}; self.host=p.id; self.duration=duration
   self._started_us=None; self.phase='lobby'; self.round=-1; self.game='tree'; self.projectiles=[]; self.stars=[]
   self.last_active=now(); self._round_end_us=0; self.events=[]; self.shots=0; self.last_awarded=-1
-  self.last_result=[]; self.paused_at=None; self.locked=False; self.mode='classic'; self.playlist=list(GAMES); self.schedule=[]; self.quiz_order=[]; self.quiz_index=-1; self.event_seq=0; self.weather='twilight'; self.modifier='normal'; self.history=[]; self.final_results=[]; self.props=[]; self.prop_seq=0; self.seed_props()
+  self.last_result=[]; self.paused_at=None; self.locked=False; self.mode='classic'; self.playlist=list(GAMES); self.schedule=[]; self.quiz_order=[]; self.quiz_index=-1; self.event_seq=0; self.weather='twilight'; self.modifier='normal'; self.history=[]; self.final_results=[]; self.props=[]; self.prop_seq=0; self.ornaments=[]; self.belt_items=[]; self.belt_seq=0; self.tree_count=0; self.tree_decorations=[]; self.seed_props()
  @property
  def started(self):
   return None if self._started_us is None else self._started_us/CLOCK_SCALE
@@ -111,14 +128,14 @@ class Room:
   for i in range(18):
    _,x,z=self.new_hunt(i); self.add_prop(x,z)
  def add_prop(self,x,z):
-  if len(self.props)>=40 or not (-42<x<42 and -32<z<33): return
-  if any(abs(x-ox)<hx+.5 and abs(z-oz)<hz+.5 for ox,oz,hx,hz in OBSTACLES): return
-  self.prop_seq+=1; self.props.append([self.prop_seq,round(x,2),round(z,2)])
+  if len(self.props)>=40 or not (BOUNDS[0]+1<x<BOUNDS[1]-1 and BOUNDS[2]+1<z<BOUNDS[3]-1): return False
+  if blocked(x,z,.5): return False
+  self.prop_seq+=1; self.props.append([self.prop_seq,round(x,2),round(z,2)]); return True
  def reset(self):
-  self._started_us=None; self.phase='lobby'; self.round=-1; self.last_awarded=-1; self.game='tree'; self.projectiles=[]; self.stars=[]; self.last_result=[]; self.paused_at=None; self.quiz_index=-1; self.history=[]; self.final_results=[]; self.schedule=[]; self.weather='twilight'; self.modifier='normal'; self.seed_props()
+  self._started_us=None; self.phase='lobby'; self.round=-1; self.last_awarded=-1; self.game='tree'; self.projectiles=[]; self.stars=[]; self.last_result=[]; self.paused_at=None; self.quiz_index=-1; self.history=[]; self.final_results=[]; self.schedule=[]; self.weather='twilight'; self.modifier='normal'; self.ornaments=[]; self.belt_items=[]; self.tree_count=0; self.tree_decorations=[]; self.seed_props()
   self.players={k:p for k,p in self.players.items() if p.online}
   for p in self.players.values():
-   p.emote=''; p.total=p.raw=0; p.item=''; p.x,p.z=spawn(); p.kx=p.kz=p.mx=p.mz=p.y=p.vy=0; p.run=False; p.checkpoint=0; p.answered=-1; p.answer=-1
+   p.emote=''; p.total=p.raw=0; p.item=''; p.work=0.; p.work_station=''; p.x,p.z=spawn(); p.kx=p.kz=p.mx=p.mz=p.y=p.vy=0; p.run=False; p.checkpoint=0; p.answered=-1; p.answer=-1
  def start(self,d):
   if d not in DURATIONS: return
   self.reset(); self.duration=d; self._started_us=clock_us(now())
@@ -142,7 +159,7 @@ class Room:
   self.emit('Weiter geht es!'); return True
  def stop(self,t):
   if self.phase in ('lobby','final'): return
-  self.award(); self.capture_final(); self.phase='final'; self.paused_at=None; self._started_us=clock_us(t)-(self.duration//5)*ROUND_US; self.projectiles=[]; self.stars=[]; self.emit('Partie beendet!')
+  self.award(); self.capture_final(); self.phase='final'; self.paused_at=None; self._started_us=clock_us(t)-(self.duration//5)*ROUND_US; self.projectiles=[]; self.stars=[]; self.ornaments=[]; self.belt_items=[]; self.emit('Partie beendet!')
  def capture_final(self):
   self.final_results=[{'name':q.name,'points':q.total,'id':q.id} for q in sorted(self.players.values(),key=lambda q:(-q.total,q.name,q.id))]
  def remove(self,p):
@@ -168,42 +185,85 @@ class Room:
   elapsed_us=max(0,clock_us(t)-self._started_us); rounds=self.duration//5
   if elapsed_us>=rounds*ROUND_US:
    if self.phase!='final':
-    self.award(); self.capture_final(); self.phase='final'; self.projectiles=[]; self.stars=[]; self.emit('Die Weihnachtsolympiade ist vorbei!')
+    self.award(); self.capture_final(); self.phase='final'; self.projectiles=[]; self.stars=[]; self.ornaments=[]; self.belt_items=[]; self.emit('Die Weihnachtsolympiade ist vorbei!')
    return
   idx,inside_us=divmod(elapsed_us,ROUND_US)
   if idx!=self.round:
    self.award(); self.round=idx; self.game=self.schedule[idx] if idx<len(self.schedule) else GAMES[idx%len(GAMES)]; self.phase='free'; self.projectiles=[]; self.stars=[]; self.last_result=[]
-   self.seed_props(); self.quiz_index=-1; self.quiz_order=[]; self.weather=['twilight','night','day'][idx%3]; self.modifier='normal' if idx<6 else ['turbo','normal','lowgravity'][idx%3]
-   for p in self.players.values(): p.raw=0; p.item=''; p.checkpoint=0; p.answered=-1; p.answer=-1
+   self.seed_props(); self.ornaments=[]; self.belt_items=[]; self.tree_count=0; self.tree_decorations=[]; self.quiz_index=-1; self.quiz_order=[]; self.weather=['twilight','night','day'][idx%3]; self.modifier='normal' if idx<6 else ['turbo','normal','lowgravity'][idx%3]
+   for p in self.players.values(): p.raw=0; p.item=''; p.work=0.; p.work_station=''; p.checkpoint=0; p.answered=-1; p.answer=-1
   phase='free' if inside_us<FREE_US else 'contest' if inside_us<CONTEST_END_US else 'results'
   if phase!=self.phase:
    self.phase=phase
    if phase=='contest':
-    for p in self.players.values(): p.item=''
+    for p in self.players.values(): p.item=''; p.work=0.; p.work_station=''
     self.projectiles=[]
+    if self.game=='tree': self.seed_ornaments()
+    if self.game=='gifts': self.seed_belts()
     if self.game=='ice': self.stars=[self.new_star(i) for i in range(24)]
     if self.game=='hunt': self.stars=[self.new_hunt(i) for i in range(32)]
     if self.game=='race': self.stars=[[i,x,z] for i,(x,z) in enumerate(RACE)]
     if self.game=='quiz': self.quiz_order=random.sample(range(len(QUIZ)),5)
     self.emit('Disziplin gestartet!')
-   elif phase=='results': self.award(); self.projectiles=[]; self.stars=[]
+   elif phase=='results':
+    self.award(); self.projectiles=[]; self.stars=[]; self.ornaments=[]; self.belt_items=[]
+    for p in self.players.values(): p.work=0.; p.work_station=''
   if phase=='contest' and self.game=='quiz' and self.quiz_order:
    self.quiz_index=min(4,(inside_us-FREE_US)*5//(CONTEST_END_US-FREE_US))
   self._round_end_us=self._started_us+idx*ROUND_US+(FREE_US if phase=='free' else CONTEST_END_US if phase=='contest' else ROUND_US)
  def new_star(self,i):
-  a=random.uniform(0,math.tau); r=random.uniform(1,9)
-  return [i,round(23+math.cos(a)*r,2),round(22+math.sin(a)*r,2)]
+  a=random.uniform(0,math.tau); r=random.uniform(1,10.5)
+  return [i,round(36+math.cos(a)*r,2),round(34+math.sin(a)*r,2)]
  def new_hunt(self,i):
-  for _ in range(100):
-   x,z=random.uniform(-39,39),random.uniform(-29,30)
-   if not any(abs(x-ox)<hx+2 and abs(z-oz)<hz+2 for ox,oz,hx,hz in OBSTACLES): return [i,round(x,2),round(z,2)]
+  for _ in range(250):
+   x,z=random.uniform(-65,65),random.uniform(-50,50)
+   if not blocked(x,z,2) and not indoors(x,z): return [i,round(x,2),round(z,2)]
   return [i,12,16]
+ def new_ornament(self,i,sector=None,previous=None):
+  # Spread the initial field across eight sectors; no supply table or spawn at the tree.
+  for _ in range(300):
+   a=random.uniform(0,math.tau) if sector is None else (sector+random.random())*math.tau/8
+   r=random.uniform(17,63); x,z=math.cos(a)*r,math.sin(a)*r
+   if not (BOUNDS[0]+2<x<BOUNDS[1]-2 and BOUNDS[2]+2<z<BOUNDS[3]-2) or blocked(x,z,1.5) or indoors(x,z): continue
+   if previous is not None and (x-previous[0])**2+(z-previous[1])**2<8**2: continue
+   if any((x-q[1])**2+(z-q[2])**2<2.8**2 for q in self.ornaments if q[0]!=i): continue
+   return [i,round(x,2),round(z,2),random.choices(('red','blue','gold'),(65,27,8))[0]]
+  for _ in range(100):
+   _,x,z=self.new_hunt(i)
+   if x*x+z*z>=17**2 and (previous is None or (x-previous[0])**2+(z-previous[1])**2>=8**2): return [i,x,z,'red']
+  return [i,0,-45 if previous is not None and previous[1]>0 else 40,'red']
+ def seed_ornaments(self):
+  self.ornaments=[]
+  for i in range(min(120,max(40,len(self.players)*2))): self.ornaments.append(self.new_ornament(i,i%8))
+ def seed_belts(self):
+  self.belt_items=[]
+  for lane,x,z,w,d in BELTS:
+   for i in range(6): self.add_belt_item(lane,x-w/2+.5+i*(w-1)/6,z)
+ def add_belt_item(self,lane,x,z):
+  self.belt_seq+=1; self.belt_items.append([self.belt_seq,lane,x,z,random.choice(CARGO_COLORS)])
+ def tick_belts(self,dt):
+  for lane,x,z,w,d in BELTS:
+   left,right=x-w/2+.45,x+w/2-.45
+   items=[q for q in self.belt_items if q[1]==lane]
+   for q in items: q[2]+=dt*2.15
+   self.belt_items=[q for q in self.belt_items if q[1]!=lane or q[2]<=right]
+   if not any(q[1]==lane and q[2]<left+2.25 for q in self.belt_items): self.add_belt_item(lane,left,z)
+ def advance_work(self,p,dt):
+  if p.work<=0 or self.paused_at is not None: return
+  if self.phase!='contest' or not near(p,p.work_station): p.work=0.; p.work_station=''; return
+  p.work=max(0,p.work-dt)
+  if p.work<=1e-7:
+   p.work=0.; p.work_station=''
+   if self.game=='cookies' and p.item=='dough': p.item='cookie'
+   elif self.game=='gifts' and p.item.startswith('toy-'): p.item=p.item.replace('toy-','gift-',1)
  def action(self,p,kind):
   t=now()
   if self.phase in ('results','final') or self.paused_at is not None: return
   if kind=='drop':
+   p.work=0.; p.work_station=''
    if t-p.last_action>=.33:
-    if p.item=='gift' and self.phase in ('lobby','free'): self.add_prop(p.x+.7*math.sin(p.a),p.z+.7*math.cos(p.a))
+    if p.item=='gift' and self.phase in ('lobby','free'):
+     if not any(clear_line(p.x,p.z,x,z) and self.add_prop(x,z) for x,z in [(p.x+.7*math.sin(p.a),p.z+.7*math.cos(p.a)),(p.x,p.z),(p.x-.7*math.sin(p.a),p.z-.7*math.cos(p.a))]): return
     p.item=''; p.last_action=t
    return
   if kind=='jump':
@@ -215,11 +275,13 @@ class Room:
    for q in self.players.values():
     if q is p or not q.online: continue
     x,z=q.x-p.x,q.z-p.z
-    if x*x+z*z<3.2**2 and x*dx+z*dz>0: q.kx=clamp(q.kx+dx*7,-18,18); q.kz=clamp(q.kz+dz*7,-18,18)
+    if x*x+z*z<3.2**2 and x*dx+z*dz>0 and clear_line(p.x,p.z,q.x,q.z): q.kx=clamp(q.kx+dx*7,-18,18); q.kz=clamp(q.kz+dz*7,-18,18)
    return
   if kind=='throw':
    if t-p.last_shot<.48 or len(self.projectiles)>=400: return
-   p.emote=''; p.last_shot=t; dx,dz=math.sin(p.a),math.cos(p.a); self.shots+=1
+   p.emote=''; p.last_shot=t; dx,dz=math.sin(p.a),math.cos(p.a)
+   if not clear_line(p.x,p.z,p.x+dx*.9,p.z+dz*.9): return
+   self.shots+=1
    item=p.item if p.item and (self.phase!='contest' or self.game=='snowballs') else 'snowball'
    if item==p.item: p.item=''
    self.projectiles.append([self.shots,p.id,p.x+dx*.9,p.z+dz*.9,p.y+1.15,dx*21,dz*21,2.1,item,0])
@@ -229,27 +291,38 @@ class Room:
   if self.phase!='contest':
    if p.item: return
    closest=min(self.props,key=lambda q:(q[1]-p.x)**2+(q[2]-p.z)**2,default=None)
-   if closest and (closest[1]-p.x)**2+(closest[2]-p.z)**2<2.2**2: self.props.remove(closest); p.item='gift'
+   if closest and (closest[1]-p.x)**2+(closest[2]-p.z)**2<2.2**2 and clear_line(p.x,p.z,closest[1],closest[2]): self.props.remove(closest); p.item='gift'
    elif near(p,'chaos'): p.item='gift'
    return
   g=self.game
   if g=='tree':
-   if p.item=='ornament' and near(p,'tree'): p.raw+=10; p.item=''
-   elif not p.item and near(p,'ornaments'): p.item='ornament'
+   if p.item.startswith('ornament-') and near(p,'tree'):
+    color=p.item.split('-')[1]; p.raw+=ORNAMENT_VALUES[color]; p.item=''; self.tree_count+=1
+    if len(self.tree_decorations)<72: self.tree_decorations.append(color)
+   elif not p.item:
+    q=min((q for q in self.ornaments if (p.x-q[1])**2+(p.z-q[2])**2<=2.2**2 and clear_line(p.x,p.z,q[1],q[2])),key=lambda q:(p.x-q[1])**2+(p.z-q[2])**2,default=None)
+    if q is not None: p.item='ornament-'+q[3]; self.ornaments[self.ornaments.index(q)]=self.new_ornament(q[0],previous=q[1:3])
   elif g=='cookies':
    if p.item=='cookie' and near(p,'cookies'): p.raw+=15; p.item=''
-   elif p.item=='dough' and near(p,'oven'): p.item='cookie'
+   elif p.item=='dough' and near(p,'oven') and not p.work: p.work=2.; p.work_station='oven'
    elif not p.item and near(p,'flour'): p.item='dough'
   elif g=='gifts':
-   if p.item=='gift' and near(p,'delivery'): p.raw+=15; p.item=''
-   elif p.item=='toy' and near(p,'wrap'): p.item='gift'
-   elif not p.item and near(p,'toys'): p.item='toy'
+   if not factory_inside(p): return
+   if p.item.startswith('gift-') and near(p,'delivery_'+p.item.split('-')[1]): p.raw+=25; p.item=''
+   elif p.item.startswith('toy-') and not p.work:
+    for station in ('wrap','wrap2'):
+     if near(p,station): p.work=1.5; p.work_station=station; break
+   elif not p.item:
+    # The conveyor itself is intentionally solid. Pickup reaches over its edge,
+    # but is only possible from inside the building, next to an actual toy.
+    q=min((q for q in self.belt_items if (p.x-q[2])**2+(p.z-q[3])**2<=2.35**2),key=lambda q:(p.x-q[2])**2+(p.z-q[3])**2,default=None)
+    if q is not None: p.item='toy-'+q[4]; self.belt_items.remove(q)
   elif g=='snowman':
    if p.item=='snow' and near(p,'snowman'): p.raw+=10; p.item=''
    elif not p.item and near(p,'snowpile'): p.item='snow'
   elif g=='race':
    x,z=RACE[p.checkpoint%len(RACE)]
-   if (p.x-x)**2+(p.z-z)**2<3.2**2:
+   if (p.x-x)**2+(p.z-z)**2<3.2**2 and clear_line(p.x,p.z,x,z):
     p.checkpoint+=1; p.raw+=5+(20 if p.checkpoint%len(RACE)==0 else 0)
   elif g=='quiz' and 0<=self.quiz_index<len(self.quiz_order):
    if p.answered==self.quiz_index: return
@@ -260,12 +333,11 @@ class Room:
      break
   elif g in ('ice','hunt'):
    for i,s in enumerate(self.stars):
-    if (p.x-s[1])**2+(p.z-s[2])**2<2.2**2:
+    if (p.x-s[1])**2+(p.z-s[2])**2<2.2**2 and clear_line(p.x,p.z,s[1],s[2]):
      p.raw+=5 if g=='ice' else 10; self.stars[i]=self.new_star(s[0]) if g=='ice' else self.new_hunt(s[0]); break
  def move_axis(self,p,x,z):
-  x,z=clamp(x,-43,43),clamp(z,-33,34)
-  for ox,oz,hx,hz in OBSTACLES:
-   if abs(x-ox)<hx+.45 and abs(z-oz)<hz+.45: return False
+  x,z=clamp(x,BOUNDS[0],BOUNDS[1]),clamp(z,BOUNDS[2],BOUNDS[3])
+  if blocked(x,z) or not clear_line(p.x,p.z,x,z,.45): return False
   p.x,p.z=x,z; return True
  def tick(self,t,dt):
   self.update_phase(t)
@@ -278,6 +350,7 @@ class Room:
    speed=(9.0 if p.run else 6.0)*(1.25 if self.modifier=='turbo' else 1)
    dx=(p.mx*speed+p.kx)*dt; dz=(p.mz*speed+p.kz)*dt
    self.move_axis(p,p.x+dx,p.z); self.move_axis(p,p.x,p.z+dz)
+   self.advance_work(p,dt)
    decay=math.exp(-dt*5); p.kx*=decay; p.kz*=decay
    if p.y>0 or p.vy>0:
     p.y=max(0,p.y+p.vy*dt); p.vy-=(8 if self.modifier=='lowgravity' else 15)*dt
@@ -288,6 +361,7 @@ class Room:
    if online: self.host=min(online,key=lambda p:p.joined).id; self.emit('Neuer Gastgeber: '+self.players[self.host].name)
   if any(p.online for p in self.players.values()): self.last_active=t
   if self.paused_at is not None: return
+  if self.phase=='contest' and self.game=='gifts': self.tick_belts(dt)
   # Spatial hash reduces projectile hit checks from all players to nearby cells.
   cells={}
   for p in self.players.values():
@@ -297,9 +371,9 @@ class Room:
    # Use substeps so shots cannot tunnel through nearby targets.
    hit=False
    for _ in range(2):
-    h=dt/2; s[2]+=s[5]*h; s[3]+=s[6]*h; s[7]-=h; s[9]+=h; s[4]=max(.3,s[4]-.5*h)
-    if abs(s[2])>44 or abs(s[3])>35 or s[7]<=0: hit=True; break
-    if any(abs(s[2]-ox)<hx and abs(s[3]-oz)<hz for ox,oz,hx,hz in OBSTACLES): hit=True; break
+    h=dt/2; oldx,oldz=s[2],s[3]; s[2]+=s[5]*h; s[3]+=s[6]*h; s[7]-=h; s[9]+=h; s[4]=max(.3,s[4]-.5*h)
+    if not (BOUNDS[0]<=s[2]<=BOUNDS[1] and BOUNDS[2]<=s[3]<=BOUNDS[3]) or s[7]<=0: hit=True; break
+    if not clear_line(oldx,oldz,s[2],s[3]): hit=True; break
     cx,cz=math.floor(s[2]/3),math.floor(s[3]/3)
     candidates=(p for dx in (-1,0,1) for dz in (-1,0,1) for p in cells.get((cx+dx,cz+dz),()))
     for p in candidates:
@@ -321,7 +395,7 @@ class Room:
   question=None
   if self.phase=='contest' and self.game=='quiz' and 0<=self.quiz_index<len(self.quiz_order):
    text,answers,_=QUIZ[self.quiz_order[self.quiz_index]]; question={'index':self.quiz_index,'text':text,'answers':answers}
-  return {'t':'state','room':self.code,'host':self.host,'duration':self.duration,'phase':self.phase,'game':self.game,'round':self.round+1,'rounds':self.duration//5,'remaining':seconds_left(end_us,t_us),'phaseRemaining':seconds_left(self._round_end_us,t_us) if self.phase not in ('lobby','final') else 0,'p':[p.data(t) for p in self.players.values()],'shots':[[s[0],round(s[2],2),round(s[3],2),round(s[4],2),s[8]] for s in self.projectiles],'stars':self.stars,'result':self.last_result,'events':self.events,'eventSeq':self.event_seq,'paused':self.paused_at is not None,'locked':self.locked,'mode':self.mode,'playlist':self.playlist,'weather':self.weather,'modifier':self.modifier,'quiz':question,'props':self.props if self.phase in ('lobby','free') else [],'finalResults':self.final_results if self.phase=='final' else [],'treeProgress':min(36,sum(p.raw for p in self.players.values())//10) if self.game=='tree' and self.phase in ('contest','results') else 0,'progress':{p.id:[p.checkpoint,p.answered,p.answer] for p in self.players.values()} if self.game in ('race','quiz') else {}}
+  return {'t':'state','room':self.code,'host':self.host,'duration':self.duration,'phase':self.phase,'game':self.game,'round':self.round+1,'rounds':self.duration//5,'remaining':seconds_left(end_us,t_us),'phaseRemaining':seconds_left(self._round_end_us,t_us) if self.phase not in ('lobby','final') else 0,'p':[p.data(t) for p in self.players.values()],'shots':[[s[0],round(s[2],2),round(s[3],2),round(s[4],2),s[8]] for s in self.projectiles],'stars':self.stars,'result':self.last_result,'events':self.events,'eventSeq':self.event_seq,'paused':self.paused_at is not None,'locked':self.locked,'mode':self.mode,'playlist':self.playlist,'weather':self.weather,'modifier':self.modifier,'quiz':question,'props':self.props if self.phase in ('lobby','free') else [],'finalResults':self.final_results if self.phase=='final' else [],'ornaments':self.ornaments if self.phase=='contest' and self.game=='tree' else [],'belt':[[q[0],q[1],round(q[2],2),q[3],q[4]] for q in self.belt_items] if self.phase=='contest' and self.game=='gifts' else [],'treeDecorations':self.tree_decorations if self.game=='tree' and self.phase in ('contest','results') else [],'treeProgress':min(72,self.tree_count) if self.game=='tree' and self.phase in ('contest','results') else 0,'progress':{p.id:[p.checkpoint,p.answered,p.answer] for p in self.players.values()} if self.game in ('race','quiz') else {}}
 
 async def send(ws,obj):
  if not ws.closed: await ws.send_str(json.dumps(obj,separators=(',',':'),ensure_ascii=False))
@@ -419,7 +493,7 @@ async def socket(request):
  except (ConnectionError,asyncio.CancelledError): pass
  finally:
   timeout_task.cancel()
-  if p and p.ws is ws: p.ws=None; p.offline=now(); p.mx=p.mz=0
+  if p and p.ws is ws: p.ws=None; p.offline=now(); p.mx=p.mz=0; p.work=0.; p.work_station=''
  return ws
 
 async def broadcast(room,payload):

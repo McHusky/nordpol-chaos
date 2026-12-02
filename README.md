@@ -1,6 +1,6 @@
 # Nordpol Chaos
 
-**Version 1.0.0-rc.2** – Release-Kandidat der Weihnachtsolympiade, selbst hostbares 3D-Multiplayer-Browsergame. Eigenständiges Design mit prozeduralen Modellen, ohne Original-Assets des Steam-Spiels.
+**Version 1.0.0-rc.3** – Release-Kandidat der Weihnachtsolympiade, selbst hostbares 3D-Multiplayer-Browsergame. Eigenständiges Design mit prozeduralen Modellen, ohne Original-Assets des Steam-Spiels.
 
 Ein verschneites Dorf, 128 Wichtel-Kombinationen, neun Disziplinen, freies Chaos und eine Gesamtwertung. Einladungslink statt Installation oder Accounts. Desktop-Browser, Tastatur und Maus. Bis zu 100 Plätze pro Raum; 100 simulierte WebSocket-Verbindungen wurden getestet, nicht 100 echte 3D-Browser über das Internet.
 
@@ -35,17 +35,21 @@ Pro Runde: 30 s Vorbereitung, 250 s Wettbewerb, 20 s Auswertung. Lobbyzeit und v
 
 In längeren Partien kommen zusätzlich Turbo (25 % höhere Bewegungsgeschwindigkeit) und Mondschwerkraft (höhere, längere Sprünge) vor. Tag, Dämmerung und Nacht wechseln nach Runden. Lichtstimmungen und Nordlichter benötigen Babylon.js.
 
+## Erweiterte Welt (rc.3)
+
+Die begehbare Karte umfasst 136 × 106 Spieleinheiten (ca. 2,5-mal die alte Fläche). Bäckerei und Geschenkefabrik sind begehbare Innenräume. Andere Häuser sind weiterhin Kulisse und nicht betretbar. Wände, Möbel, Fließbänder, Bäume und Zäune haben gemeinsame Kollisionsdaten auf Client und Server; niedrige Hindernisse blockieren auch beim Springen. In der Fabrik bewegen sich die Spielzeuge serverseitig auf zwei Fließbändern. Die vier NPC-Wichtel sind animierte Dekoration, keine KI-Mitspieler. Die Babylon-Dächer werden beim Betreten ausgeblendet; der Kompatibilitätsrenderer nutzt offene Dächer. Die Modelle sind weiterhin prozeduraler Low-Poly-Stil.
+
 ## Disziplinen
 
 | Spiel | Ablauf | Disziplinpunkte |
 |---|---|---|
-| Baum schmücken | Kugeln vom Dekostand zum Baum tragen. Zusätzliche Kugeln erscheinen am Baum. | 10 je Kugel |
-| Plätzchen backen | Zutaten holen, am Ofen backen, am Abgabestand abliefern. | 15 je Lieferung |
-| Geschenkefabrik | Spielzeug holen, verpacken, abliefern. | 15 je Lieferung |
+| Baum schmücken | 40–120 zufällig verteilte Kugeln sammeln und einzeln zum Baum tragen. Seltene Kugeln bringen mehr Punkte; eingesammelte Kugeln erscheinen anderswo erneut. | Rot 10, Blau 20, Gold 35 |
+| Plätzchen backen | Bäckerei betreten, Zutaten holen, 2 Sekunden am Ofen bleiben, drinnen abliefern. | 15 je Lieferung |
+| Geschenkefabrik | Fabrik betreten, Spielzeug vom bewegten Fließband greifen, 1,5 Sekunden verpacken, zur passenden Farbzone bringen. | 25 je Lieferung |
 | Schneeballschlacht | Andere Wichtel mit Schneebällen treffen. | 10 je Treffer |
 | Schneemann bauen | Schnee sammeln und zum Schneemann bringen. | 10 je Lieferung |
 | Eis-Arena | Goldene Sterne auf der Eisfläche sammeln. | 5 je Stern |
-| Nordpol-Rundlauf | Vier Checkpoints in Reihenfolge anlaufen, jeweils mit E bestätigen. | 5 je Checkpoint, 20 zusätzlich je Runde |
+| Nordpol-Rundlauf | Acht Checkpoints in Reihenfolge anlaufen, jeweils mit E bestätigen. | 5 je Checkpoint, 20 zusätzlich je Runde |
 | Sternenschatzsuche | Sterne im ganzen Dorf finden und mit E einsammeln. | 10 je Stern |
 | Weihnachtsquiz | Auf Antwortfeld A, B oder C gehen und E drücken. Fünf Fragen je Runde, eine Antwort pro Frage. | 20 je richtiger Antwort |
 
@@ -107,6 +111,8 @@ Tests (im Projektordner):
 python -m unittest discover -s tests -v
 npm test
 python tests/release_network.py
+python tests/world_network.py
+python tests/world_load.py
 python scripts/validate_template.py
 # laufender Server, neue leere Instanz:
 python tests/load_test.py --url http://127.0.0.1:8080 --seconds 30

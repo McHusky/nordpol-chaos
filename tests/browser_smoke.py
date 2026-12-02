@@ -32,7 +32,7 @@ def main(url, fallback=False, executable=None):
             host.wait_for_function("""() => {
               const scene = BABYLON.EngineStore.LastCreatedScene;
               return scene && scene.getMeshByName('village')?.getTotalVertices()>1000 &&
-                scene.getActiveMeshes().length>0 && scene.getMeshByName('elf:coat:#d44e47')!==null && scene.getMeshByName('aurora')?.getTotalVertices()>0;
+                scene.getActiveMeshes().length>0 && scene.getMeshByName('roof-factory')?.getTotalVertices()>0 && scene.getMeshByName('roof-bakery')?.getTotalVertices()>0 && scene.getMeshByName('elf:coat:#d44e47')!==null && scene.getMeshByName('aurora')?.getTotalVertices()>0;
             }""", timeout=45000)
         host.locator('.quality').first.select_option('low')
         expect(host.locator('body')).to_have_attribute('data-quality', 'low')
@@ -102,6 +102,25 @@ def main(url, fallback=False, executable=None):
             host.wait_for_function("BABYLON.EngineStore.LastCreatedScene.meshes.some(m=>m.name.startsWith('elf:')&&m.thinInstanceCount>0&&m.isVisible)", timeout=20000)
         Path('test-artifacts').mkdir(exist_ok=True)
         host.screenshot(path='test-artifacts/browser-game.png')
+        # The real build must render the new interactive items, not just load the menu.
+        expect(host.locator('#challenge')).to_contain_text('Gold 35', timeout=45000)
+        assert any(s.get('ornaments') and len(s['ornaments'])>=40 for s in snapshots), 'Missing ornament field'
+        if not fallback:
+            host.wait_for_function("BABYLON.EngineStore.LastCreatedScene.meshes.some(m=>m.name.startsWith('loot:')&&m.thinInstanceCount>0&&m.isVisible)",timeout=20000)
+        host.screenshot(path='test-artifacts/browser-tree.png')
+        host.on('dialog', lambda d:d.accept())
+        host.locator('#stop').click();expect(host.locator('#reset')).to_be_visible(timeout=20000);host.locator('#reset').click()
+        expect(host.locator('#start')).to_be_visible(timeout=20000)
+        host.locator('#hostMode').select_option('custom');host.locator('#playlist summary').click()
+        for item in host.locator('#playlistChoices input').all():
+            if item.get_attribute('value')!='gifts' and item.is_checked(): item.uncheck();host.wait_for_timeout(160)
+        if not host.locator('#playlistChoices input[value=gifts]').is_checked(): host.locator('#playlistChoices input[value=gifts]').check()
+        host.locator('#playlist summary').click();host.locator('#start').click()
+        expect(host.locator('#challenge')).to_contain_text('Fließband',timeout=45000)
+        assert any(s.get('belt') and s.get('game')=='gifts' for s in snapshots), 'Missing moving conveyor items'
+        if not fallback:
+            host.wait_for_function("BABYLON.EngineStore.LastCreatedScene.meshes.some(m=>m.name.startsWith('belt:')&&m.thinInstanceCount>0&&m.isVisible)",timeout=20000)
+        host.screenshot(path='test-artifacts/browser-factory.png')
         assert not errors, errors
         print(f'Browser smoke PASS ({mode}): two clients, graphics options, 240/30 min, movement, FPS, ping')
         print(host.locator('.diagnostics').last.text_content())

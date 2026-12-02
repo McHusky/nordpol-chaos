@@ -1,3 +1,13 @@
+## v1.0.0-rc.3 – Winter Village & Workshop
+
+- 136 × 106 Welt, neue Wege, Marktstände, Wald, acht Gebäude, zwei betretbare Innenräume, gemeinsame Layoutdaten.
+- Durchgehende Wand-/Möbelkollision und segmentbasierte Bewegungsprüfung; keine Punkte oder Treffer durch Wände.
+- 40–120 verteilte Weihnachtskugeln (10/20/35 Punkte), geteilte Pickups, zufälliges Wiedererscheinen, tatsächliche Farben am Baum.
+- Zwei serverseitig bewegte Fließbänder, drei unterschiedliche Spielzeugmodelle, zeitgesteuertes Verpacken und farblich passende Abgabe.
+- Innenraum-Bäckerei mit zweisekündigem Backvorgang, acht Checkpoints, größere Minimap und Zielhinweise.
+- Neue Dächer, Innenbeleuchtung, Holzverkleidungen, Lichterketten, NPC-Wichtel. Die Dächer blenden im Babylon-Renderer aus, sobald man das Gebäude betritt.
+- Neue Wegfindungs-, Kollisions-, Spielregel-, WebSocket- und CI-Browserregressionstests. rc.2-Uhrfix und alle vier Spielzeiten bleiben erhalten.
+
 # Changelog
 
 ## 1.0.0-rc.2 – Clock hotfix

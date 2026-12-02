@@ -31,14 +31,14 @@ class Release(unittest.TestCase):
    self.assertEqual(self.p.total,1000*(i+1));self.assertEqual(self.q.total,500*(i+1))
   self.r.update_phase(t+14400);self.assertEqual(self.r.phase,'final');self.assertEqual(len(self.r.history),48);self.assertEqual(games,set(s.GAMES));self.assertEqual(self.r.final_results[0]['points'],48000)
  def test_pause_no_motion_no_clock_no_points(self):
-  self.r.start(30);t=self.r.started;self.r.update_phase(t+40);self.p.x,self.p.z=s.STATIONS['ornaments'][:2];self.p.mx=1
+  self.r.start(30);t=self.r.started;self.r.update_phase(t+40);self.p.x,self.p.z=self.r.ornaments[0][1:3];self.p.mx=1
   self.assertTrue(self.r.pause(t+42));before=self.r.snapshot(t+42);pos=(self.p.x,self.p.z)
   self.r.tick(t+900,.1);self.r.action(self.p,'interact');self.assertEqual((self.p.x,self.p.z),pos);self.assertEqual(self.p.item,'');self.assertEqual(self.r.snapshot(t+900)['remaining'],before['remaining']);self.assertTrue(self.r.resume(t+900));self.assertEqual(self.r.snapshot(t+900)['phaseRemaining'],before['phaseRemaining'])
   self.r.update_phase(t+900+250);self.assertEqual(self.r.phase,'results')
  def test_race_order_and_lap(self):
   self.r.phase='contest';self.r.game='race';self.interact(*s.RACE[1]);self.assertEqual(self.p.raw,0)
   for i,(x,z) in enumerate(s.RACE):self.interact(x,z);self.assertEqual(self.p.checkpoint,i+1)
-  self.assertEqual(self.p.raw,40);self.interact(*s.RACE[-1]);self.assertEqual(self.p.raw,40)
+  self.assertEqual(self.p.raw,5*len(s.RACE)+20);self.interact(*s.RACE[-1]);self.assertEqual(self.p.raw,5*len(s.RACE)+20)
  def test_hunt_spawn_and_collect(self):
   self.r.phase='contest';self.r.game='hunt';self.r.stars=[[0,9,15]];self.interact(9,15);self.assertEqual(self.p.raw,10);self.assertEqual(len(self.r.stars),1)
   for i in range(200):
@@ -62,5 +62,5 @@ class Release(unittest.TestCase):
  def test_low_gravity_jump(self):
   self.r.modifier='lowgravity';self.r.action(self.p,'jump');self.assertEqual(self.p.vy,6.8)
  def test_tree_progress_and_caps(self):
-  self.r.phase='contest';self.r.game='tree';self.p.raw=10000;self.assertEqual(self.r.snapshot(s.now())['treeProgress'],36)
+  self.r.phase='contest';self.r.game='tree';self.p.raw=10000;self.r.tree_count=100;self.assertEqual(self.r.snapshot(s.now())['treeProgress'],72)
 if __name__=='__main__':unittest.main()

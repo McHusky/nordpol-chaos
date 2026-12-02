@@ -18,15 +18,15 @@ class Rules(unittest.TestCase):
    self.r.update_phase(t+d*60-.1);self.assertNotEqual(self.r.phase,'final');self.assertEqual(self.r.round,d//5-1)
    self.r.update_phase(t+d*60);self.assertEqual(self.r.phase,'final')
  def test_tree(self):
-  self.r.phase='contest';self.r.game='tree';self.at('ornaments');self.assertEqual(self.p.item,'ornament');self.at('tree');self.assertEqual(self.p.raw,10);self.assertEqual(self.p.item,'')
+  self.r.phase='contest';self.r.game='tree';self.r.ornaments=[[1,0,40,'red']];self.p.x,self.p.z=0,40;self.r.action(self.p,'interact');self.assertEqual(self.p.item,'ornament-red');self.p.x,self.p.z=0,5.8;self.p.last_action=-100;self.r.action(self.p,'interact');self.assertEqual(self.p.raw,10);self.assertEqual(self.p.item,'')
  def test_bakery(self):
-  self.r.phase='contest';self.r.game='cookies';self.at('cookies');self.assertEqual(self.p.raw,0);self.at('flour');self.at('oven');self.assertEqual(self.p.item,'cookie');self.at('cookies');self.assertEqual(self.p.raw,15)
+  self.r.phase='contest';self.r.game='cookies';self.at('cookies');self.assertEqual(self.p.raw,0);self.at('flour');self.at('oven');self.assertEqual(self.p.item,'dough');self.r.advance_work(self.p,2);self.assertEqual(self.p.item,'cookie');self.at('cookies');self.assertEqual(self.p.raw,15)
  def test_gifts(self):
-  self.r.phase='contest';self.r.game='gifts';self.at('toys');self.at('wrap');self.at('delivery');self.assertEqual(self.p.raw,15)
+  self.r.phase='contest';self.r.game='gifts';self.r.belt_items=[[1,0,34,-29,'red']];self.p.x,self.p.z=34,-27;self.r.action(self.p,'interact');self.assertEqual(self.p.item,'toy-red');self.at('wrap');self.r.advance_work(self.p,1.5);self.at('delivery_red');self.assertEqual(self.p.raw,25)
  def test_snowman(self):
   self.r.phase='contest';self.r.game='snowman';self.at('snowpile');self.at('snowman');self.assertEqual(self.p.raw,10)
  def test_ice(self):
-  self.r.phase='contest';self.r.game='ice';self.r.stars=[[0,23,22]];self.p.x,self.p.z=23,22;self.r.action(self.p,'interact');self.assertEqual(self.p.raw,5)
+  self.r.phase='contest';self.r.game='ice';self.r.stars=[[0,36,34]];self.p.x,self.p.z=36,34;self.r.action(self.p,'interact');self.assertEqual(self.p.raw,5)
  def test_snowball_hit(self):
   self.r.phase='contest';self.r.game='snowballs';self.p.x,self.p.z,self.p.a=0,10,0;self.q.x,self.q.z=0,13;self.r.action(self.p,'throw');self.r.tick(s.now(),.1);self.assertEqual(self.p.raw,10);self.assertGreater(self.q.kz,0)
  def test_rank_and_no_double_award(self):

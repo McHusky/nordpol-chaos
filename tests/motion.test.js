@@ -2,9 +2,9 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {move,inputVector,predict,sample,appendSample,angleDelta} from '../public/motion.js';
 test('world boundaries and wall collision match server footprints',()=>{
- assert.deepEqual(move(42,33,3,3),[43,34]);
- assert.deepEqual(move(-19,-19,-2,1),[-19,-18]);
- assert.deepEqual(move(2,0,-1,2),[2,2]);
+ assert.deepEqual(move(67,52,3,3),[68,53]);
+ assert.deepEqual(move(-21,-19,-3,1),[-21,-18]);
+ assert.deepEqual(move(5,0,-2,2),[5,2]);
 });
 test('diagonal movement normalized, sprint and facing',()=>{
  const v=inputVector(new Set(['KeyW','KeyD','ShiftLeft']),0,0);

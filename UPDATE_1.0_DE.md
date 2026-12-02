@@ -1,32 +1,30 @@
-# Update auf Nordpol Chaos 1.0.0-rc.2
+# Update auf Nordpol Chaos 1.0.0-rc.3 – Winter Village & Workshop
 
-Dieser Release-Kandidat fasst die Schritte nach v0.3 in einem Build zusammen. Kein neues Unraid-Template nötig; das Image `ghcr.io/mchusky/nordpol-chaos:latest`, der interne Port 8080 und MAX_ROOMS bleiben kompatibel.
+Grundlage ist das lokale, vollständige rc.2-Paket mit dem Uhr-Hotfix. Der aktuelle GitHub-Branch wurde nicht erneut ausgecheckt. Das Update-ZIP enthält die gegenüber rc.2 neuen/geänderten Dateien und braucht keinen neuen Container. Unraid-Template, Image `ghcr.io/mchusky/nordpol-chaos:latest`, Port 8080 und MAX_ROOMS bleiben unverändert.
 
-## 1. Repository aktualisieren
+## Installation
 
-1. Sichere deinen bestehenden Git-Stand bzw. commite lokale Änderungen. Grundlage dieses Pakets ist das vorherige vollständige v0.3-Paket, nicht ein aktueller Checkout deines GitHub-Branches; eigene Änderungen bei Konflikten vergleichen und behalten.
-2. Entpacke das ZIP. Kopiere den **Inhalt** von `nordpol-chaos/` in die Wurzel deines bestehenden Repositories (auch `.github`, `.dockerignore`, `.gitignore`). Keine verschachtelte zweite Projektwurzel erzeugen. Das Update-Archiv enthält alle seit v0.1.1 neuen/geänderten Dateien und kann auch über v0.2/v0.3 gelegt werden; beim Vollpaket werden zusätzlich die unveränderten Dateien mitgeliefert.
-3. Prüfe `git status` und `git diff`, dann committe und pushe auf `main`:
+1. Lokale Änderungen im Git-Repository sichern. ZIP entpacken und den **Inhalt** von `nordpol-chaos/` über die bestehende Projektwurzel kopieren, einschließlich `.github`. Eigene Änderungen an überschriebenen Dateien per Diff prüfen.
+2. Auf `main` committen und pushen:
 
 ```sh
 git add -A
-git commit -m "feat: Nordpol Chaos 1.0 release candidate"
+git commit -m "feat: expand winter village and workshop gameplay"
 git push origin main
 ```
 
-4. Öffne https://github.com/McHusky/nordpol-chaos/actions. Warte auf den erfolgreichen Workflow. Der neue Build veröffentlicht `latest` erst nach den Tests. Die Ubuntu-24.04-Festlegung bleibt erhalten. Bei Fehlschlag wird das alte `latest` nicht ersetzt.
-5. Wenn du zusätzlich ein dauerhaftes Rollback-Tag willst, nach erfolgreichen Tests `git tag v1.0.0-rc.2` und `git push origin v1.0.0-rc.2` ausführen. Das löst einen weiteren Build aus, der das Versionstag veröffentlicht.
+3. Den Workflow unter https://github.com/McHusky/nordpol-chaos/actions kontrollieren. Der vorhandene Ubuntu-24.04-Runner bleibt. Die Tests beinhalten nun auch die neuen Disziplinen im echten Docker-/Babylon-Browsertest. `latest` wird erst nach erfolgreichem Build und Tests aktualisiert.
+4. Laufende Partien beenden. Im vorhandenen Unraid-Container nach Updates suchen, aktualisieren, Browser mit Strg+F5 neu laden. Im Startmenü steht `v1.0.0-rc.3`.
+5. Falls nötig, auf das bekannte funktionierende SHA-Image zurückwechseln. Keine neuen Ports oder Volumes nötig.
 
-## 2. Unraid aktualisieren
+## Empfohlener Abnahmetest
 
-Laufende Partien beenden. Im Docker-Tab **Check for Updates** und **Update** für den vorhandenen Container wählen. Bei Bedarf Browser hart neu laden (Strg+F5). Versionsnummer unten im Anmeldebildschirm prüfen: `v1.0.0-rc.2`. Sollte das neue Image nicht funktionieren, auf ein bereits veröffentlichtes, bekannt funktionierendes SHA-Tag zurückwechseln (unter Container bearbeiten -> Repository; Beispiel-Form `ghcr.io/mchusky/nordpol-chaos:sha-DEIN_COMMIT_SHA`). Kein unüberprüftes Tag annehmen.
+- Freies Dorf: durch die Tür von Bäckerei und Fabrik gehen; Wände, Zäune, Bänke und Fließbänder absichtlich anrennen. Innen- und Außenkamera prüfen. Die anderen sechs Häuser sind nicht begehbar.
+- Rundenplan **Eigene Auswahl** → nur **Weihnachtsbaum schmücken**: verstreute Kugeln auf Minimap entdecken, E zum Aufnehmen, E am Baum zum Abgeben. Rot 10, Blau 20, Gold 35. Ein zweiter Spieler darf dieselbe Kugel nicht ebenfalls erhalten; Ersatz erscheint anderswo.
+- Nur **Geschenkefabrik**: Spielzeuge vom Fließband greifen, an einer Verpackungsstation E drücken und 1,5 s in Reichweite bleiben. Passende Farbzone anlaufen und E drücken. Falsche Farbe bringt keine Punkte.
+- Nur **Plätzchen backen**: innen Zutaten holen, am Ofen E, 2 s bleiben, abgeben. Pause friert auch laufende Verarbeitung und Bandbewegungen ein.
+- Nur Rundlauf: acht Checkpoints. FPS, Ping, Kameraführung und Zielhinweise auf dem Homeserver mit mehreren echten Browsern beurteilen.
 
-## 3. Abnahme im Heimnetz
+## Grenzen
 
-- Zwei unabhängige Browser-Sitzungen im selben Raum. Beide sehen einander, können sich bewegen und treffen.
-- FPS/Ping prüfen, Grafik niedrig/mittel/hoch umschalten; Sound separat aktivieren.
-- In der Lobby Rundenplan **Eigene Auswahl** und z. B. nur Weihnachtsquiz, Rundlauf oder Schatzsuche auswählen. Jeweils 30-Minuten-Partie starten, nach dem ersten Spiel über Beenden zurück zur Lobby. So können alle neun Disziplinen einzeln getestet werden.
-- Gastgeber: Raum sperren, neuen Join ablehnen, bestehende Sitzung wiederverbinden; Pause/Fortsetzen prüfen. Nach dem Finale JSON exportieren.
-- Mit 10–24 echten Rechnern und anschließend 50/100 Teilnehmern im Zielnetz testen. Server-CPU/RAM, Netzwerk, FPS/Ping beobachten. Einen vierstündigen Echtzeittest einschließlich Reconnect und Pausen durchführen, bevor v1.0 final getaggt wird.
-
-Die lokal geprüfte RC enthält keine Garantie, dass GPU-Performance und reales Internet-Hosting mit 100 Browsern stabil sind. Details im Testprotokoll.
+Die neuen Gebäude sind prozedurale Low-Poly-Modelle, nicht fotorealistische Assets. Dekorative NPC-Wichtel sind keine KI-Spieler. Spieler können sich weiterhin überlappen, damit große Gruppen sich nicht gegenseitig blockieren. Niedrige Hindernisse sind im derzeitigen X/Z-Kollisionsmodell nicht überspringbar. Der Software-Fallback ist deutlich langsamer als Babylon und zeigt keine Innenraumdächer. Keine vollständigen 100-Browser- oder vierstündigen Echtzeittests. Einzelheiten im Testprotokoll.
