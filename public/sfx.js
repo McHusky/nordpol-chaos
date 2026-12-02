@@ -1,4 +1,5 @@
-// Original, synthesized cartoon sound effects; no downloads or recorded assets.
+// Original, synthesized cartoon sound effects. Since rc.7 a few optional recorded
+// samples (public/audio, generated for this game) can be layered on top.
 // Each voice is [waveform, start Hz, end Hz, seconds, gain, delay].
 export const SFX_PRESETS=Object.freeze({
  throw:[['noise',1600,450,.13,.10,0],['sine',350,120,.10,.045,0]],
@@ -28,6 +29,13 @@ export class ChaosSfx{
  constructor(ctx){this.ctx=ctx;this.active=0;this.bus=ctx.createGain();this.bus.gain.value=.78;this.compressor=ctx.createDynamicsCompressor();this.bus.connect(this.compressor);this.compressor.connect(ctx.destination);
   this.noise=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*.5),ctx.sampleRate);const data=this.noise.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
  }
+ // Optional recorded samples (rc.7): decoded once, played through the same bus.
+ // Repeated calls (every sound toggle) reuse the first download.
+ loadSample(kind,url){this.loads||=new Map();const key=kind+'|'+url;if(!this.loads.has(key))this.loads.set(key,(async()=>{try{const r=await fetch(url);if(!r.ok)return false;const data=await r.arrayBuffer();this.samples||=new Map();this.samples.set(kind,await this.ctx.decodeAudioData(data));return true;}catch{this.loads.delete(key);return false;}})());return this.loads.get(key);}
+ playSample(kind,mix){const buffer=this.samples?.get(kind),c=this.ctx;if(!buffer||c.state!=='running'||!mix||!Number.isFinite(mix.gain)||mix.gain<.012)return false;
+  const src=c.createBufferSource(),out=c.createGain();src.buffer=buffer;out.gain.value=clamp(mix.gain,0,1);src.connect(out);
+  const pan=typeof c.createStereoPanner==='function'?c.createStereoPanner():null;if(pan){pan.pan.value=clamp(mix.pan||0,-1,1);out.connect(pan);pan.connect(this.bus);}else out.connect(this.bus);
+  src.onended=()=>{src.disconnect();out.disconnect();pan?.disconnect();};src.start();return true;}
  play(kind,mix){const c=this.ctx,preset=Object.hasOwn(SFX_PRESETS,kind)?SFX_PRESETS[kind]:null;if(!preset||c.state!=='running'||!mix||!Number.isFinite(mix.gain)||mix.gain<.012||(this.active>=24&&kind!=='krampus'))return false;
   const out=c.createGain();out.gain.value=clamp(mix.gain,0,1);const pan=typeof c.createStereoPanner==='function'?c.createStereoPanner():null;
   if(pan){pan.pan.value=clamp(mix.pan||0,-1,1);out.connect(pan);pan.connect(this.bus);}else out.connect(this.bus);

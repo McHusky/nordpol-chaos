@@ -1,7 +1,7 @@
 # Nordpol Chaos — Developer Handover
 
-**Stand:** 02.12.2026 · letzter erstellter Build: `1.0.0-rc.6` (Quality & Feel)  
-**Nächster sinnvoller Schritt:** Qualitäts- und Spieltiefen-Update auf Basis des realen rc.6-Codes, zunächst als rc.7; keine vorschnelle Umbenennung in 1.0 final.  
+**Stand:** 03.12.2026 · letzter erstellter Build: `1.0.0-rc.7` (Winterzauber), Zweig `rc7-claude` im lokalen Klon, nicht gepusht  
+**Nächster sinnvoller Schritt:** rc.7 per CI und auf dem Unraid-Server bestätigen, dann Spieltiefe der Disziplinen (Abschnitt 10, P1) mit echten Spielern priorisieren; keine vorschnelle Umbenennung in 1.0 final.  
 **Sprache:** Deutsch für Kommunikation, Oberfläche und Anwenderdokumentation; bestehende englische Codebezeichner und Commit-Konventionen beibehalten.
 
 > Diese Datei ist der zentrale Einstieg für einen neuen Entwicklungs-Chat. Sie dokumentiert Projektziele, Entscheidungen, technische Ausgangslage, bereits implementierte Funktionen, bekannte Grenzen und Prioritäten. Sie ersetzt nicht den Quellcode. Den tatsächlichen Repository-Stand vor Änderungen immer mit dem letzten Paket abgleichen. Nach jedem Update diese Datei fortschreiben.
@@ -45,14 +45,16 @@ Leitidee: Die Leute sollen nach den Wettbewerben freiwillig noch im Weihnachtsdo
 | Gegenstand | Stand |
 |---|---|
 | Letztes vollständiges geliefertes Archiv | `Nordpol-Chaos-v1.0.0-rc.6-GitHub-Unraid.zip` |
-| Letztes Delta | `Nordpol-Chaos-v1.0.0-rc.6-Update.zip` (nur für rc.5 als Ausgangspunkt) |
-| Version im Paket | `1.0.0-rc.6` |
+| Letztes Delta | `Nordpol-Chaos-v1.0.0-rc.6-Update.zip` (nur für rc.5 als Ausgangspunkt); rc.7 wird als Git-Zweig statt als ZIP geliefert |
+| Version im Paket | `1.0.0-rc.7` (Zweig `rc7-claude`, nicht gepusht) |
 | Öffentlicher Repository-Link des Nutzers | https://github.com/McHusky/nordpol-chaos |
 | GitHub Actions | https://github.com/McHusky/nordpol-chaos/actions |
 | Image | `ghcr.io/mchusky/nordpol-chaos:latest` |
 | Zielsystem | Linux/amd64, Docker, Unraid; kleiner Homeserver zum Testen |
 
 **Wichtig:** Der Nutzer hat früher bestätigt, dass die Deployment-Kette funktioniert, v0.2 läuft und nach dem rc.2-Uhrfix das Spiel läuft. In den letzten Nachrichten bewertet er die weitere Entwicklung positiv, nennt aber konkret Grafik, Maussteuerung, Animationen und fehlenden Krampus-Ton als Schwächen. rc.6 wurde zuletzt geliefert; eine erfolgreiche Installation bzw. ein grüner GitHub-Build von rc.6 wurde danach nicht ausdrücklich bestätigt. Diese Handover-Erstellung prüft lokale Dateien, nicht das aktuelle Remote-`main` oder den Live-Container.
+
+**rc.7 (03.12.2026):** In einer neuen Umgebung mit lokal geklontem Repository entwickelt (Windows 11, Python 3.13, Node 24, Babylon lokal vendort). Erstmals lief der echte Babylon-Renderer im Browser, inklusive Screenshots aller Tageszeiten, Krampus, Quizrunde und 80 gleichzeitiger Wichtel. Ein Git-Zweig ersetzt hier das ZIP-Paket. Push, CI und Unraid-Update übernimmt der Nutzer.
 
 **Archiv-Identifikation (SHA-256, lokal geprüft):**
 
@@ -75,7 +77,7 @@ Die ursprünglich diskutierten Ideen TypeScript, Colyseus, Node-Backend und Rapi
 | Kompression seit rc.6 | Gzip einmal je Raum für `nordpol-gzip-v1`; ältere Clients weiter JSON; Kontrollnachrichten JSON |
 | Voice | Separater Audio-WebSocket (`voice.py`), kein WebRTC, keine externe SFU, kein TURN |
 | Persistenz | In-Memory-Räume und Partien, keine Datenbank, kein persistenter Match-Recovery |
-| Sounds | Lokale Web-Audio-Synthese, keine externen Audiodienste |
+| Sounds | Lokale Web-Audio-Synthese; seit rc.7 zusätzlich mitgelieferte MP3s (Musik, Krampus-Gebrüll) aus `public/audio/`; keine externen Audiodienste zur Laufzeit |
 | Deployment | Mehrstufiges Dockerfile (Node 24 zum Vendoring, Python 3.13 slim zur Laufzeit), non-root, Healthcheck |
 
 ### Server und Protokoll
@@ -107,6 +109,10 @@ nordpol-chaos/
     camera.js                     Maus-Orbit, Zoom, Kamera-Kollision (rc.6)
     visuals.js                    Winterdetails, Partikel (rc.6)
     wire.js                       Gzip-/JSON-Decoding (rc.6)
+    atmosphere.js                 Himmel, Licht-Paletten, Leucht-Split, Schneedecke, Fußspuren (rc.7)
+    krampus.js                    prozeduraler 3D-Krampus, Ablauf und Platzierung (rc.7)
+    music.js                      Wettkampfmusik, Überblendung, Ducking (rc.7)
+    audio/                        MP3: Musik und Krampus-Gebrüll mit Herkunftsnachweis (rc.7)
     world-layout.json             gemeinsame statische Weltdaten
     world-layout.js               Client-Zugriff auf Weltdaten
     social.js                     soziale UI-/Spielzeug-/Emote-Helfer
@@ -140,7 +146,7 @@ nordpol-chaos/
   handover.md                     diese Datei, neu hinzuzufügen
 ```
 
-## 5. Aktuelles Gameplay und Regeln (rc.6)
+## 5. Aktuelles Gameplay und Regeln (rc.7)
 
 ### Ablauf und Gastgeber
 
@@ -169,7 +175,7 @@ Karte 136 × 106 Spieleinheiten (ca. 2,5-fache nominelle Fläche der ersten Kart
 | `ice` | Eis-Arena | Goldene Sterne sammeln, 5 Punkte; seit rc.6 Trägheit auf dem Eis |
 | `race` | Nordpol-Rundlauf | Acht Checkpoints in Reihenfolge, seit rc.6 automatisch registriert (E auch möglich); 5 je Checkpoint, 20 Zusatz pro Runde |
 | `hunt` | Sternenschatzsuche | Im Dorf verteilte Sterne finden und einsammeln, 10 Punkte |
-| `quiz` | Weihnachtsquiz | Fünf Fragen je Runde, Feld A/B/C und E; einmal antworten, 20 Punkte für richtige Antwort |
+| `quiz` | Weihnachtsquiz | Fünf Fragen je Runde, Feld A/B/C und E; einmal antworten, 20 Punkte für richtige Antwort. Seit rc.7: 113 Fragen, keine Wiederholung je Partie (`quiz_seen`), gemischte Antworten (`quiz_perm`), Lösung der Vorfrage im Snapshot (`quizReveal`) |
 
 Keine separaten Instanzen oder Teams, keine echte Schlittenphysik, keine tiefen Rezeptketten oder arbeitenden NPCs. Bei 100 Teilnehmern können Bäckerei/Fabrik und ähnliche Stationen zu Engpässen führen. Das ist eine prioritäre Designaufgabe, nicht nur eine Lasttestfrage.
 
@@ -182,7 +188,7 @@ Keine separaten Instanzen oder Teams, keine echte Schlittenphysik, keine tiefen 
 - **Drei Spielzeuge** mit zufälligen Pickups: Schneeball-Minigun (48 Schuss, etwa 7–8/s), Geschenkewerfer (6 Geschenke, Konfetti), Dreifach-Blaster (18 Salven). Munition, Treffer, Cooldowns und Phasenbeschränkung serverseitig. Lobby/Vorbereitung und Schneeballschlacht; nicht in anderen Wettbewerben.
 - **Boxen:** Q, Schlag, kurzer Rückstoß, Umfallen ca. 1 s, Sterne, Wiederaufstehen, Schutz vor Dauerschlägen. Sichtlinie und Reichweite beachten. Rechtsklick bleibt Schubsen. Cartoon-Sturzpose, keine echte Ragdoll. Chaosaktionen in dafür vorgesehenen freien Phasen, keine unfaire Störung von Aufgaben.
 - **Geschenke:** frei liegende gemeinsam nutzbare Gegenstände. Aufheben/ablegen/werfen. Öffnen mit H: Konfetti, Sprungfeder oder Spielzeugbonus. Vier Sprungbretter, Partyhupe (3 s Cooldown).
-- **Krampus:** privates Ereignis an eine zufällige Person, ungefähr alle 50–110 s je Raum nach Anfangswarten, mindestens 4 min je Spieler. Kein Punkt-/Steuerungsverlust, abschaltbar. rc.6 ergänzt tieferes Knurren/Rasseln, animierte Annäherung; kein Sound bei ausgeblendetem Tab. Kein echtes 3D-Krampus-Monster, keine KI-Verfolgung. Der Nutzer hatte zuvor ausdrücklich fehlenden Sound bemängelt; tatsächlichen Hörtest auf Zielbrowser nach Update noch durchführen.
+- **Krampus:** privates Ereignis an eine zufällige Person, ungefähr alle 50–110 s je Raum nach Anfangswarten, mindestens 4 min je Spieler. Kein Punkt-/Steuerungsverlust, abschaltbar. rc.6 ergänzt tieferes Knurren/Rasseln, animierte Annäherung; kein Sound bei ausgeblendetem Tab. Seit rc.7 im Babylon-Renderer ein prozeduraler 3D-Krampus nur beim betroffenen Client (steigt vor der Kamera aus dem Schnee, brüllt, läuft weg, 2,7 s), aufgenommenes Gebrüll mit Synth-Fallback, Musik-Ducking. Weiterhin kein streunendes Monster, keine KI-Verfolgung; Server-Nachricht und Opt-out unverändert. Der Nutzer hatte zuvor ausdrücklich fehlenden Sound bemängelt; tatsächlichen Hörtest auf Zielbrowser nach Update noch durchführen.
 
 ### Steuerung (letzter implementierter Stand)
 
@@ -211,9 +217,9 @@ Mausempfindlichkeit, Y-Invertierung, FPS/Ping/Renderer-Diagnose, Grafikqualität
 
 ### Grafik und Ton
 
-Prozedurale Low-Poly-Geometrie, Babylon GPU-Batching/Thin Instances, vereinfachte entfernte Wichtel, laufende Gelenk-/Posenanimationen. Winterdetails, Nordlichter, Tag/Nacht, Mond/Sterne, Schneekanten, Fensterläden, Lichterketten, Holzböden und Werkstatt, Kontaktschatten, optional Glow, Schneestaub und Treffer-/Konfettipartikel. rc.6 hat Lauf-/Sprint-, Schlag- und Rückstoßpose verbessert. Noch weit entfernt von Studio-Assets oder dem Konzeptbild. Software-Kompatibilitätsrenderer ist funktional, aber visuell reduziert und langsam (isoliert ca. 9 FPS). Nicht als Zielrenderer optimieren, ohne Babylon zu prüfen.
+Prozedurale Low-Poly-Geometrie, Babylon GPU-Batching/Thin Instances, vereinfachte entfernte Wichtel, laufende Gelenk-/Posenanimationen. Seit rc.7: Himmelskuppel mit Farbverlauf, Licht-Paletten je Tageszeit, PCF-Echtzeitschatten (Mittel 1024, Hoch 2048, kamerafolgend), Leucht-Mesh für Fenster/Lichter mit Lichthöfen, schattierte Schneedecke, Schneefall in Schichten, Fußspuren. Wichtig für Änderungen: Materialien mit `disableLighting` zeigen nur `emissiveColor × Vertexfarbe`; Licht-Budget `hemi + sunPower·cos` unter ca. 1,0 halten, sonst verschwinden Schatten auf hellem Schnee (Test in `winter.test.js`). Winterdetails, Nordlichter, Tag/Nacht, Mond/Sterne, Schneekanten, Fensterläden, Lichterketten, Holzböden und Werkstatt, Kontaktschatten, optional Glow, Schneestaub und Treffer-/Konfettipartikel. rc.6 hat Lauf-/Sprint-, Schlag- und Rückstoßpose verbessert. Noch weit entfernt von Studio-Assets oder dem Konzeptbild. Software-Kompatibilitätsrenderer ist funktional, aber visuell reduziert und langsam (isoliert ca. 9 FPS). Nicht als Zielrenderer optimieren, ohne Babylon zu prüfen.
 
-16 synthetische Soundeffekte, einschließlich eigener Waffen-, Treffer-, Box-, Umfall-, Konfetti-, Sprung- und Krampus-Effekte; Distanzabschwächung und Stereo-Panning; separate Spielsound- und Voice-Einstellungen. Tatsächlicher subjektiver Hörtest und Mischqualität noch offen.
+16 synthetische Soundeffekte, einschließlich eigener Waffen-, Treffer-, Box-, Umfall-, Konfetti-, Sprung- und Krampus-Effekte; Distanzabschwächung und Stereo-Panning; separate Spielsound- und Voice-Einstellungen. Seit rc.7 zwei Wettkampf-Musikstücke und ein Krampus-Gebrüll, erzeugt mit dem PixelLab-Konto des Nutzers (Herkunft in `public/audio/README.md`), eigener Musikregler. Für Lobby/Dorf gibt es noch keine Musik (`MUSIC_TRACKS.village` ist leer). Tatsächlicher subjektiver Hörtest und Mischqualität noch offen.
 
 ## 6. Voice-Betrieb und Netzwerkbudget
 
@@ -279,9 +285,11 @@ Datei `.github/workflows/docker.yml`:
 
 ### Aktuell nachgewiesen
 
-Beim Schreiben dieser Handover erneut lokal geprüft: `python -m unittest discover -s tests -q` **64/64 bestanden**, `npm test` **31/31 bestanden**, Unraid-Template/Paketreferenzen bestanden, vollständiges rc.6-ZIP ohne Archivfehler. Keine Codeänderung in diesem Handover-Schritt.
+**rc.7, 03.12.2026, lokal unter Windows 11:** Python **68/68**, `npm test` **38/38**, alle vier `*_network.py`, alle vier Lasttests, `load_test.py`, `voice_browser.py`, `sfx_browser.py`, Syntax-/Template-Prüfungen bestanden. `browser_smoke.py` mit echtem Babylon 6 von 7 Läufen bestanden (erster Lauf nach Chromium-Installation mit 20-s-Timeout gescheitert, danach sechs Erfolge ohne Codeänderung; in CI beobachten). Echte Babylon-Darstellung mit GPU sichtgeprüft, 80 Wichtel bei 240 FPS auf Mittel und Hoch (starker Desktop). Snapshot-Intervalle unter Windows 110–137 ms statt 100 ms; derselbe Test mit rc.6 auf demselben Rechner zeigt 111–125 ms, also Plattform, nicht rc.7. Details in `TEST_RESULTS.md`.
 
-Die folgenden Ergebnisse stammen aus dem dokumentierten rc.6-Entwicklungslauf (`TEST_RESULTS.md`), nicht aus einer neuen vollständigen Messung beim Schreiben dieser Datei:
+Früher (rc.6-Handover): `python -m unittest discover -s tests -q` 64/64, `npm test` 31/31, Unraid-Template/Paketreferenzen bestanden, vollständiges rc.6-ZIP ohne Archivfehler.
+
+Die folgenden Ergebnisse stammen aus dem dokumentierten rc.6-Entwicklungslauf (Linux-Sandbox); die rc.7-Werte stehen in `TEST_RESULTS.md`:
 
 | Prüfung | Dokumentiertes Ergebnis / Aussagegrenze |
 |---|---|
@@ -294,7 +302,7 @@ Die folgenden Ergebnisse stammen aus dem dokumentierten rc.6-Entwicklungslauf (`
 | `sfx_browser.py --executable /usr/bin/chromium` | Alle 16 Effekte mit echter Chromium-Web-Audio-Engine zu PCM berechnet, nicht-stille und endliche Samples, unterscheidbare Waffensounds, Stereo-Ortung und Peak-Headroom. Kein physischer Hörtest. |
 | `ui_isolated.py` | Chromium-UI mit simuliertem Socket und Software-Renderer, keine Seitenfehler, ca. 9 FPS. Nicht die echte Babylon-Performance. |
 
-**Ausstehend/unbekannt:** echter Babylon.js-Renderer dieses konkreten Builds, visuelle Qualität/FPS auf Nutzergeräten, echter Browser-Spielablauf und Mikrofon-Test des rc.6-Containers, rc.6-CI- und Unraid-Status, Internet-Latenz und reale 100-Spieler-Veranstaltung, vierstündiger Soak-Test. Die früher verwendete Entwicklungsumgebung konnte Babylon-NPM wegen DNS/Netzwerkbeschränkungen nicht herunterladen, Browserzugriff auf lokalen HTTP-Server war eingeschränkt, Docker/Unraid nicht lokal verfügbar. Eine neue Umgebung kann andere Möglichkeiten haben — zuerst tatsächlich prüfen. Niemals aus einem UI-Mock, einem Syntaxcheck oder einer simulierten Verbindung auf fertige reale Spielbarkeit schließen.
+**Ausstehend/unbekannt:** (seit rc.7 erledigt: echter Babylon-Renderer lokal und sichtgeprüft) visuelle Qualität/FPS auf schwächeren Nutzergeräten, menschlicher Hörtest von Musik und Krampus, echter Browser-Spielablauf und Mikrofon-Test des rc.6-Containers, rc.6-CI- und Unraid-Status, Internet-Latenz und reale 100-Spieler-Veranstaltung, vierstündiger Soak-Test. Die früher verwendete Entwicklungsumgebung konnte Babylon-NPM wegen DNS/Netzwerkbeschränkungen nicht herunterladen, Browserzugriff auf lokalen HTTP-Server war eingeschränkt, Docker/Unraid nicht lokal verfügbar. Eine neue Umgebung kann andere Möglichkeiten haben — zuerst tatsächlich prüfen. Niemals aus einem UI-Mock, einem Syntaxcheck oder einer simulierten Verbindung auf fertige reale Spielbarkeit schließen.
 
 ### Lokaler Start und Testbefehle
 
@@ -344,6 +352,8 @@ python tests/voice_browser.py --url http://127.0.0.1:8080
 - Node.js-20-Deprecation-Warnung: geprüfte moderne Actions-Versionen beibehalten.
 - Keine Kugeln/Spielzeuge doppelt vergeben, keine Lieferungen oder Schläge durch Wände, erreichbare Stationen, keine unfairen Treffer während Aufgaben; Eingabe und Timer während Pause eingefroren.
 - Keine zweite Stimme für denselben Spieler ohne Authentifizierung, keine Audioframes zwischen Räumen oder an stummgeschaltete Teilnehmer; Mute und Krampus-Opt-out auch bei Reconnect kontrollieren.
+- Unbeleuchtete Babylon-Materialien (`disableLighting`) brauchen `emissiveColor`, sonst bleiben sie schwarz (rc.6-Festbeleuchtung war deshalb fast unsichtbar). Licht-Budget nicht überschreiten, sonst verschwinden die Schatten auf Schnee. Schatten-Bias/`forceBackFacesOnly` nicht entfernen, sonst Streifen auf den Platzfliesen.
+- Quiz: Wertung immer über `quiz_correct()` (angezeigte Position), nie über den Rohindex in `QUIZ`; die ersten 12 Fragen nicht umsortieren, Tests verweisen darauf.
 - Kamerafokus, Pointer Lock, Chat und Menüs dürfen nicht hängende Bewegungs-/Schusstasten verursachen. Soundeffekte deduplizieren, keine Lautstärkesprünge oder Stille durch fehlende Nutzerinteraktion verschweigen.
 
 ## 9. Versionsgeschichte
@@ -360,7 +370,8 @@ python tests/voice_browser.py --url http://127.0.0.1:8080
 | v1.0.0-rc.4 | Voice, Mute-Liste, Textchat, zufällige 4.608 Skins, 12 Emotes, Waffen, Bänke, privater Krampus |
 | v1.0.0-rc.5 | Bonk & Bounce: räumliche Sounds, Boxen/Stürze, Überraschungsgeschenke, Sprungbretter, Partyhupe |
 | v1.0.0-rc.6 | Quality & Feel: Pointer Lock/Zoom/Kamera-Kollision, Grafikdetails, Animationen, Krampus-Sound, bessere Eisphysik, automatische Checkpoints, Gzip-Snapshots |
-| v1.0.0-rc.7+ | Noch nicht implementiert; Vorschläge/Prioritäten in Abschnitt 10 |
+| v1.0.0-rc.7 | Winterzauber: Himmel, Echtzeitschatten, leuchtende Fenster/Lichter, Schneedecke, Fußspuren, 3D-Krampus mit Gebrüll, Wettkampfmusik, Quiz mit 113 Fragen und Lösungseinblendung |
+| v1.0.0-rc.8+ | Noch nicht implementiert; Vorschläge/Prioritäten in Abschnitt 10 |
 
 Die ursprüngliche 0.1–1.0-Roadmap ist als erste Feature-Umsetzung weitgehend abgedeckt, aber der aktuelle RC ist **keine** final freigegebene v1.0. Ein höherer Versionsname macht das Spiel nicht ausgereift.
 
@@ -370,30 +381,30 @@ Die folgenden Punkte sind Arbeitsaufträge/Vorschläge, **keine bereits implemen
 
 ### P0 — Qualität tatsächlich nachweisen, bevor neue Funktionen massenhaft hinzukommen
 
-- [ ] Neuesten GitHub-Stand, CI-Status und reale rc.6-Basis prüfen. Babylon installieren/ausführen, sofern neue Umgebung es erlaubt. Richtige Babylon-Screenshots und Videos statt nur Software-UI-Mocks. FPS, Frame-Time, Ping, Event-Loop-Latenz, Upload und Speicher mit wenigen sowie vielen Spielern messen.
+- [ ] *(rc.7 teilweise: Babylon lokal ausgeführt, echte Screenshots, FPS mit 80 Wichteln gemessen, CI-Rauchtest lokal grün; GitHub-Remote, CI-Lauf und Unraid nicht geprüft, Event-Loop/Speicher nicht gemessen.)* Neuesten GitHub-Stand, CI-Status und reale rc.6-Basis prüfen. Babylon installieren/ausführen, sofern neue Umgebung es erlaubt. Richtige Babylon-Screenshots und Videos statt nur Software-UI-Mocks. FPS, Frame-Time, Ping, Event-Loop-Latenz, Upload und Speicher mit wenigen sowie vielen Spielern messen.
 - [ ] Kamera und Steuerung mit echter Maus/Pointer Lock testen: Innenräume, Wandnähe, Zoom, Sprinten, seitliches Laufen, Schießen, Chat, Emotes, Fokuswechsel. Intuitive Standardwerte, klare erste Steuerungshilfe, keine störenden Kamerasprünge. Bei Bedarf Steuerung/Animation entkoppeln und lokale Prediction/Reconciliation nachschärfen.
-- [ ] Krampus-Ton tatsächlich im Browser hören/abspielen und bei unterschiedlichen Lautstärkeeinstellungen, AudioContext-Autoplay und Voice-Überlagerung prüfen. Opt-out, reduzierte Animation und keine extremen Lautstärken erhalten. Spielsound-Lautstärke, ggf. getrennte Regler für Musik/Effekte/Voice, zugängliche Einstellungen.
+- [ ] *(rc.7 teilweise: aufgenommenes Gebrüll, Musik mit eigenem Regler und Ducking; im Browser geladen und abgespielt, aber kein menschlicher Hörtest.)* Krampus-Ton tatsächlich im Browser hören/abspielen und bei unterschiedlichen Lautstärkeeinstellungen, AudioContext-Autoplay und Voice-Überlagerung prüfen. Opt-out, reduzierte Animation und keine extremen Lautstärken erhalten. Spielsound-Lautstärke, ggf. getrennte Regler für Musik/Effekte/Voice, zugängliche Einstellungen.
 - [ ] Performance-Budget festlegen und messen statt 60 FPS pauschal versprechen. Ziel: auf typischen Desktop-Browsern flüssig, auch mit vielen Wichteln; Frame-Time-Spitzen und Fallback klar diagnostizieren.
 
 ### P1 — Visuell deutlicher Sprung Richtung Konzeptbild
 
 - [ ] Einheitlicher Art-Stil: eigenständige hochwertige stilisierte Wichtel, runde Silhouetten, Mützen, Gesichter, Kleidung, Animationen mit Idle-Varianten, Vorwärtsneigung, Hand-/Armbewegungen, glaubwürdige Treffer-/Sturz-/Aufstehsequenzen, Emotes mit Persönlichkeit. Zufällige serverseitige Skins behalten.
 - [ ] Statt nur mehr einfache Quader: glaubwürdige Häuser mit verschneiten Schindeldächern, Tiefenstaffelung, Holzbalken, Fenstern, Marktständen, Schildern, Innenräumen, sauberer Materialpalette, Details und gut erkennbaren Laufwegen. Asset-Pipeline für eigene GLB/glTF-Modelle und Texturen erwägen; nur selbst erstellte oder eindeutig lizenzierte Assets. LOD, Instancing und Textur-/Meshbudgets berücksichtigen. Neue Assets nicht extern bei jedem Spielstart laden.
-- [ ] Schönere Beleuchtung, dezente Schatten, Schnee-/Atem-/Schrittpartikel, warme Fenster, tiefer Winterhimmel, atmosphärische Musik und Ambience (abschaltbar, rechtlich nutzbare Musik). Treffer, Punkte und Interaktionen mit visuellem und akustischem Feedback kombinieren. Keine unnötigen Postprocessing-Kosten auf niedriger Qualitätsstufe.
+- [x] *(rc.7 weitgehend: Schatten, Himmel, warme Fenster, Lichthöfe, Fußspuren, Wettkampfmusik. Offen: Atemwölkchen, Musik für Lobby/Dorf.)* Schönere Beleuchtung, dezente Schatten, Schnee-/Atem-/Schrittpartikel, warme Fenster, tiefer Winterhimmel, atmosphärische Musik und Ambience (abschaltbar, rechtlich nutzbare Musik). Treffer, Punkte und Interaktionen mit visuellem und akustischem Feedback kombinieren. Keine unnötigen Postprocessing-Kosten auf niedriger Qualitätsstufe.
 - [ ] Mehr begehbare Orte und kleine Geheimnisse, funktionierende Marktstände, verständliche Schilder und Orientierung; sichtbare Geometrie, Kollision, Minimap, Spawns und Erreichbarkeit gemeinsam ändern. Niedrige Hindernisse künftig glaubwürdig überspringbar machen, ohne Wandglitches.
 
 ### P1 — Wettbewerbe mit Spieltiefe, nicht nur Sammeln
 
 - [ ] Baum: unterschiedlich schwierige Sammelorte, sichtbare Dekoration, sinnvolle Anreize für seltene Kugeln, Bonusaufgaben/Serien, mehrere Abgabezugänge statt eines Staus. Bei 100 Spielern Verfügbarkeit und Wege messen. Kein Zurück zum direkt daneben stehenden Abholtisch.
 - [ ] Fabrik: wechselnde Bestellungen, unterschiedliche Spielzeugtypen, arbeitende NPC-Wichtel, mehrere parallele Arbeitsstationen, sinnvolle Produktionskette/Fehlersituationen; Team- oder Gruppenwettbewerb optional. Bäckerei: echte Rezepte, verschiedene Zutaten, Backzeiten, Qualität/Bestellungen statt einfacher Lieferung. Verständliche kurze Tutorial-Aufgaben.
-- [ ] Schneeballschlacht: abwechslungsreiche Ziele, Deckung, Trefferfeedback, faire Power-ups, mehrere Spielvarianten. Eis-Arena: mehr spielerische Entscheidungen, Hindernisse, rutschende Bewegung. Schneemannbau: unterschiedliche Teile/Größen/Zubehör statt derselben Sammelschleife. Schatzsuche: wechselnde Fundorte und Hinweise. Rundlauf: Hindernisparcours und ggf. eigene Schlitten-Disziplin. Quiz: deutlich größerer, variabler Fragenpool (aktuell nur 12 Fragen im Code); nicht nach zwei Runden auswendig gelernt.
+- [ ] Schneeballschlacht: abwechslungsreiche Ziele, Deckung, Trefferfeedback, faire Power-ups, mehrere Spielvarianten. Eis-Arena: mehr spielerische Entscheidungen, Hindernisse, rutschende Bewegung. Schneemannbau: unterschiedliche Teile/Größen/Zubehör statt derselben Sammelschleife. Schatzsuche: wechselnde Fundorte und Hinweise. Rundlauf: Hindernisparcours und ggf. eigene Schlitten-Disziplin. Quiz: deutlich größerer, variabler Fragenpool — *rc.7 erledigt: 113 Fragen, keine Wiederholung je Partie, gemischte Antworten, Lösungseinblendung.* Nächster Schritt: Fragekategorien, Bild-/Schätzfragen oder Tempo-Bonus.
 - [ ] Für 24/50/100 Teilnehmer skalierende Ressourcen, parallele Bereiche/Teams oder instanzierte Wettbewerbe konzipieren, ohne das gemeinsame Dorf aufzugeben. Balancing und faire Wertung bei unterschiedlichen Gruppengrößen. Alle vier Dauern und Host-Auswahl beibehalten.
 - [ ] 30-Minuten-Partie darf nicht nur ein Vorgeschmack auf dieselben 48 Fünf-Minuten-Runden sein: variable Herausforderungen, Teamwechsel, Bonusereignisse, freie Phasen und Pausen, keine Langeweile durch acht Wiederholungen.
 
 ### P2 — Soziale Sandbox und bewusst albernes Chaos
 
 - [ ] Fahrbare Schlitten (ggf. gemeinsam nutzbar), Schneeballkanonen, Bananenschalen/Ausrutschen, Rentier-Ereignisse, Geschenkeregen, Schneestürme, spontane Bonusaufgaben. Neue Gegenstände mit eigenen Sounds und gutem physischem Feedback, immer servervalidiert und begrenzt. Keine wiederholten unfairen Störungen oder blockierten Wege.
-- [ ] Krampus als tatsächliches stylisiertes 3D-Monster, das durchs Dorf streunt bzw. einzelne Spieler überrascht, mit räumlichem Geräusch und sinnvoller KI/Wegfindung. Nicht alle gleichzeitig erschrecken; persönliche Abschaltung konsequent respektieren. Derzeit nur Overlay.
+- [ ] *(rc.7 teilweise: 3D-Krampus erscheint beim Erschrecken vor der eigenen Kamera; kein Streunen, keine KI, für andere unsichtbar.)* Krampus als tatsächliches stylisiertes 3D-Monster, das durchs Dorf streunt bzw. einzelne Spieler überrascht, mit räumlichem Geräusch und sinnvoller KI/Wegfindung. Nicht alle gleichzeitig erschrecken; persönliche Abschaltung konsequent respektieren. Derzeit nur Overlay.
 - [ ] Ragdoll-ähnliche Animationen verbessern; volle Physik nur mit kontrolliertem Performance-/Synchronisierungsaufwand. Mehr Interaktionen, gemeinsames Sitzen, Tanzen, Gruppenemotes, kleine versteckte Gags, soziale Treffpunkte.
 - [ ] Voice-Komfort verbessern (Sprechindikator, Regelung, Stummschaltungen, ggf. Proximity-Modus als Option); moderations- und barrierefreundlich. Keine Aufnahme ohne explizites Ziel und Zustimmung.
 
@@ -431,6 +442,18 @@ Nach jeder nächsten Version hier einen datierten Eintrag ergänzen und Abschnit
 - Vollständiges Archiv und Delta per SHA-256 identifiziert. ZIP-Integrität, 64 Python-Tests, 31 JS-Tests und Unraid-Template erneut lokal geprüft, alle erfolgreich.
 - Kein neuer Spiel-Build, keine Codeänderung, kein Push, kein neues Docker-Image. Aktueller Remote- und Homeserver-Status nicht neu verifiziert.
 - Nächste Priorität: tatsächliche Babylon-Qualität und Steuerung prüfen, visuellen Stil deutlich verbessern, vorhandene Minispiele mit echter Spieltiefe ausbauen, reale Spieler- und Langzeittests vorbereiten.
+
+### 03.12.2026 — rc.7 Winterzauber
+
+- **Basis:** Commit `1104438` (rc.6 + handover.md) im lokalen Klon; Arbeit auf Zweig `rc7-claude`, nicht gepusht.
+- **Implementiert:** Himmelskuppel und Licht-Paletten, PCF-Echtzeitschatten (Mittel/Hoch), Leucht-Mesh mit Lichthöfen für Fenster/Lichter, schattierte Schneedecke, geschichteter Schneefall, Fußspuren, 3D-Krampus mit aufgenommenem Gebrüll, zwei Wettkampf-Musikstücke mit Regler und Ducking, Quiz mit 113 Fragen ohne Wiederholung, gemischten Antworten und Lösungseinblendung.
+- **Dateien:** neu `public/atmosphere.js`, `public/krampus.js`, `public/music.js`, `public/audio/*`, `tests/test_winter.py`, `tests/winter.test.js`; geändert `server.py`, `public/babylon-renderer.js`, `public/game.js`, `public/sfx.js`, `public/index.html`, `public/style.css`, `.github/workflows/docker.yml`, `VERSION`, `package.json`, Doku. Keine Datenmigration; Snapshot nur um `quizReveal` erweitert.
+- **Entscheidungen:** Krampus bleibt ein privates Ereignis (keine Serveränderung, kein Streunen), damit Opt-out und Fairness unverändert gelten. Schatten nur ab Mittel, Niedrig bleibt für schwache Geräte unverändert günstig. Musik nur während Disziplinen, weil die Lobby-Generierung in dieser Sitzung nicht freigegeben war. Audio über PixelLab mit dem Konto des Nutzers erzeugt (ca. 10 Musik- und 2 Effekt-Generierungen), nur zwei Stücke und ein Effekt ausgewählt.
+- **Tests:** siehe Abschnitt 8 und `TEST_RESULTS.md`.
+- **GitHub-/Unraid-Status:** unbekannt; nichts gepusht, kein Image gebaut.
+- **Offen:** Hörtest, CI-Lauf, Unraid, schwache Geräte, Lobby-Musik, Atemwölkchen, Spieltiefe der Disziplinen, reale Spielertests.
+- **Lieferform:** Git-Zweig statt ZIP. Commit-Message: `feat: rc.7 winter atmosphere, 3D Krampus, music and bigger quiz`.
+- **Nächste Aufgaben:** CI grün bekommen, auf Unraid mit 2–4 echten Browsern spielen, dann P1-Spieltiefe (Baum, Fabrik, Bäckerei).
 
 ### Vorlage für den nächsten Eintrag
 

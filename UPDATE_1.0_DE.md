@@ -1,21 +1,21 @@
-# Update auf Nordpol Chaos 1.0.0-rc.6 – Quality & Feel
+# Update auf Nordpol Chaos 1.0.0-rc.7 – Winterzauber
 
-Das Delta baut auf rc.5 auf. Bei einem älteren Stand das vollständige Repository-Paket verwenden.
+Das Update baut auf rc.6 auf und liegt im Repository auf dem Zweig `rc7-claude`. Bei einem älteren Stand zuerst rc.6 einspielen oder direkt den vollständigen Zweig übernehmen.
 
-1. ZIP entpacken und alle enthaltenen Dateien in das bestehende Repository übernehmen, auch `.github/workflows/docker.yml` und die neuen Module `camera.js`, `visuals.js`, `wire.js`.
-2. Änderungen prüfen, committen (`feat: polish camera, visuals, audio and network performance`) und auf `main` pushen. Die bestehenden und erweiterten Tests müssen erfolgreich sein, bevor das Docker-Image veröffentlicht wird.
-3. Laufende Partien beenden, den bestehenden Unraid-Container nach erfolgreichem Build aktualisieren, Browser vollständig neu laden. Im Startmenü steht `v1.0.0-rc.6`. Gleiches Image (`ghcr.io/mchusky/nordpol-chaos:latest`), gleiche Ports und Template. Ein Neustart beendet laufende Partien.
+1. Zweig `rc7-claude` prüfen und nach `main` mergen (oder als Pull Request). Neue Dateien: `public/atmosphere.js`, `public/krampus.js`, `public/music.js`, `public/audio/` (zwei Musikstücke, Krampus-Gebrüll, Herkunftsnachweis), `tests/test_winter.py`, `tests/winter.test.js`. Der Workflow `.github/workflows/docker.yml` prüft zusätzlich die Syntax der drei neuen Module.
+2. Auf `main` pushen und GitHub Actions abwarten. Alle bisherigen und neuen Tests müssen grün sein, bevor das Image veröffentlicht wird.
+3. Laufende Partien beenden, den Unraid-Container aktualisieren, Browser vollständig neu laden. Im Startmenü steht `v1.0.0-rc.7`. Gleiches Image (`ghcr.io/mchusky/nordpol-chaos:latest`), gleiche Ports, gleiches Template, keine neuen Umgebungsvariablen. Ein Neustart beendet laufende Partien. Das Image wird durch die Musik um etwa 3,2 MB größer.
 
 ## Was du direkt ausprobieren kannst
 
-- Erster Linksklick auf die Spielwelt oder V erfasst die Maus. Maus bewegt die Kamera direkt; WASD folgt der Blickrichtung. Weitere Linksklicks werfen/schießen, Rechtsklick schubst. Esc oder V gibt die Maus frei. Mittlere Taste halten und ziehen als Alternative. Mausrad zoomt. Sensitivität und invertierte Y-Achse im HUD einstellbar. In Gebäuden zieht sich die Kamera vor Wänden automatisch heran.
-- Grafikqualität Hoch ausprobieren: mehr Schnee- und Trefferpartikel, Festbeleuchtung mit optionalem Glow. Mittel/Niedrig für schwache Endgeräte; entfernte Spieler werden vereinfacht dargestellt.
-- Q boxt; Treffer, Rückstoß, Waffenschüsse und Laufen geben deutlicheres visuelles Feedback. In den Wettbewerben erscheinen Rundenbanner und beim Punktgewinn ein kurzer Punktehinweis.
-- Krampus: Spielton aktivieren und persönliche Krampus-Abschaltung im Spielermenü kontrollieren. Die zufällige private Einblendung hat jetzt einen eigenen Knurr-/Rassel-Sound. Er ist nicht in ausgeblendeten Tabs aktiv.
-- Im Rundlauf den nächsten Checkpoint durchlaufen (E weiterhin möglich). In der Eis-Arena beschleunigen und bremsen Wichtel mit Trägheit, außerhalb der Eisfläche gilt normale Bewegung.
+- **Tageszeiten:** Eine Partie starten und Tag, Dämmerung und Nacht ansehen. Tagsüber werfen Häuser, Baum und Wichtel Schatten. In Dämmerung und Nacht leuchten Fenster, Laternen, Baumstern und Lichterketten mit Lichthöfen. Grafikstufe Hoch zeigt die schärfsten Schatten, Mittel ist der Kompromiss, Niedrig verzichtet auf Schatten und Glow.
+- **Schnee:** Über den Dorfplatz laufen und sich umdrehen. Die Fußspuren verblassen nach einigen Sekunden. Drinnen und auf der Eisfläche gibt es keine Spuren.
+- **Krampus:** Ton einschalten und warten (der Server wählt wie bisher zufällig, frühestens nach der Anfangswartezeit, höchstens alle vier Minuten pro Person). Der Krampus steigt vor dir aus dem Schnee, brüllt und läuft davon. Wer ihn nicht möchte, schaltet ihn wie bisher in der Spielerliste ab. Bei reduzierter Bewegung im Betriebssystem entfällt der Kamerawackler.
+- **Musik:** Während der Disziplinen läuft Wettkampfmusik. Der 🎵-Regler im Startmenü und im HUD stellt nur die Musik leiser oder lauter; die Ton-Taste schaltet alles ab. In Lobby und Pause bleibt es bei der Winter-Ambience.
+- **Quiz:** Unter „Eigene Auswahl“ nur das Weihnachtsquiz aktivieren. Nach jeder Frage erscheint die Lösung, mit „Richtig“ oder „Leider falsch“, wenn du geantwortet hast. Innerhalb einer Partie wiederholen sich die 113 Fragen erst, wenn alle gestellt wurden.
 
 ## Betrieb und Tests
 
-Komprimierte Spiel-Snapshots werden automatisch ausgehandelt, bei älteren Browsern bleibt JSON möglich. Kein zusätzliches Setup. Voice benötigt wie bisher vertrauenswürdiges HTTPS oder localhost für Mikrofonzugriff; der kombinierte Lasttest prüft Spiel- und Voice-Relay gemeinsam. Keine Änderungen an den vier Partiedauern oder den neun Wettbewerben.
+Keine Änderung am Netzwerkprotokoll außer dem zusätzlichen Snapshot-Feld `quizReveal`; ältere Clients ignorieren es. Musik und Gebrüll werden vom eigenen Server geladen, keine externen Dienste. Die Schatten kosten GPU-Zeit: auf schwachen Laptops zuerst Mittel oder Niedrig verwenden.
 
-`TEST_RESULTS.md` unterscheidet lokal nachgewiesene Ergebnisse und offene Prüfungen. Die echte Babylon-Darstellung, Docker und Mikrofon zwischen zwei echten Browsern werden in GitHub Actions vor Veröffentlichung geprüft. Die Grafik bleibt prozedural; kein 100-Menschen- oder Vierstunden-Echtzeittest. Rollback über das zuvor erfolgreich gebaute SHA-/Versionsimage. Bei Rendering-Problemen zunächst Mittel/Niedrig versuchen.
+`TEST_RESULTS.md` trennt lokal nachgewiesene Ergebnisse von offenen Prüfungen. Diesmal liefen der echte Babylon-Renderer in einem Browser, eine Quizrunde mit Musik und ein Leistungstest mit 80 Wichteln lokal unter Windows. Docker, Unraid und reale Mitspieler über das Internet sind weiter offen. Rollback über das zuvor gebaute rc.6-Image bzw. `sha-`-Tag.

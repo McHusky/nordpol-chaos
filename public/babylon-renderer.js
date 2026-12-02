@@ -1,10 +1,14 @@
 import {winterDetails,burstParticles} from './visuals.js';
 import {Mesh as Geometry,gift,star,ornament,cargo,worldRoofs,toyMesh,bouncePad,elf} from './engine.js';
-import {inside} from './world-layout.js';
+import {WORLD,inside} from './world-layout.js';
 import {avatarMeshes,avatarParts,COLORS,HATS,SKINS} from './avatar.js';
+import {GLOW_COLORS,splitByColors,palette,skyDome,skyColor,snowField,Footprints} from './atmosphere.js';
+import {krampusMeshes,krampusParts,KRAMPUS_SECONDS} from './krampus.js';
 const ITEMS=['gift','toy','ornament','cookie','dough','snow',...['red','green','blue'].flatMap(c=>['toy-'+c,'gift-'+c]),...['red','blue','gold'].map(c=>'ornament-'+c)];
-const capacity=key=>key.startsWith('elf:')?256:key.startsWith('far:')?128:key==='shot'||key==='present'?512:key.startsWith('confetti:')?256:160;
-const QUALITY={low:{scale:1.65,snow:24,lod:19,fx:50},medium:{scale:1.15,snow:75,lod:32,fx:100},high:{scale:1,snow:140,lod:42,fx:140}};
+const capacity=key=>key.startsWith('elf:')?256:key.startsWith('far:')?128:key==='shot'||key==='present'?512:key.startsWith('confetti:')?256:key==='flake'||key==='footprint'?440:key.startsWith('krampus:')?4:key==='halo'?64:160;
+// Shadows: map size and the world-space square around the player they cover.
+const QUALITY={low:{scale:1.65,snow:50,lod:19,fx:50,shadow:0,shadowSize:0,glow:false,prints:0},medium:{scale:1.15,snow:170,lod:32,fx:100,shadow:1024,shadowSize:56,glow:true,prints:260},high:{scale:1,snow:320,lod:42,fx:140,shadow:2048,shadowSize:74,glow:true,prints:440}};
+const C3=(B,c)=>{const n=parseInt(c.replace('#',''),16);return new B.Color3((n>>16&255)/255,(n>>8&255)/255,(n&255)/255);};
 // Babylon owns the persistent GPU buffers. Geometry is generated once per model,
 // never once per player per frame. Thin instances batch actors by color and pose.
 export class BabylonRenderer {
@@ -14,31 +18,46 @@ export class BabylonRenderer {
   this.scene=new B.Scene(this.engine);this.scene.useRightHandedSystem=true;
   this.scene.clearColor=new B.Color4(.24,.39,.61,1);this.scene.fogMode=B.Scene.FOGMODE_LINEAR;this.scene.fogColor=new B.Color3(.61,.74,.85);this.scene.fogStart=45;this.scene.fogEnd=115;
   this.scene.skipPointerMovePicking=true;this.scene.autoClear=true;
+  // Gentle grading: a touch of contrast and a dark-blue vignette frame the village.
+  const ip=this.scene.imageProcessingConfiguration;ip.contrast=1.12;ip.vignetteEnabled=true;ip.vignetteWeight=1.6;ip.vignetteStretch=.25;ip.vignetteColor=new B.Color4(.04,.06,.16,0);ip.vignetteBlendMode=B.ImageProcessingConfiguration.VIGNETTEMODE_MULTIPLY;
   this.camera=new B.FreeCamera('third-person',new B.Vector3(18,12,22),this.scene);this.camera.minZ=.12;this.camera.maxZ=220;this.camera.fov=Math.PI/3;this.scene.activeCamera=this.camera;
   const sky=this.sky=new B.HemisphericLight('winter sky',new B.Vector3(-.4,.85,.35),this.scene);sky.intensity=.9;sky.groundColor=new B.Color3(.42,.52,.65);
   this.material=new B.StandardMaterial('vertex colors',this.scene);this.material.diffuseColor=new B.Color3(1,1,1);this.material.specularColor=new B.Color3(.10,.10,.10);this.material.specularPower=48;this.material.backFaceCulling=false;
-  const sun=this.sun=new B.DirectionalLight('winter sun',new B.Vector3(-.6,-1,.4),this.scene);sun.intensity=.35;sun.diffuse=new B.Color3(1,.88,.72);
+  const sun=this.sun=new B.DirectionalLight('winter sun',new B.Vector3(-.6,-1,.4),this.scene);sun.intensity=.35;sun.diffuse=new B.Color3(1,.88,.72);sun.position=new B.Vector3(30,60,-20);
+  sun.autoUpdateExtends=false;sun.autoCalcShadowZBounds=false;sun.shadowMinZ=1;sun.shadowMaxZ=170;
   // Local indoor lighting is bounded to the appropriate building meshes by range.
   for(const x of [-34,34]){const light=new B.PointLight('workshop light '+x,new B.Vector3(x,4.6,-25),this.scene);light.diffuse=new B.Color3(1,.82,.59);light.intensity=.55;light.range=21;}
   this.scene.ambientColor=new B.Color3(.12,.13,.17);
-  this.roofs=worldRoofs().map(([b,g])=>{const mesh=this.mesh('roof-'+b[0],g);mesh.freezeWorldMatrix();return [b,mesh];});
+  // Sky: an unlit gradient dome that follows the camera and ignores fog.
+  this.dome=this.mesh('sky-dome',skyDome());const dm=new B.StandardMaterial('sky gradient',this.scene);dm.disableLighting=true;dm.emissiveColor=new B.Color3(1,1,1);dm.fogEnabled=false;dm.backFaceCulling=false;dm.disableDepthWrite=true;this.dome.material=dm;this.dome.infiniteDistance=true;this.dome.isPickable=false;this.dome.applyFog=false;this.dome.alwaysSelectAsActiveMesh=true;
+  this.domeColors=this.dome.getVerticesData(B.VertexBuffer.ColorKind);this.domePositions=this.dome.getVerticesData(B.VertexBuffer.PositionKind);
+  // Snow cover: shaded white with faint blue hollows; drifts rise beyond the fence.
+  this.snowfield=this.mesh('snowfield',snowField());this.snowfield.freezeWorldMatrix();this.snowfield.receiveShadows=true;
+  this.roofs=worldRoofs().map(([b,g])=>{const mesh=this.mesh('roof-'+b[0],g);mesh.freezeWorldMatrix();mesh.receiveShadows=true;return [b,mesh];});
   // The sky uses two small unlit translucent ribbons; the entire decoration is generated once.
   const aurora=new Geometry();for(let band=0;band<2;band++)for(let i=0;i<44;i++){
    const point=(j,top)=>{const a=j/44*Math.PI*1.4-Math.PI*.2,x=Math.cos(a)*99,z=Math.sin(a)*99,y=32+band*7+Math.sin(a*4+band)*7+(top?9+Math.sin(a*7)*4:0);return [x,y,z];};
    aurora.quad(point(i,false),point(i+1,false),point(i+1,true),point(i,true),band?'#89b9fa':'#4de0b0');}
-  this.aurora=this.mesh('aurora',aurora);const am=new B.StandardMaterial('aurora glow',this.scene);am.disableLighting=true;am.emissiveColor=new B.Color3(.65,1,.85);am.alpha=.42;am.backFaceCulling=false;this.aurora.material=am;this.aurora.isPickable=false;this.aurora.freezeWorldMatrix();
+  this.aurora=this.mesh('aurora',aurora);const am=new B.StandardMaterial('aurora glow',this.scene);am.disableLighting=true;am.emissiveColor=new B.Color3(.65,1,.85);am.alpha=.42;am.backFaceCulling=false;am.fogEnabled=false;this.aurora.material=am;this.aurora.isPickable=false;this.aurora.freezeWorldMatrix();
   this.groups=new Map();this.mode='Babylon.js';
-  const details=winterDetails();for(const key of ['wood','snow']){const mesh=this.mesh('detail-'+key,details[key]);mesh.freezeWorldMatrix();}
+  const details=winterDetails();this.details=[];for(const key of ['wood','snow']){const mesh=this.mesh('detail-'+key,details[key]);mesh.freezeWorldMatrix();mesh.receiveShadows=true;this.details.push(mesh);}
   const lm=new B.StandardMaterial('warm festive emission',this.scene);lm.disableLighting=true;lm.diffuseColor=new B.Color3(.85,.85,.85);lm.emissiveColor=new B.Color3(.16,.10,.05);lm.specularColor=B.Color3.Black();
   this.lightDecor=this.mesh('festive-lights',details.lights);this.lightDecor.material=lm;this.lightDecor.freezeWorldMatrix();
-  const mm=new B.StandardMaterial('moon emission',this.scene);mm.disableLighting=true;mm.emissiveColor=new B.Color3(.35,.38,.48);this.moon=this.mesh('moon-stars',details.moon);this.moon.material=mm;this.moon.freezeWorldMatrix();
-  // Optional bloom only on high quality. It is not required for gameplay.
-  try{if(B.GlowLayer){this.glow=new B.GlowLayer('festive glow',this.scene,{mainTextureRatio:.5,blurKernelSize:32});this.glow.intensity=.45;this.glow.addIncludedOnlyMesh(this.lightDecor);this.glow.addIncludedOnlyMesh(this.moon);this.glow.addIncludedOnlyMesh(this.aurora);}}catch(e){console.warn('Glow unavailable',e.message);}
+  const mm=new B.StandardMaterial('moon emission',this.scene);mm.disableLighting=true;mm.fogEnabled=false;mm.emissiveColor=new B.Color3(.35,.38,.48);this.moon=this.mesh('moon-stars',details.moon);this.moon.material=mm;this.moon.freezeWorldMatrix();
+  // Unlit material for window panes and the village's own light bulbs.
+  // Unlit Babylon materials output emissive x vertex color, so emissive is the brightness.
+  this.glowMaterial=new B.StandardMaterial('window glow',this.scene);this.glowMaterial.disableLighting=true;this.glowMaterial.emissiveColor=new B.Color3(1,1,1);this.glowMaterial.specularColor=B.Color3.Black();this.glowMaterial.backFaceCulling=false;
+  // Soft additive light halos around lamps and the tree star, visible at dusk and night.
+  const halo=new Geometry();halo.quad([-1,-1,0],[1,-1,0],[1,1,0],[-1,1,0],'#ffffff',[0,0,1]);
+  const ht=new B.DynamicTexture('halo texture',{width:128,height:128},this.scene,false);const hc=ht.getContext(),grad=hc.createRadialGradient(64,64,0,64,64,64);
+  grad.addColorStop(0,'rgba(255,226,160,1)');grad.addColorStop(.25,'rgba(255,196,120,.55)');grad.addColorStop(.6,'rgba(255,170,90,.14)');grad.addColorStop(1,'rgba(255,160,80,0)');hc.fillStyle=grad;hc.fillRect(0,0,128,128);ht.hasAlpha=true;ht.update();
+  const hm=this.haloMaterial=new B.StandardMaterial('lamp halo',this.scene);hm.disableLighting=true;hm.emissiveTexture=ht;hm.opacityTexture=ht;hm.alphaMode=B.Constants.ALPHA_ADD;hm.disableDepthWrite=true;hm.fogEnabled=false;hm.backFaceCulling=false;
+  this.halos=[...WORLD.lamps.map(([x,z])=>[x,3.3,z,1.55]),[0,11.8,0,2.6],[-34,5.25,-12.2,2.2],[34,5.25,-12.2,2.2]];
   this.setQuality('medium');
   for(const [key,g] of avatarMeshes())this.batch(key,g);
   const shadow=this.groups.get('elf:shadow').mesh,positions=shadow.getVerticesData(B.VertexBuffer.PositionKind),colors=shadow.getVerticesData(B.VertexBuffer.ColorKind);
   for(let i=0;i<positions.length/3;i++){const x=positions[i*3],z=positions[i*3+2],a=Math.max(0,1-Math.hypot(x/.57,z/.45));colors[i*4]=.13;colors[i*4+1]=.20;colors[i*4+2]=.29;colors[i*4+3]=a*.42;}
-  shadow.setVerticesData(B.VertexBuffer.ColorKind,colors);shadow.hasVertexAlpha=true;const sm=new B.StandardMaterial('contact shadow',this.scene);sm.disableLighting=true;sm.diffuseColor=new B.Color3(1,1,1);sm.transparencyMode=B.Material.MATERIAL_ALPHABLEND;sm.backFaceCulling=false;shadow.material=sm;
+  shadow.setVerticesData(B.VertexBuffer.ColorKind,colors);shadow.hasVertexAlpha=true;const sm=this.contactShadow=new B.StandardMaterial('contact shadow',this.scene);sm.disableLighting=true;sm.diffuseColor=new B.Color3(1,1,1);sm.transparencyMode=B.Material.MATERIAL_ALPHABLEND;sm.backFaceCulling=false;shadow.material=sm;
   for(const color of COLORS){const g=new Geometry();elf(g,{x:0,y:0,z:0,a:0,color,item:'',moving:false},0,true);this.batch('far:'+color,g);}
   const powder=new Geometry();powder.smoothSphere(0,0,0,.12,.09,.12,'#f5faff',6,4);this.batch('powder',powder);
   this.workers=[[25,-27,Math.PI,'#3da66d'],[43,-23,0,'#d44e47'],[25,-19,Math.PI,'#4d91db'],[43,-31,0,'#f0af41']].map(([x,z,a,color],i)=>({x,z,y:0,a,color,hat:'elf',skin:SKINS[i],moving:false,emote:'wave',emoteAge:0,item:''}));
@@ -50,7 +69,17 @@ export class BabylonRenderer {
   const gold=new Geometry();star(gold,0,0,0);this.batch('star',gold);const pad=new Geometry();bouncePad(pad,0,0);this.batch('bouncepad',pad);
   for(const c of ['red','blue','gold']){const g=new Geometry();ornament(g,0,.42,0,c);this.batch('loot:'+c,g);const d=new Geometry();d.sphere(0,0,0,.27,.27,.27,{red:'#e14d64',blue:'#49b8ee',gold:'#ffd45b'}[c],8,5);this.batch('ornament-progress:'+c,d);}for(const c of ['red','green','blue']){const g=new Geometry();cargo(g,0,0,0,c);this.batch('belt:'+c,g);}
   for(const [i,c] of ['#ffc84f','#d7485d','#45c8af'].entries()){const g=new Geometry();g.box(0,0,0,.10,.10,.15,c);this.batch('confetti:'+i,g);}
-  const flake=new Geometry();flake.box(0,0,0,.055,.055,.055,'#f8fcff');this.batch('flake',flake);this.setWeather('twilight');
+  const flake=new Geometry();flake.box(0,0,0,.055,.055,.055,'#f8fcff');this.batch('flake',flake);
+  // Boot prints: a sole and a heel pressed slightly darker into the snow.
+  const print=new Geometry();print.disk(0,0,.05,.085,.11,'#b8cadc',10);print.disk(0,0,-.12,.07,.07,'#b8cadc',8);this.batch('footprint',print);this.footprints=new Footprints();
+  this.batch('halo',halo);this.groups.get('halo').mesh.material=hm;
+  for(const [key,g] of krampusMeshes())this.batch(key,g);
+  const km=new B.StandardMaterial('krampus eyes',this.scene);km.disableLighting=true;km.emissiveColor=new B.Color3(1,.9,.7);this.groups.get('krampus:eyes').mesh.material=km;
+  const ks=this.groups.get('krampus:shadow').mesh;ks.material=sm;ks.hasVertexAlpha=true;const kc=ks.getVerticesData(B.VertexBuffer.ColorKind);for(let i=3;i<kc.length;i+=4)kc[i]=.38;ks.setVerticesData(B.VertexBuffer.ColorKind,kc);
+  this.krampus=null;
+  // Optional selective bloom (medium/high): festive lights, windows, sky lights, Krampus eyes.
+  try{if(B.GlowLayer){this.glow=new B.GlowLayer('festive glow',this.scene,{mainTextureRatio:.5,blurKernelSize:32});this.glow.intensity=.45;for(const m of [this.lightDecor,this.moon,this.aurora,this.groups.get('krampus:eyes').mesh])this.glow.addIncludedOnlyMesh(m);}}catch(e){console.warn('Glow unavailable',e.message);}
+  this.setQuality(this.qualityName||'medium');this.setWeather('twilight');
  }
  mesh(name,geometry){
   const B=this.B,m=new B.Mesh(name,this.scene),a=geometry.a,n=a.length/9;
@@ -58,18 +87,60 @@ export class BabylonRenderer {
   for(let i=0;i<n;i++){const j=i*9,k=i*3,l=i*4;positions[k]=a[j];positions[k+1]=a[j+1];positions[k+2]=a[j+2];normals[k]=a[j+3];normals[k+1]=a[j+4];normals[k+2]=a[j+5];colors[l]=a[j+6];colors[l+1]=a[j+7];colors[l+2]=a[j+8];colors[l+3]=1;indices[i]=i;}
   const vd=new B.VertexData();Object.assign(vd,{positions,normals,colors,indices});vd.applyToMesh(m,false);m.material=this.material;m.useVertexColors=true;m.isPickable=false;return m;
  }
- upload(geometry){const m=this.mesh('village',geometry);m.freezeWorldMatrix();}
+ // The village is split once: shaded geometry casts/receives shadows, light bulbs
+ // and window panes become unlit, glowing geometry. Both stay pixel-aligned.
+ upload(geometry){
+  const {rest,glow}=splitByColors(geometry,GLOW_COLORS);
+  const m=this.village=this.mesh('village',rest);m.freezeWorldMatrix();m.receiveShadows=true;
+  const g=this.villageGlow=this.mesh('village-glow',glow);g.material=this.glowMaterial;g.freezeWorldMatrix();
+  if(this.glow)this.glow.addIncludedOnlyMesh(g);
+  this.setQuality(this.qualityName||'medium');
+ }
  batch(name,g){const mesh=this.mesh(name,g),limit=capacity(name),matrices=new Float32Array(limit*16);mesh.alwaysSelectAsActiveMesh=true;mesh.thinInstanceSetBuffer('matrix',matrices,16,false);mesh.thinInstanceCount=0;mesh.isVisible=false;this.groups.set(name,{mesh,matrices,count:0,limit});}
  add(key,x,y,z,a=0,scale=1){const g=this.groups.get(key);if(!g||g.count>=g.limit)return;const m=g.matrices,i=g.count++*16,c=Math.cos(a)*scale,s=Math.sin(a)*scale;m[i]=c;m[i+1]=0;m[i+2]=-s;m[i+3]=0;m[i+4]=0;m[i+5]=scale;m[i+6]=0;m[i+7]=0;m[i+8]=s;m[i+9]=0;m[i+10]=c;m[i+11]=0;m[i+12]=x;m[i+13]=y;m[i+14]=z;m[i+15]=1;}
  addMatrix(key,m){const g=this.groups.get(key);if(!g||g.count>=g.limit)return;g.matrices.set(m,g.count++*16);}
  actor(p,t){avatarParts(p,t,(key,m)=>this.addMatrix(key,m));if(p.knock>.2)for(let i=0;i<3;i++){const a=t*7+i*Math.PI*2/3;this.add('star',p.x-1.15*Math.sin(p.a)+.55*Math.cos(a),p.y+.42,p.z-1.15*Math.cos(p.a)+.55*Math.sin(a),a);}if(!p.knock&&ITEMS.includes(p.item))this.add('item:'+p.item,p.x+.48*Math.cos(p.a)+.52*Math.sin(p.a),p.y+.86,p.z-.48*Math.sin(p.a)+.52*Math.cos(p.a),p.a);if(p.toy&&!p.knock)this.add('toy:'+p.toy,p.x+.45*Math.cos(p.a)+.68*Math.sin(p.a),p.y+1.00,p.z-.45*Math.sin(p.a)+.68*Math.cos(p.a),p.a);}
- setQuality(q){this.quality=QUALITY[q]||QUALITY.medium;this.engine.setHardwareScalingLevel(this.quality.scale/Math.min(1.5,globalThis.devicePixelRatio||1));this.engine.resize();this.scene.fogEnd=q==='low'?90:135;if(this.glow)this.glow.isEnabled=q==='high';}
- setWeather(weather){if(this.weather===weather)return;this.weather=weather;const B=this.B;
-  const palette={day:[[.57,.73,.85],[.67,.79,.88],1.02],twilight:[[.24,.39,.61],[.43,.57,.72],.82],night:[[.075,.13,.29],[.22,.31,.48],.7]}[weather]||[[.48,.65,.79],[.61,.74,.85],.9];
-  this.scene.clearColor=new B.Color4(...palette[0],1);this.scene.fogColor=new B.Color3(...palette[1]);this.sky.intensity=palette[2];this.sun.intensity=weather==='night'?.13:weather==='day'?.44:.30;this.aurora.isVisible=weather!=='day';this.moon.isVisible=weather!=='day';this.lightDecor.material.emissiveColor.set(weather==='day'?.08:.22,weather==='day'?.05:.14,.07);}
+ setQuality(q){
+  this.qualityName=QUALITY[q]?q:'medium';this.quality=QUALITY[this.qualityName];const B=this.B;
+  this.engine.setHardwareScalingLevel(this.quality.scale/Math.min(1.5,globalThis.devicePixelRatio||1));this.engine.resize();
+  if(this.glow)this.glow.isEnabled=this.quality.glow;
+  // Real-time sun/moon shadows on medium and high; low keeps the soft contact disks only.
+  const size=this.quality.shadow;
+  if(this.shadows&&this.shadows.getShadowMap().getSize().width!==size){this.shadows.dispose();this.shadows=null;}
+  if(size&&!this.shadows&&this.village){
+   const sg=this.shadows=new B.ShadowGenerator(size,this.sun);sg.usePercentageCloserFiltering=true;sg.filteringQuality=B.ShadowGenerator.QUALITY_MEDIUM;sg.bias=.0025;sg.normalBias=.03;sg.forceBackFacesOnly=true;sg.transparencyShadow=false;
+   for(const m of [this.village,...this.roofs.map(r=>r[1]),...this.details])sg.addShadowCaster(m,false);
+   for(const [key,g] of this.groups)if(key.startsWith('elf:')&&key!=='elf:shadow'||key.startsWith('far:')||key.startsWith('item:')||key.startsWith('toy:')||key.startsWith('krampus:')&&key!=='krampus:shadow'&&key!=='krampus:eyes'||['present','star','belt:red','belt:green','belt:blue','loot:red','loot:blue','loot:gold'].includes(key)){sg.addShadowCaster(g.mesh,false);g.mesh.receiveShadows=this.qualityName==='high';}
+  }
+  if(this.shadows)this.shadows.setDarkness(palette(this.weather).shadow);
+  if(this.contactShadow)this.contactShadow.alpha=size?.55:1;
+  this.applyFog();
+ }
+ applyFog(){const p=palette(this.weather),low=this.qualityName==='low';this.scene.fogStart=p.fogStart*(low?.8:1);this.scene.fogEnd=p.fogEnd*(low?.72:1);}
+ setWeather(weather){if(this.weather===weather&&this.domeReady)return;this.weather=weather;this.domeReady=true;const B=this.B,p=palette(weather);
+  const fog=C3(B,p.fog);this.scene.clearColor=new B.Color4(fog.r,fog.g,fog.b,1);this.scene.fogColor=fog;this.applyFog();
+  this.sky.intensity=p.hemi;this.sky.groundColor=C3(B,p.ground);this.sky.diffuse=C3(B,p.hemiColor);
+  const d=new B.Vector3(...p.sun).normalize();this.sun.direction=d;this.sun.diffuse=C3(B,p.sunColor);this.sun.intensity=p.sunPower;this.sun.specular=C3(B,p.sunColor).scale(.3);
+  this.scene.imageProcessingConfiguration.exposure=p.exposure;
+  // Recolor the sky dome per vertex: horizon glow is warmer towards the sun.
+  const pos=this.domePositions,col=this.domeColors,sx=-d.x,sz=-d.z,sl=Math.hypot(sx,sz)||1;
+  for(let i=0;i<pos.length/3;i++){const x=pos[i*3],y=pos[i*3+1],z=pos[i*3+2],r=Math.hypot(x,y,z)||1;let c=skyColor(weather,y);
+   if(weather!=='night'){const toward=Math.max(0,(x*sx+z*sz)/(Math.hypot(x,z)||1)/sl),band=Math.max(0,1-Math.abs(y/r-.04)*5);const w=Math.pow(toward,3)*band*(weather==='twilight'?.55:.18);c=c.map((v,k)=>v+([1,.72,.48][k]-v)*w);}
+   col[i*4]=c[0];col[i*4+1]=c[1];col[i*4+2]=c[2];col[i*4+3]=1;}
+  this.dome.setVerticesData(B.VertexBuffer.ColorKind,col);
+  this.aurora.isVisible=p.aurora>0;this.aurora.material.alpha=.42*p.aurora;this.moon.isVisible=p.stars>0;this.moon.material.emissiveColor.set(.35+.6*p.stars,.36+.6*p.stars,.42+.58*p.stars);
+  this.lightDecor.material.emissiveColor.set(.62+.38*p.glow,.6+.4*p.glow,.58+.42*p.glow);
+  this.glowMaterial.emissiveColor.set(.72+.28*p.glow,.68+.32*p.glow,.6+.4*p.glow);
+  if(this.glow)this.glow.intensity=.3+.45*p.glow;this.haloMaterial.alpha=.85*p.halo;
+  if(this.shadows)this.shadows.setDarkness(p.shadow);
+ }
+ // Private jump-scare: the Krampus appears for this client only.
+ scare(k){this.krampus=k?{...k,start:null}:null;}
  drawScene(actors,shots,stars,eye,at,t,menu,props=[],treeProgress=0,loot=[],belt=[],own=null,paused=false,decorations=[],toys=[],confetti=[],pads=[],events=[]){
   for(const g of this.groups.values())g.count=0;
-  for(const p of actors){const distance=Math.hypot(p.x-eye[0],p.z-eye[2]);if(distance>85||(p===own&&distance<1.1))continue;if(p===own||distance<this.quality.lod||p.knock||p.seat||p.toy)this.actor(p,t);else this.add('far:'+p.color,p.x,p.y+(p.moving?Math.abs(Math.sin(t*9+p.x))*.06:0),p.z,p.a);if(p.moving&&p.y<.15&&distance<19&&Math.sin(t*10+p.x)>.25)this.add('powder',p.x-Math.sin(p.a)*.6,.19,p.z-Math.cos(p.a)*.6,t,1.2);}
+  const list=[...actors];
+  for(const p of list){const distance=Math.hypot(p.x-eye[0],p.z-eye[2]);if(distance>85||(p===own&&distance<1.1))continue;if(p===own||distance<this.quality.lod||p.knock||p.seat||p.toy)this.actor(p,t);else this.add('far:'+p.color,p.x,p.y+(p.moving?Math.abs(Math.sin(t*9+p.x))*.06:0),p.z,p.a);if(p.moving&&p.y<.15&&distance<19&&Math.sin(t*10+p.x)>.25)this.add('powder',p.x-Math.sin(p.a)*.6,.19,p.z-Math.cos(p.a)*.6,t,1.2);}
+  if(this.quality.prints){this.footprints.limit=this.quality.prints;this.footprints.update(list,t,eye,this.iceActive);this.footprints.each(t,(x,z,a,s)=>this.add('footprint',x,.07,z,a,s));}
   for(const e of burstParticles(events.filter(e=>Math.hypot(e.x-eye[0],e.z-eye[2])<40),this.quality.fx))this.add(e.key,e.x,e.y,e.z,e.angle,e.scale);
   for(const [eid,x,z,age] of confetti)for(let i=0;i<8;i++){const a=i*2.399+eid,r=.15+age*2.8;this.add('confetti:'+(i%3),x+Math.cos(a)*r,.45+Math.sin(age*Math.PI)*1.8,z+Math.sin(a)*r,t*8+i);}
   for(const [x,z] of pads)this.add('bouncepad',x,0,z);
@@ -84,9 +155,17 @@ export class BabylonRenderer {
   for(const s of shots)this.add(s[4]==='gift'?'present':'shot',s[1],s[3],s[2],t*6);
   for(const s of stars)this.add('star',s[1],Math.sin(t*3+s[1])*.13,s[2],t);
   if(menu)for(let i=0;i<8;i++){const a=i*Math.PI/4+t*.12;const p=this.demo[i];Object.assign(p,{x:Math.cos(a)*8,z:Math.sin(a)*8,y:0,a:-a});this.actor(p,t);}
-  for(let i=0;i<this.quality.snow;i++)this.add('flake',eye[0]+Math.sin(i*53.14)*22,((i*3.13-t*(.5+i%3*.2))%18+18)%18,eye[2]+Math.cos(i*31.21)*22);
+  if(this.krampus){const k=this.krampus;if(k.start===null)k.start=t;k.age=t-k.start;if(k.age>=KRAMPUS_SECONDS)this.krampus=null;else{krampusParts(k,t,(key,m)=>this.addMatrix(key,m));if(k.age<.8)for(const e of burstParticles([0,1,2].map(i=>({kind:'bonk',x:k.x,z:k.z,age:k.age/.8,seq:31+i*7})),30))this.add(e.key,e.x,e.y*.8,e.z,e.angle,e.scale*1.8);}}
+  // Snowfall: three depth layers with drift and flutter, wrapped around the camera.
+  const wind=Math.sin(t*.13)*.6;
+  for(let i=0;i<this.quality.snow;i++){const speed=.55+(i%5)*.16,r=4+((i*7.31)%1)*24,ang=i*2.39996,fall=((i*3.13-t*speed)%18+18)%18,drift=(18-fall)*wind*.35+Math.sin(t*1.7+i)*.25;
+   this.add('flake',eye[0]+Math.cos(ang)*r+drift,fall,eye[2]+Math.sin(ang)*r+Math.cos(t*1.3+i)*.2,t*(1+i%3),.75+(i%4)*.22);}
+  if(this.haloMaterial.alpha>.01)for(const [x,y,z,s] of this.halos){const d=Math.hypot(x-eye[0],z-eye[2]);if(d<95)this.add('halo',x,y,z,Math.atan2(eye[0]-x,eye[2]-z),s*(1+Math.sin(t*2+x)*.04)*(1+d/90));}
   for(const g of this.groups.values()){g.mesh.isVisible=g.count>0;g.mesh.thinInstanceCount=g.count;if(g.count){if(typeof g.mesh.thinInstancePartialBufferUpdate==='function')g.mesh.thinInstancePartialBufferUpdate('matrix',g.matrices.subarray(0,g.count*16),0);else g.mesh.thinInstanceBufferUpdated('matrix');}}
   if(this.w!==this.canvas.clientWidth||this.h!==this.canvas.clientHeight){this.w=this.canvas.clientWidth;this.h=this.canvas.clientHeight;this.engine.resize();}
+  // Keep the shadow square centered just ahead of the camera target, snapped to texels.
+  if(this.shadows){const size=this.quality.shadowSize,d=this.sun.direction,fx=at[0]+(at[0]-eye[0])*.6,fz=at[2]+(at[2]-eye[2])*.6,step=size/this.quality.shadow*2,cx=Math.round(fx/step)*step,cz=Math.round(fz/step)*step;
+   this.sun.position.set(cx-d.x*80,-d.y*80,cz-d.z*80);this.sun.orthoLeft=-size/2;this.sun.orthoRight=size/2;this.sun.orthoTop=size/2;this.sun.orthoBottom=-size/2;}
   this.camera.position.set(...eye);this.camera.setTarget(new this.B.Vector3(...at));this.scene.render();this.matrix=this.scene.getTransformMatrix().m;return true;
  }
 }
