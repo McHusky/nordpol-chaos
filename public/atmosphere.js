@@ -1,0 +1,98 @@
+// Atmosphere for the Babylon renderer (rc.7): sky gradient, lighting palettes,
+// glowing light/window split, a softly shaded snow field and footprints.
+// Everything here is decorative; collision and gameplay data stay untouched.
+import {Mesh} from './engine.js';
+import {WORLD,BOUNDS,inside} from './world-layout.js';
+
+const hex=c=>{const n=parseInt(c.replace('#',''),16);return [(n>>16&255)/255,(n>>8&255)/255,(n&255)/255];};
+const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+// Window panes, lamp heads, tree star and every festive light bulb of the static
+// village. They are rendered unlit (and glowing at night) instead of shaded.
+export const GLOW_COLORS=Object.freeze(['#f9d783','#ffe1a1','#ffe2a0','#ffe0a0','#f9d381','#ffd56d','#fff0a2','#ffe8a0','#fff0ab','#f47d8b','#73d8bf','#8abcf5','#fce096','#e76c58','#80d7bd','#f8e6ab','#e46872','#6dd9af','#ffe7a0','#ed777d','#80dab5','#f5a751']);
+
+// Splits a procedural mesh into the regular part and the triangles whose color is
+// listed. Positions, normals and colors are copied unchanged, so both halves
+// still line up exactly with the collision geometry.
+export function splitByColors(geometry,colors){
+ const wanted=colors.map(hex),rest=new Mesh(),glow=new Mesh(),a=geometry.a;
+ const match=(r,g,b)=>wanted.some(c=>Math.abs(c[0]-r)<.002&&Math.abs(c[1]-g)<.002&&Math.abs(c[2]-b)<.002);
+ for(let i=0;i<a.length;i+=27){
+  const target=match(a[i+6],a[i+7],a[i+8])?glow:rest;
+  for(let j=0;j<27;j++)target.a.push(a[i+j]);
+ }
+ return {rest,glow};
+}
+
+// Weather palettes. Sky: zenith, upper, horizon, below-horizon colors.
+// Lighting budget: lit snow should land near 1.0 (hemi + sun * cos), shadowed snow
+// near 0.7, otherwise the sum saturates and real-time shadows become invisible.
+export const SKY=Object.freeze({
+ day:{zenith:'#4f86cc',upper:'#8db8e3',horizon:'#dcebf4',fog:'#cfe0ec',fogStart:55,fogEnd:150,hemi:.56,hemiColor:'#ffffff',ground:'#a7b9cc',sun:[-.45,-1,.35],sunColor:'#fff3dc',sunPower:.62,shadow:.32,glow:.15,halo:0,stars:0,aurora:0,exposure:1.16},
+ twilight:{zenith:'#1b2a5e',upper:'#55589a',horizon:'#f2a27c',fog:'#9a9cc4',fogStart:48,fogEnd:140,hemi:.62,hemiColor:'#e9e2ff',ground:'#8a8fbf',sun:[-.8,-.5,.3],sunColor:'#ffbd8c',sunPower:.78,shadow:.3,glow:.75,halo:.55,stars:.45,aurora:.55,exposure:1.16},
+ night:{zenith:'#03071a',upper:'#0d1a3e',horizon:'#2a4a82',fog:'#263b62',fogStart:40,fogEnd:125,hemi:.44,hemiColor:'#b4c4ff',ground:'#3a4c7c',sun:[.35,-.9,-.45],sunColor:'#a9c0ff',sunPower:.42,shadow:.35,glow:1,halo:1,stars:1,aurora:1,exposure:1.18},
+});
+export function palette(weather){return SKY[weather]||SKY.twilight;}
+
+// A unit dome; colors are recomputed per weather from the vertex height.
+export function skyDome(radius=180,segments=36,rings=18){
+ const m=new Mesh();
+ const pt=(i,j)=>{const a=i/segments*Math.PI*2,b=-Math.PI*.18+j/rings*Math.PI*.68;return [Math.cos(b)*Math.cos(a)*radius,Math.sin(b)*radius,Math.cos(b)*Math.sin(a)*radius];};
+ for(let j=0;j<rings;j++)for(let i=0;i<segments;i++){const a=pt(i,j),b=pt(i+1,j),c=pt(i+1,j+1),d=pt(i,j+1);m.quad(a,d,c,b,'#ffffff');}
+ return m;
+}
+export function skyColor(weather,y,radius=180){
+ // Below the horizon the dome matches the fog, so distant terrain melts into it.
+ const p=palette(weather),h=y/radius;
+ if(h<=0)return hex(p.fog);
+ if(h<.07)return mix(hex(p.fog),hex(p.horizon),h/.07);
+ if(h<.3)return mix(hex(p.horizon),hex(p.upper),Math.pow((h-.07)/.23,.8));
+ return mix(hex(p.upper),hex(p.zenith),clamp((h-.3)/.45,0,1));
+}
+
+// Deterministic value noise, used for snow shading only.
+function hash(x,z){const s=Math.sin(x*127.1+z*311.7)*43758.5453;return s-Math.floor(s);}
+function noise(x,z){const ix=Math.floor(x),iz=Math.floor(z),fx=x-ix,fz=z-iz,u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz);
+ const a=hash(ix,iz),b=hash(ix+1,iz),c=hash(ix,iz+1),d=hash(ix+1,iz+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;}
+export function snowShade(x,z){return noise(x*.07,z*.07)*.6+noise(x*.23+40,z*.23)*.3+noise(x*.9,z*.9)*.1;}
+
+// A gently shaded snow cover above the flat base box. Inside the fence it stays
+// perfectly flat (y=0, collision is 2D); outside the fence it rises into drifts.
+export function snowField(step=2){
+ const m=new Mesh(),[x0,x1,z0,z1]=[-71,71,-56,56],light=hex('#f4f9fd'),cool=hex('#cddff0'),warm=hex('#fbf7f2');
+ const outside=(x,z)=>Math.max(Math.abs(x)-BOUNDS[1]-1.5,Math.abs(z)-BOUNDS[3]-1.5);
+ const height=(x,z)=>{const o=outside(x,z);return o<=0?0:Math.min(1.6,o*.45)*(.55+snowShade(x+9,z-4)*.9);};
+ const color=(x,z)=>{const s=snowShade(x,z),c=mix(cool,light,clamp(s*1.35-.1,0,1));return mix(c,warm,clamp((s-.62)*2.5,0,.35));};
+ const v=(x,z)=>[x,height(x,z),z];
+ for(let x=x0;x<x1;x+=step)for(let z=z0;z<z1;z+=step){
+  const a=v(x,z),b=v(x+step,z),c=v(x+step,z+step),d=v(x,z+step),cc=color(x+step/2,z+step/2);
+  m.tri(a,d,c,cc);m.tri(a,c,b,cc);
+ }
+ return m;
+}
+
+// Footprints: a small client-side ring buffer. Prints shrink away over time.
+export class Footprints{
+ constructor(limit=420,lifetime=14){this.limit=limit;this.lifetime=lifetime;this.prints=[];this.last=new Map();}
+ update(actors,t,eye,iceActive=false){
+  for(const p of actors){
+   if(!p||p.y>.08||p.seat||p.knock||Math.hypot(p.x-eye[0],p.z-eye[2])>32)continue;
+   if(iceActive&&Math.hypot(p.x-36,p.z-34)<12)continue;
+   if(WORLD.buildings.some(b=>b[7]&&inside(p.x,p.z,b,.2)))continue;
+   const key=p.id??p,prev=this.last.get(key);
+   if(!prev){this.last.set(key,{x:p.x,z:p.z,side:1});continue;}
+   const d=Math.hypot(p.x-prev.x,p.z-prev.z);
+   if(d>4){this.last.set(key,{x:p.x,z:p.z,side:prev.side});continue;}
+   if(d<.62)continue;
+   const a=Math.atan2(p.x-prev.x,p.z-prev.z),side=-prev.side;
+   this.prints.push({x:p.x+Math.cos(a)*.16*side,z:p.z-Math.sin(a)*.16*side,a,t});
+   this.last.set(key,{x:p.x,z:p.z,side});
+  }
+  while(this.prints.length>this.limit)this.prints.shift();
+  while(this.prints.length&&t-this.prints[0].t>this.lifetime)this.prints.shift();
+  if(this.last.size>400)this.last.clear();
+ }
+ each(t,fn){for(const f of this.prints){const k=1-clamp((t-f.t)/this.lifetime,0,1);fn(f.x,f.z,f.a,.35+.65*k);}}
+ clear(){this.prints=[];this.last.clear();}
+}

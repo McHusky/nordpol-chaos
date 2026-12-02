@@ -1,6 +1,6 @@
 # Nordpol Chaos
 
-**Version 1.0.0-rc.6** – Release-Kandidat der Weihnachtsolympiade, selbst hostbares 3D-Multiplayer-Browsergame. Eigenständiges Design mit prozeduralen Modellen, ohne Original-Assets des Steam-Spiels.
+**Version 1.0.0-rc.7** – Release-Kandidat der Weihnachtsolympiade, selbst hostbares 3D-Multiplayer-Browsergame. Eigenständiges Design mit prozeduralen Modellen, ohne Original-Assets des Steam-Spiels.
 
 Ein verschneites Dorf, 4.608 zufällige Wichtel-Kombinationen, neun Disziplinen, freies Chaos und eine Gesamtwertung. Einladungslink statt Installation oder Accounts. Desktop-Browser, Tastatur und Maus. Bis zu 100 Plätze pro Raum; 100 simulierte WebSocket-Verbindungen wurden getestet, nicht 100 echte 3D-Browser über das Internet.
 
@@ -10,7 +10,7 @@ Ein verschneites Dorf, 4.608 zufällige Wichtel-Kombinationen, neun Disziplinen,
 
 - Bestehende Installation: Dateien auf GitHub übernehmen, Actions abwarten, Unraid **Check for Updates** / **Update**. Kein neues Template und keine neue Portfreigabe erforderlich.
 - Neue Installation: [Unraid-Setup](UNRAID_SETUP_DE.md), [XML-Template](unraid-templates/nordpol-chaos.xml).
-- [Update auf rc.6](UPDATE_1.0_DE.md) · [Testprotokoll](TEST_RESULTS.md) · [Changelog](CHANGELOG.md)
+- [Update auf rc.7](UPDATE_1.0_DE.md) · [Testprotokoll](TEST_RESULTS.md) · [Changelog](CHANGELOG.md)
 
 Wichtig: Ein Neustart beendet laufende Partien. Automatische Container-Updates während der Veranstaltung deaktivieren. Dieses Paket erstellt keinen GitHub-Commit oder externen Build selbst.
 
@@ -51,7 +51,7 @@ Die begehbare Karte umfasst 136 × 106 Spieleinheiten (ca. 2,5-mal die alte Flä
 | Eis-Arena | Goldene Sterne auf der Eisfläche sammeln. | 5 je Stern |
 | Nordpol-Rundlauf | Acht Checkpoints in Reihenfolge anlaufen, jeweils mit E bestätigen. | 5 je Checkpoint, 20 zusätzlich je Runde |
 | Sternenschatzsuche | Sterne im ganzen Dorf finden und mit E einsammeln. | 10 je Stern |
-| Weihnachtsquiz | Auf Antwortfeld A, B oder C gehen und E drücken. Fünf Fragen je Runde, eine Antwort pro Frage. | 20 je richtiger Antwort |
+| Weihnachtsquiz | Auf Antwortfeld A, B oder C gehen und E drücken. Fünf Fragen je Runde aus einem Pool von 113, innerhalb einer Partie ohne Wiederholung, Antworten in gemischter Reihenfolge. Nach jeder Frage wird die Lösung eingeblendet. | 20 je richtiger Antwort |
 
 Alle Punktentscheidungen und Objektinteraktionen werden serverseitig geprüft. Die Eis-Arena ist ein Sammelspiel auf einer Eisfläche, keine vollständige Eislaufphysik. Der Rundlauf ist ein Laufparcours, kein Schlittenrennen. Die Spiele sind bewusst unkomplizierte, gemeinsame Wettbewerbe, keine separaten Level oder Teams.
 
@@ -78,7 +78,15 @@ Alle Punktentscheidungen und Objektinteraktionen werden serverseitig geprüft. D
 | Sprachchat (nach Freigabe) | T gedrückt halten |
 | Raumchat | Enter |
 
-In Lobby und Vorbereitung gibt es synchronisierte, frei liegende Geschenke sowie die Geschenkekiste. Aufheben mit E, werfen mit F, ablegen mit R. Geschenke können nach dem Wurf wieder aufgesammelt werden, sofern Platz und Position gültig sind. Während Disziplinen bleiben Aufgabenobjekte an die Regeln gebunden. Die Ton-Taste schaltet Wind, Spielsignale und Waffensounds unabhängig vom Sprachchat an/aus. Beim erstmaligen Raumbeitritt wird der Ton nach Möglichkeit per Benutzerinteraktion aktiviert; die persönliche Einstellung wird gespeichert. Grafikqualität (Niedrig/Mittel/Hoch), FPS und Ping sind im Spiel sichtbar.
+In Lobby und Vorbereitung gibt es synchronisierte, frei liegende Geschenke sowie die Geschenkekiste. Aufheben mit E, werfen mit F, ablegen mit R. Geschenke können nach dem Wurf wieder aufgesammelt werden, sofern Platz und Position gültig sind. Während Disziplinen bleiben Aufgabenobjekte an die Regeln gebunden. Die Ton-Taste schaltet Wind, Musik, Spielsignale und Waffensounds unabhängig vom Sprachchat an/aus; die Musiklautstärke hat einen eigenen Regler (🎵). Beim erstmaligen Raumbeitritt wird der Ton nach Möglichkeit per Benutzerinteraktion aktiviert; die persönliche Einstellung wird gespeichert. Grafikqualität (Niedrig/Mittel/Hoch), FPS und Ping sind im Spiel sichtbar.
+
+## Winterzauber (rc.7)
+
+- **Licht und Himmel:** Echtzeitschatten (Mittel und Hoch) von Häusern, Baum, Wichteln und Requisiten. Farbverlauf-Himmel mit Sonnenschein je Tageszeit, Dunst über dem Horizont und neu abgestimmte Tag-, Dämmerungs- und Nachtstimmungen. Fenster, Laternen, Baumstern und Lichterketten leuchten in Dämmerung und Nacht von selbst, mit Lichthöfen und Glow.
+- **Schnee:** sanft schattierte Schneedecke mit Verwehungen außerhalb des Zauns, dichterer Schneefall in Schichten mit Windversatz und Fußspuren, die Wichtel im Schnee hinterlassen. Spielfläche und Kollision bleiben unverändert flach.
+- **Krampus in 3D:** Mit Babylon steigt bei der privaten Überraschung ein prozedural modellierter Krampus (Fell, Hörner, glühende Augen, Rute, Kette, Glocken) direkt vor der eigenen Kamera aus dem Schnee, brüllt und läuft davon. Dazu ein aufgenommenes Gebrüll, kurzer Kamerawackler (nicht bei reduzierter Bewegung) und eine rote Randblende. Nur die betroffene Person sieht ihn; Opt-out und Tonpräferenz gelten weiter. Kein Einfluss auf Punkte oder Steuerung.
+- **Musik:** zwei Wettkampf-Musikstücke, die sich während der Disziplinen abwechseln und überblenden. Eigener Lautstärkeregler (🎵) im Startmenü und im HUD; die Ton-Taste schaltet auch die Musik. In Lobby und Pausen läuft nur die Winter-Ambience.
+- **Quiz:** 113 Fragen statt 12, keine Wiederholung innerhalb einer Partie, gemischte Antwortreihenfolge und Lösungseinblendung mit „Richtig/Leider falsch“ nach jeder Frage.
 
 ## Quality & Feel (rc.6)
 
@@ -105,7 +113,7 @@ In Lobby und Vorbereitung gibt es synchronisierte, frei liegende Geschenke sowie
 - **Zufällige Skins:** sechs Kleidungssilhouetten/Accessoire-Stile (klassisch, Schal, Bäckerschürze, Rentierweste, Schneemannkostüm, königlicher Umhang) plus neue Mützen und Farbvarianten. Insgesamt 4.608 Kombinationen, nicht 4.608 unabhängige Modelle.
 - **Sitzplätze:** sechs Bänke mit je zwei serverseitig reservierten Plätzen. Von der Vorderseite mit C hinsetzen, im Sitzen Emotes benutzen. C, Bewegung oder Sprung zum Aufstehen. In der freien Spielphase; bei Wettbewerbsbeginn stehen alle automatisch auf.
 - **Zwölf Emotes:** Winken, Tanzen, Jubeln, Verbeugen, Klatschen, Lachen, Dab, Muskeln zeigen, Frieren, Facepalm, Herz, Pirouette.
-- **Krampus:** nach anfänglicher Wartezeit wählt der Server alle 50–110 s zufällig einen verbundenen Spieler, mit mindestens vier Minuten Abstand pro Spieler. Nur diese Person erhält eine kurze Monster-Einblendung; ein eigener Knurr-/Rassel-Sound bei aktivierten Spielsounds. Kein Einfluss auf Punkte und Steuerung, keine Blitzlichter, Abschaltung in der Spielerliste, reduzierte Animation bei entsprechender Systemeinstellung. Keine KI-Verfolgung oder permanent sichtbares Monster.
+- **Krampus:** nach anfänglicher Wartezeit wählt der Server alle 50–110 s zufällig einen verbundenen Spieler, mit mindestens vier Minuten Abstand pro Spieler. Nur diese Person erhält die Überraschung: seit rc.7 im Babylon-Renderer ein 3D-Krampus mit aufgenommenem Gebrüll, im Kompatibilitätsrenderer weiterhin die Monster-Einblendung mit synthetischem Knurr-/Rassel-Sound. Kein Einfluss auf Punkte und Steuerung, keine Blitzlichter, Abschaltung in der Spielerliste, reduzierte Animation bei entsprechender Systemeinstellung. Keine KI-Verfolgung oder permanent im Dorf sichtbares Monster.
 
 ### Spielzeugwaffen
 
@@ -150,7 +158,7 @@ curl http://127.0.0.1:8080/health
 
 ## Entwicklung und Qualität
 
-Python 3.13 + aiohttp, Babylon.js aus lokal beim Docker-Build vendorter NPM-Bibliothek, TypeScript-freies ES-Modul-JavaScript, WebSocket, serverautoritativ. Keine externen Grafik- oder Audiodienste beim Spielen. Im Fehlerfall kompatibler WebGL- oder Software-Renderer, letzterer ist erheblich langsamer und hat nicht alle visuellen Effekte. GPU-Beschleunigung im Browser empfohlen.
+Python 3.13 + aiohttp, Babylon.js aus lokal beim Docker-Build vendorter NPM-Bibliothek, TypeScript-freies ES-Modul-JavaScript, WebSocket, serverautoritativ. Keine externen Grafik- oder Audiodienste beim Spielen; Musik und Krampus-Gebrüll liegen als MP3 im Paket (`public/audio/`, Herkunft in `public/audio/README.md`). Im Fehlerfall kompatibler WebGL- oder Software-Renderer, letzterer ist erheblich langsamer und hat nicht alle visuellen Effekte. GPU-Beschleunigung im Browser empfohlen.
 
 ```sh
 python -m pip install -r requirements.txt
@@ -184,7 +192,7 @@ GitHub Actions nutzt explizit Ubuntu 24.04 und die Node-24-Actions, prüft Regel
 
 ## Grenzen vor 1.0 final
 
-- Release-Kandidat, keine belegte Produktionsreife. Echte 100-Browser-Internettests, vierstündiger Echtzeit-Soak-Test, tatsächlicher Babylon.js- und Mikrofon-Test der neuen Version und Tests auf dem Ziel-Unraid stehen noch aus.
+- Release-Kandidat, keine belegte Produktionsreife. Echte 100-Browser-Internettests, vierstündiger Echtzeit-Soak-Test, ein menschlicher Hörtest der Musik und Tests auf dem Ziel-Unraid stehen noch aus. Der Babylon-Renderer von rc.7 wurde lokal mit Grafikkarte und im CI-Rauchtest geprüft.
 - Keine persistenten laufenden Partien; Container-Neustart beendet die Partie. Ergebnisexport nur aus der noch bestehenden Spielsitzung.
 - Grafik und Animationen sind einfache prozedurale Low-Poly-Modelle; keine vollständigen Ragdolls, Schlittenphysik, Mobile-Steuerung, Teams, Matchmaking oder gekauften Assets. Das frühere Konzeptbild ist ein Zielbild, kein Screenshot.
 - Keine fertige Open-Source-Lizenz festgelegt. Babylon.js-Lizenzhinweise befinden sich in `third-party/`.

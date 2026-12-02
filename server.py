@@ -39,6 +39,108 @@ QUIZ = [
  ('Welches Gebäck besteht typischerweise aus Lebkuchenteig?', ['Lebkuchenhaus','Baguette','Brezel'],0),
  ('Wie viele Monate hat ein Jahr?', ['10','12','14'],1),
  ('Welches davon ist keine Jahreszeit?', ['Winter','Herbst','Dezember'],2),
+ # rc.7: larger pool so long parties do not repeat questions.
+ ('In welchem Land liegt Rovaniemi, die „Heimat des Weihnachtsmanns“?', ['Finnland','Norwegen','Kanada'],0),
+ ('Wie heißt das Rentier mit der roten Nase?', ['Rudolph','Comet','Blitzen'],0),
+ ('Welcher Heilige wird am 6. Dezember gefeiert?', ['St. Martin','St. Nikolaus','St. Patrick'],1),
+ ('Wann ist Heiligabend?', ['23. Dezember','24. Dezember','25. Dezember'],1),
+ ('Wie viele Türchen hat ein klassischer Adventskalender?', ['24','25','31'],0),
+ ('In welchem Land wurde der Adventskranz erfunden?', ['Deutschland','Italien','Spanien'],0),
+ ('Welche Stadt ist für ihren Christkindlesmarkt berühmt?', ['Nürnberg','Kiel','Bremerhaven'],0),
+ ('Aus welcher Stadt stammt der berühmte Christstollen?', ['Dresden','München','Köln'],0),
+ ('Was trinkt man traditionell auf dem Weihnachtsmarkt?', ['Glühwein','Eistee','Limonade'],0),
+ ('Wie heißt der zottelige Begleiter des Nikolaus in den Alpen?', ['Krampus','Rübezahl','Zwerg Nase'],0),
+ ('Was stellen Kinder am Abend vor Nikolaus vor die Tür?', ['Stiefel','Kerzen','Teller'],0),
+ ('Wie heißt „Stille Nacht“ auf Englisch?', ['Silent Night','Holy Night','Quiet Night'],0),
+ ('In welchem Land wurde „Stille Nacht“ zuerst gesungen?', ['Österreich','Schweiz','Deutschland'],0),
+ ('In welchem Jahr wurde „Stille Nacht“ uraufgeführt?', ['1818','1918','1718'],0),
+ ('Welche Pflanze mit roten Hochblättern heißt auch Weihnachtsstern?', ['Poinsettie','Tulpe','Kaktus'],0),
+ ('Unter welchem Zweig küsst man sich traditionell?', ['Mistel','Tanne','Efeu'],0),
+ ('Woraus besteht Marzipan hauptsächlich?', ['Mandeln und Zucker','Nüsse und Salz','Mehl und Butter'],0),
+ ('Welche Stadt ist besonders für ihr Marzipan bekannt?', ['Lübeck','Bremen','Ulm'],0),
+ ('Woher kommen die berühmten Elisenlebkuchen?', ['Nürnberg','Aachen','Dresden'],0),
+ ('Aus welcher Stadt kommen die Printen?', ['Aachen','Berlin','Leipzig'],0),
+ ('Welcher Baum wird in Deutschland am häufigsten als Christbaum verkauft?', ['Nordmanntanne','Eiche','Birke'],0),
+ ('Wie viele Kerzen brennen am dritten Advent?', ['2','3','4'],1),
+ ('Wie heißen die Heiligen Drei Könige?', ['Caspar, Melchior, Balthasar','Peter, Paul, Johann','Max, Moritz, Fritz'],0),
+ ('Welche Gaben brachten die Heiligen Drei Könige?', ['Gold, Weihrauch, Myrrhe','Gold, Silber, Bronze','Brot, Salz, Wein'],0),
+ ('Wann ist der Dreikönigstag?', ['6. Januar','1. Januar','31. Dezember'],0),
+ ('Wie heißt der 31. Dezember?', ['Silvester','Neujahr','Fasching'],0),
+ ('Wie heißt der Weihnachtsmann in Frankreich?', ['Père Noël','Papa Natale','Sinterklaas'],0),
+ ('Wie heißt der Weihnachtsmann in Italien?', ['Babbo Natale','Père Noël','Ded Moros'],0),
+ ('Wie sagt man „Frohe Weihnachten“ auf Spanisch?', ['Feliz Navidad','Buon Natale','Joyeux Noël'],0),
+ ('Wie sagt man „Frohe Weihnachten“ auf Italienisch?', ['Buon Natale','Feliz Navidad','God Jul'],0),
+ ('Welches Land schenkt London jedes Jahr den Baum am Trafalgar Square?', ['Norwegen','Schweden','Dänemark'],0),
+ ('Welche Farbe haben die Beeren der heimischen Mistel?', ['Weiß','Rot','Blau'],0),
+ ('In welchem Märchen steht ein Lebkuchenhaus?', ['Hänsel und Gretel','Rotkäppchen','Aschenputtel'],0),
+ ('Wer komponierte das Ballett „Der Nussknacker“?', ['Tschaikowsky','Mozart','Beethoven'],0),
+ ('Wer schrieb „Eine Weihnachtsgeschichte“ mit Ebenezer Scrooge?', ['Charles Dickens','Mark Twain','Jules Verne'],0),
+ ('Wie heißt der grüne Weihnachtsmuffel von Dr. Seuss?', ['Grinch','Shrek','Hulk'],0),
+ ('Welcher Märchenfilm läuft jedes Jahr zu Weihnachten im Fernsehen?', ['Drei Haselnüsse für Aschenbrödel','Vier Äpfel für Schneewittchen','Zwei Birnen für Rotkäppchen'],0),
+ ('Wie heißt der Schneemann in „Die Eiskönigin“?', ['Olaf','Sven','Kristoff'],0),
+ ('Welches Tier ist Sven in „Die Eiskönigin“?', ['Rentier','Pferd','Hund'],0),
+ ('Wie viele Arme hat eine typische Schneeflocke?', ['4','6','8'],1),
+ ('Bei wie viel Grad Celsius gefriert Wasser?', ['0','4','-10'],0),
+ ('Welches dieser Tiere hält Winterschlaf?', ['Igel','Fuchs','Reh'],0),
+ ('Wo leben Eisbären?', ['Arktis','Antarktis','Sahara'],0),
+ ('Auf welcher Erdhalbkugel leben wilde Pinguine überwiegend?', ['Südhalbkugel','Nordhalbkugel','Am Nordpol'],0),
+ ('Wie heißt der kürzeste Tag des Jahres?', ['Wintersonnenwende','Tagundnachtgleiche','Sommersonnenwende'],0),
+ ('Wie heißen kleine, weiche Eiskörnchen, die vom Himmel fallen?', ['Graupel','Tau','Nebel'],0),
+ ('Welche Farbe hat die Haut eines Eisbären?', ['Schwarz','Weiß','Rosa'],0),
+ ('Wie nennt man den Polarstern auch?', ['Nordstern','Abendstern','Morgenstern'],0),
+ ('Wie heißen die Polarlichter im Norden?', ['Aurora borealis','Aurora australis','Aurora solaris'],0),
+ ('Was misst ein Thermometer?', ['Temperatur','Luftdruck','Windstärke'],0),
+ ('Was ist ein Iglu?', ['Ein Schneehaus','Ein Boot','Eine Mütze'],0),
+ ('Tragen auch weibliche Rentiere ein Geweih?', ['Ja','Nein','Nur im Sommer'],0),
+ ('Welche Wintersportart verbindet Langlauf und Schießen?', ['Biathlon','Bobfahren','Curling'],0),
+ ('Bei welchem Sport wischt man das Eis vor einem Stein?', ['Curling','Eishockey','Skispringen'],0),
+ ('Wie viele Spieler einer Eishockeymannschaft sind gleichzeitig auf dem Eis?', ['6','5','11'],0),
+ ('Wie viele Wochen hat ein Jahr?', ['52','48','60'],0),
+ ('Welcher Planet ist der Sonne am nächsten?', ['Merkur','Venus','Mars'],0),
+ ('Wie viele Beine hat eine Spinne?', ['6','8','10'],1),
+ ('Welches ist das größte Tier der Erde?', ['Blauwal','Elefant','Giraffe'],0),
+ ('Was ist die Hauptstadt von Österreich?', ['Wien','Salzburg','Graz'],0),
+ ('Was ist die Hauptstadt von Norwegen?', ['Oslo','Bergen','Stockholm'],0),
+ ('Wie viele Bundesländer hat Deutschland?', ['14','16','18'],1),
+ ('Wie viele Sekunden hat eine Stunde?', ['3600','600','6000'],0),
+ ('Welche Farbe entsteht aus Rot und Weiß?', ['Rosa','Orange','Lila'],0),
+ ('Wie viele Flächen hat ein Würfel?', ['6','8','12'],0),
+ ('Was ist schwerer: ein Kilo Federn oder ein Kilo Schnee?', ['Gleich schwer','Federn','Schnee'],0),
+ ('Wie viele Zähne hat ein Erwachsener normalerweise?', ['32','28','36'],0),
+ ('Welcher Ozean ist der größte?', ['Pazifik','Atlantik','Indischer Ozean'],0),
+ ('Wie heißt der höchste Berg Deutschlands?', ['Zugspitze','Brocken','Feldberg'],0),
+ ('Welches Gas brauchen wir zum Atmen?', ['Sauerstoff','Helium','Neon'],0),
+ ('Was sammeln Bienen in Blüten?', ['Nektar','Sand','Schnee'],0),
+ ('Wie viele Nullen hat eine Million?', ['6','9','5'],0),
+ ('Was ist 7 × 8?', ['54','56','64'],1),
+ ('Was ist 12 × 12?', ['144','124','122'],0),
+ ('Wie viele Stück sind ein Dutzend?', ['12','10','20'],0),
+ ('Welches Instrument hat meist 88 Tasten?', ['Klavier','Gitarre','Geige'],0),
+ ('Wie viele Saiten hat eine klassische Gitarre?', ['6','4','8'],0),
+ ('Welches Tier ist an Land am schnellsten?', ['Gepard','Löwe','Pferd'],0),
+ ('Welcher Monat hat 28 oder 29 Tage?', ['Februar','April','November'],0),
+ ('Wie viele Tage hat ein Schaltjahr?', ['366','365','364'],0),
+ ('Aus welchem Teil der Pflanze wird Zimt gewonnen?', ['Rinde','Wurzel','Blüte'],0),
+ ('Was ist Spekulatius?', ['Ein Gewürzkeks','Ein Eintopf','Ein Tanz'],0),
+ ('Welches Gewürz ist typisch für Glühwein?', ['Nelken','Oregano','Curry'],0),
+ ('Woraus wurden die ersten Christbaumkugeln gemacht?', ['Glas','Holz','Plastik'],0),
+ ('Aus welchem Ort in Thüringen stammen die ersten gläsernen Christbaumkugeln?', ['Lauscha','Jena','Erfurt'],0),
+ ('Was bedeutet das Wort „Advent“?', ['Ankunft','Abschied','Anfang'],0),
+ ('Auf welchen Wochentag fällt der 1. Advent immer?', ['Sonntag','Samstag','Montag'],0),
+ ('Wie heißen die Nächte zwischen Weihnachten und Dreikönig?', ['Raunächte','Lichtnächte','Wichtelnächte'],0),
+ ('Wer bringt in Süddeutschland und Österreich traditionell die Geschenke?', ['Christkind','Osterhase','Zahnfee'],0),
+ ('Wie heißt Väterchen Frost auf Russisch?', ['Ded Moros','Babuschka','Sinterklaas'],0),
+ ('In welchem Land bringt Sinterklaas am 5. Dezember Geschenke?', ['Niederlande','Polen','Irland'],0),
+ ('Wie nennt man das heimliche Geschenke-Tauschen unter Kollegen?', ['Wichteln','Kegeln','Würfeln'],0),
+ ('Woraus war Lametta ursprünglich?', ['Metall','Plastik','Wolle'],0),
+ ('Wie geht es weiter: „Leise rieselt der …“', ['Schnee','Regen','Sand'],0),
+ ('Wie geht es weiter: „Morgen, Kinder, wird’s was …“', ['geben','regnen','schneien'],0),
+ ('Wie geht es weiter: „Ihr Kinderlein, …“', ['kommet','singet','tanzet'],0),
+ ('Wie geht es weiter: „O du …, o du selige“', ['fröhliche','lustige','traurige'],0),
+ ('Was wird beim Wachsgießen an Silvester „vorhergesagt“?', ['Das neue Jahr','Das Wetter','Die Lottozahlen'],0),
+ ('Was ist ein Wichtel?', ['Ein kleiner Helfer','Ein großer Riese','Ein Eisvogel'],0),
+ ('Wie viele Kufen hat ein Schlittschuh?', ['1','2','3'],0),
+ ('Welcher Vogel kann nicht fliegen, aber sehr gut schwimmen?', ['Pinguin','Möwe','Albatros'],0),
 ]
 QUIZ_STATIONS = ['answerA','answerB','answerC']
 COLORS = ['#d44e47','#3da66d','#4d91db','#ad76de','#f0af41','#ea78a7','#34bfc0','#e8e2d4','#874c37','#475376','#b6d84e','#f17d49','#8b3159','#1e746e','#b9acdb','#e9c38b']
@@ -127,7 +229,7 @@ class Room:
   self.code=code; self.players={p.id:p}; self.host=p.id; self.duration=duration
   self._started_us=None; self.phase='lobby'; self.round=-1; self.game='tree'; self.projectiles=[]; self.stars=[]
   self.last_active=now(); self._round_end_us=0; self.events=[]; self.shots=0; self.last_awarded=-1
-  self.last_result=[]; self.paused_at=None; self.locked=False; self.mode='classic'; self.playlist=list(GAMES); self.schedule=[]; self.quiz_order=[]; self.quiz_index=-1; self.event_seq=0; self.weather='twilight'; self.modifier='normal'; self.history=[]; self.final_results=[]; self.props=[]; self.prop_seq=0; self.ornaments=[]; self.belt_items=[]; self.belt_seq=0; self.tree_count=0; self.tree_decorations=[]; self.seed_props(); self.voice_peers={}; self.chat=[]; self.chat_seq=0; self.last_chat_sent=0; self.toys=[]; self.toy_seq=0; self.next_scare=now()+random.uniform(45,100); self.effects=[]; self.sfx=[]; self.sfx_seq=0; self.last_sfx_sent=0; self.seed_toys()
+  self.last_result=[]; self.paused_at=None; self.locked=False; self.mode='classic'; self.playlist=list(GAMES); self.schedule=[]; self.quiz_order=[]; self.quiz_index=-1; self.quiz_seen=set(); self.quiz_perm={}; self.event_seq=0; self.weather='twilight'; self.modifier='normal'; self.history=[]; self.final_results=[]; self.props=[]; self.prop_seq=0; self.ornaments=[]; self.belt_items=[]; self.belt_seq=0; self.tree_count=0; self.tree_decorations=[]; self.seed_props(); self.voice_peers={}; self.chat=[]; self.chat_seq=0; self.last_chat_sent=0; self.toys=[]; self.toy_seq=0; self.next_scare=now()+random.uniform(45,100); self.effects=[]; self.sfx=[]; self.sfx_seq=0; self.last_sfx_sent=0; self.seed_toys()
  @property
  def started(self):
   return None if self._started_us is None else self._started_us/CLOCK_SCALE
@@ -230,7 +332,7 @@ class Room:
   if candidates:
    p=random.choice(candidates); p.last_scare=t; p.scare_pending=True
  def reset(self):
-  self._started_us=None; self.phase='lobby'; self.round=-1; self.last_awarded=-1; self.game='tree'; self.projectiles=[]; self.stars=[]; self.last_result=[]; self.paused_at=None; self.quiz_index=-1; self.history=[]; self.final_results=[]; self.schedule=[]; self.weather='twilight'; self.modifier='normal'; self.ornaments=[]; self.belt_items=[]; self.tree_count=0; self.tree_decorations=[]; self.seed_props()
+  self._started_us=None; self.phase='lobby'; self.round=-1; self.last_awarded=-1; self.game='tree'; self.projectiles=[]; self.stars=[]; self.last_result=[]; self.paused_at=None; self.quiz_index=-1; self.history=[]; self.final_results=[]; self.schedule=[]; self.quiz_seen=set(); self.quiz_perm={}; self.weather='twilight'; self.modifier='normal'; self.ornaments=[]; self.belt_items=[]; self.tree_count=0; self.tree_decorations=[]; self.seed_props()
   self.players={k:p for k,p in self.players.items() if p.online}
   self.seed_toys(); self.clear_chaos()
   for p in self.players.values():
@@ -307,7 +409,7 @@ class Room:
     if self.game=='ice': self.stars=[self.new_star(i) for i in range(24)]
     if self.game=='hunt': self.stars=[self.new_hunt(i) for i in range(32)]
     if self.game=='race': self.stars=[[i,x,z] for i,(x,z) in enumerate(RACE)]
-    if self.game=='quiz': self.quiz_order=random.sample(range(len(QUIZ)),5)
+    if self.game=='quiz': self.pick_quiz()
     self.emit('Disziplin gestartet!')
    elif phase=='results':
     self.clear_chaos(); self.award(); self.projectiles=[]; self.stars=[]; self.ornaments=[]; self.belt_items=[]
@@ -315,6 +417,16 @@ class Room:
   if phase=='contest' and self.game=='quiz' and self.quiz_order:
    self.quiz_index=min(4,(inside_us-FREE_US)*5//(CONTEST_END_US-FREE_US))
   self._round_end_us=self._started_us+idx*ROUND_US+(FREE_US if phase=='free' else CONTEST_END_US if phase=='contest' else ROUND_US)
+ def pick_quiz(self):
+  # Five unseen questions per quiz round; the pool only refills when exhausted.
+  pool=[i for i in range(len(QUIZ)) if i not in self.quiz_seen]
+  if len(pool)<5: self.quiz_seen=set(); pool=list(range(len(QUIZ)))
+  self.quiz_order=random.sample(pool,5); self.quiz_seen.update(self.quiz_order)
+  self.quiz_perm={q:random.sample(range(3),3) for q in self.quiz_order}
+ def quiz_answers(self,q):
+  perm=self.quiz_perm.get(q,(0,1,2)); return [QUIZ[q][1][j] for j in perm]
+ def quiz_correct(self,q):
+  return list(self.quiz_perm.get(q,(0,1,2))).index(QUIZ[q][2])
  def new_star(self,i):
   a=random.uniform(0,math.tau); r=random.uniform(1,10.5)
   return [i,round(36+math.cos(a)*r,2),round(34+math.sin(a)*r,2)]
@@ -448,7 +560,7 @@ class Room:
    for i,station in enumerate(QUIZ_STATIONS):
     if near(p,station):
      p.answered=self.quiz_index; p.answer=i
-     if i==QUIZ[self.quiz_order[self.quiz_index]][2]: p.raw+=20
+     if i==self.quiz_correct(self.quiz_order[self.quiz_index]): p.raw+=20
      break
   elif g in ('ice','hunt'):
    for i,s in enumerate(self.stars):
@@ -535,8 +647,11 @@ class Room:
   end_us=self._started_us+(self.duration//5)*ROUND_US if self._started_us is not None and self.phase!='final' else t_us
   question=None
   if self.phase=='contest' and self.game=='quiz' and 0<=self.quiz_index<len(self.quiz_order):
-   text,answers,_=QUIZ[self.quiz_order[self.quiz_index]]; question={'index':self.quiz_index,'text':text,'answers':answers}
-  return {'t':'state','room':self.code,'host':self.host,'duration':self.duration,'phase':self.phase,'game':self.game,'round':self.round+1,'rounds':self.duration//5,'remaining':seconds_left(end_us,t_us),'phaseRemaining':seconds_left(self._round_end_us,t_us) if self.phase not in ('lobby','final') else 0,'p':[p.data(t) for p in self.players.values()],'shots':[[s[0],round(s[2],2),round(s[3],2),round(s[4],2),s[8]] for s in self.projectiles],'stars':self.stars,'result':self.last_result,'events':self.events,'eventSeq':self.event_seq,'paused':self.paused_at is not None,'locked':self.locked,'mode':self.mode,'playlist':self.playlist,'weather':self.weather,'modifier':self.modifier,'quiz':question,'props':self.props if self.phase in ('lobby','free') else [],'finalResults':self.final_results if self.phase=='final' else [],'ornaments':self.ornaments if self.phase=='contest' and self.game=='tree' else [],'belt':[[q[0],q[1],round(q[2],2),q[3],q[4]] for q in self.belt_items] if self.phase=='contest' and self.game=='gifts' else [],'treeDecorations':self.tree_decorations if self.game=='tree' and self.phase in ('contest','results') else [],'treeProgress':min(72,self.tree_count) if self.game=='tree' and self.phase in ('contest','results') else 0,'confetti':[[eid,x,z,round(max(0,t-born),2)] for eid,x,z,born in self.effects if t-born<.8],'toyLoot':self.toys if self.toy_allowed() else [],'pads':BOUNCE_PADS if self.chaos_allowed() else [],'sfx':[e[:6] for e in self.sfx if 0<=t-e[6]<SFX_LIFETIME],'chat':self.chat[-60:],'voiceActive':[q.player.id for q in self.voice_peers.values() if q.player.online and now()-q.last<.5],'progress':{p.id:[p.checkpoint,p.answered,p.answer] for p in self.players.values()} if self.game in ('race','quiz') else {}}
+   q=self.quiz_order[self.quiz_index]; question={'index':self.quiz_index,'text':QUIZ[q][0],'answers':self.quiz_answers(q)}
+  reveal=None
+  if self.game=='quiz' and self.quiz_order and (self.phase=='contest' and self.quiz_index>0 or self.phase=='results'):
+   i=min(4,self.quiz_index-1 if self.phase=='contest' else 4); q=self.quiz_order[i]; c=self.quiz_correct(q); reveal={'index':i,'choice':c,'answer':self.quiz_answers(q)[c]}
+  return {'t':'state','room':self.code,'host':self.host,'duration':self.duration,'phase':self.phase,'game':self.game,'round':self.round+1,'rounds':self.duration//5,'remaining':seconds_left(end_us,t_us),'phaseRemaining':seconds_left(self._round_end_us,t_us) if self.phase not in ('lobby','final') else 0,'p':[p.data(t) for p in self.players.values()],'shots':[[s[0],round(s[2],2),round(s[3],2),round(s[4],2),s[8]] for s in self.projectiles],'stars':self.stars,'result':self.last_result,'events':self.events,'eventSeq':self.event_seq,'paused':self.paused_at is not None,'locked':self.locked,'mode':self.mode,'playlist':self.playlist,'weather':self.weather,'modifier':self.modifier,'quiz':question,'quizReveal':reveal,'props':self.props if self.phase in ('lobby','free') else [],'finalResults':self.final_results if self.phase=='final' else [],'ornaments':self.ornaments if self.phase=='contest' and self.game=='tree' else [],'belt':[[q[0],q[1],round(q[2],2),q[3],q[4]] for q in self.belt_items] if self.phase=='contest' and self.game=='gifts' else [],'treeDecorations':self.tree_decorations if self.game=='tree' and self.phase in ('contest','results') else [],'treeProgress':min(72,self.tree_count) if self.game=='tree' and self.phase in ('contest','results') else 0,'confetti':[[eid,x,z,round(max(0,t-born),2)] for eid,x,z,born in self.effects if t-born<.8],'toyLoot':self.toys if self.toy_allowed() else [],'pads':BOUNCE_PADS if self.chaos_allowed() else [],'sfx':[e[:6] for e in self.sfx if 0<=t-e[6]<SFX_LIFETIME],'chat':self.chat[-60:],'voiceActive':[q.player.id for q in self.voice_peers.values() if q.player.online and now()-q.last<.5],'progress':{p.id:[p.checkpoint,p.answered,p.answer] for p in self.players.values()} if self.game in ('race','quiz') else {}}
 
 async def send(ws,obj):
  if not ws.closed: await ws.send_str(json.dumps(obj,separators=(',',':'),ensure_ascii=False))

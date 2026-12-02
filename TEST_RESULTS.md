@@ -1,20 +1,37 @@
-# Testprotokoll – 1.0.0-rc.6 Quality & Feel
+# Testprotokoll – 1.0.0-rc.7 Winterzauber
+
+Alle Ergebnisse stammen aus einem lokalen Lauf am 03.12.2026 unter Windows 11 (Python 3.13, Node 24, Playwright 1.57.0 mit dem mitgelieferten Chromium, Babylon.js 9.38.0 lokal vendort). Kein Docker, kein Unraid, kein GitHub-Actions-Lauf.
 
 ## Lokale Ergebnisse
 
-- Python: 64/64 Regel- und Regressionstests (61 vorherige plus 3 für automatische Checkpoints, Eis-Trägheit, normalen Boden und Pausen). Enthält die ursprüngliche Uhr, die vier Spielzeiten, den simulierten Vierstunden-Ablauf, Wettbewerbe, Kollisionen, Chat, Host-Rechte und Chaosmechaniken.
-- JavaScript: 31/31 Tests (24 vorherige plus 7). Unter anderem Mausbewegung, Empfindlichkeit, Invertierung, 3D-Kamera-Hindernisse, weiche Rückkehr, Teleport, Gzip- und JSON-Decoding, statische Detailgeometrie, Partikelbudget und Rückstoßpose.
-- `release_network.py`, `world_network.py`, `social_network.py`, `chaos_network.py`: bestanden. Echte WebSockets, Raumtrennung, Rollen, Sperre, Pausen, Export, Reconnect, einmalige Gegenstände, Fabrik, Voice-Authentifizierung und Stummschaltungen, Sitzen, Boxen, Waffen und Überraschungen.
-- `compression_load.py --seconds 20`: 99 komprimierte und ein Legacy-Spielclient in einem Raum, 20 s unter aktiver Chaoslast. Mindestens und Median 198 Snapshots, Median 100 ms / p95 114 ms (Host). Über alle Clients 336,40 MB dekodierter JSON-Snapshot-Text gegenüber 103,69 MB übertragener Snapshot-Nutzdaten (69,2 % weniger, ohne Protokoll-Overhead). Privates Krampus-Kontrollpaket auf demselben Socket korrekt zugestellt. Kein Voice-Verkehr in diesem Test. Keine Messung realer Internet-Verbindungen.
-- `voice_load.py`: 100 komprimierte Spiel- und 100 zusätzliche Voice-Verbindungen, acht synthetische Sprecher, 4 s; mindestens/Median 614/702 Audioframes, mindestens 40 Spiel-Snapshots, Host-Intervall Median 100 ms. Keine echte Sprachaufnahme oder Lautsprecherprüfung in diesem Test.
-- `world_load.py` (Legacy-JSON): 100 aktive Clients, je 8 s Weihnachtsbaum und Fabrik; mindestens/Median 79/79 bzw. 80/80 Snapshots; Median 100 ms; max. 145 bzw. 119 ms.
-- `chaos_load.py` (Legacy-JSON): 100 Clients, 6 s, mindestens/Median 60/60 Snapshots, Median 100 ms, 99,22 MB; Boxen, Treffer, Minigun und weitere Soundereignisse nachgewiesen.
-- `sfx_browser.py --executable /usr/bin/chromium`: alle 16 Effekte mit echter Chromium-Web-Audio-Engine zu PCM berechnet. Nicht-stille, endliche Samples, unterscheidbare Waffensounds, Stereo-Ortung und Peak-Headroom. Kein physischer Hörtest.
-- `ui_isolated.py`: isolierter Chromium-Test (simulierter Socket, Software-Renderer) bestanden. Mausoptionen, Krampus-Effekt und Opt-out (kein Ton und keine Einblendung), SFX-Deduplizierung, Chat, Emotes, Gastgeberfunktionen und UI. Keine Seitenfehler. Software-Fallback 9 FPS; nicht repräsentativ für Babylon oder Zielgeräte.
-- JavaScript-Syntax aller Client-Module, Python-Kompilierung, Unraid-Template und Paketverweise geprüft.
+- Python: **68/68** Regel- und Regressionstests (64 vorherige plus 4 neue in `tests/test_winter.py`: Fragenpool-Form, keine Wiederholung je Partie mit Nachfüllen, Wertung bei gemischten Antworten, verdeckte Lösung und `quizReveal`). Alle bisherigen Tests unverändert, inklusive Uhr, vier Spielzeiten und simuliertem Vierstunden-Ablauf.
+- JavaScript: **38/38** Tests (31 vorherige plus 7 neue in `tests/winter.test.js`: Leucht-Split ohne Dreiecksverlust, Himmels-Paletten und Licht-Budget, flache Spielfläche der Schneedecke, Fußspuren, endliche Krampus-Geometrie und -Animation, Krampus-Platzierung ohne Wanddurchquerung, Musikphasen und mitgelieferte Audiodateien).
+- `release_network.py`, `world_network.py`, `social_network.py`, `chaos_network.py`: bestanden.
+- `chaos_load.py`: 100 Clients, 6 s, min./Median 51/51 Snapshots, Median-Intervall 110 ms, 88,86 MB, alle erwarteten Soundereignisse.
+- `compression_load.py --seconds 20`: 99 Gzip- und 1 Legacy-Client, min./Median 166/166 Snapshots, Median 111 ms, p95 154 ms; 293,51 MB dekodiert gegenüber 90,72 MB übertragen (69,1 % weniger); private Krampus-Nachricht korrekt zugestellt.
+- `voice_load.py`: 100 Spiel- und 100 Voice-Verbindungen, 8 synthetische Sprecher, 4 s; Audioframes min./Median 602/688, mindestens 36 Spiel-Snapshots, Host-Intervall Median 112 ms.
+- `world_load.py`: 100 Clients je 8 s; Baum min./Median 65/65 Snapshots, Median 135 ms (Wiederholung: 67/67, 110 ms); Fabrik 64/64, Median 135 ms (Wiederholung: 65/65, 113 ms).
+- **Vergleich mit rc.6 auf demselben Rechner:** `world_load.py` mit dem unveränderten rc.6-Stand ergab Median 111–125 ms. Die gegenüber dem rc.6-Protokoll (100 ms, Linux) höheren Intervalle kommen also von Windows-Timern und den Testclients im selben Prozess, nicht von rc.7.
+- `load_test.py --url http://127.0.0.1:8080 --seconds 30` gegen einen frisch gestarteten Server: bestanden; min./Median 239/243 Snapshots je Client, 362,31 MB, Host-Intervall Median 137 ms, max. 160 ms. Hoststeuerung, Überlaufschutz, Reconnect, Stop und Reset bestanden.
+- `browser_smoke.py` (echter Babylon-Renderer, SwiftShader, zwei Browser): **6 von 7 Läufen bestanden.** Der erste Lauf nach dem Chromium-Download scheiterte an einer 20-s-Warte-Bedingung; die genaue Bedingung wurde nicht mitprotokolliert, und parallel war noch ein Vorschau-Tab mit demselben Server verbunden. Die sechs folgenden Läufe auf frischen Servern bestanden ohne Änderung am Code. Ein weiterer Lauf zählt nicht: Er lief versehentlich gegen einen Server, dessen einziger Raum (`MAX_ROOMS=1`) noch vom vorherigen Lauf belegt war. Im Software-Rendering der CI ca. 7 FPS, nicht repräsentativ.
+- `voice_browser.py`: bestanden (Mikrofon-Worklet, 57 weitergeleitete Frames, Einzel- und Gesamt-Stummschaltung).
+- `sfx_browser.py`: alle 16 synthetischen Effekte in Chromium berechnet, nicht still, endlich, Stereo und Headroom korrekt.
+- `python -m compileall`, `node --check` aller Client-Module (jetzt inklusive `atmosphere.js`, `krampus.js`, `music.js`), `validate_template.py`: bestanden.
+
+## Echte Grafik-, Audio- und Spielprüfung (neu in rc.7)
+
+Erstmals lief der echte Babylon-Renderer mit WebGL2 auf der Grafikkarte in einem Browser auf dem Entwicklungsrechner:
+
+- Tag, Dämmerung und Nacht sichtgeprüft: Schatten von Häusern, Baum und Wichteln sichtbar, rosa Abendhimmel, leuchtende Fenster und Lichterketten, Nordlicht, Fußspuren im Schnee. Keine Fehler in der Browser-Konsole.
+- 3D-Krampus ausgelöst und sichtgeprüft (Hörner, glühende Augen, Rute, Kette, Glocken, Schneewolke, Weglaufen).
+- **80 Wichtel gleichzeitig** (79 Bot-Verbindungen plus Host) im Dorf: Mittel 240 FPS, Hoch mit 2048er-Schatten 239–240 FPS bei ca. 1 ms Bildzeit. Das ist ein starker Desktop-Rechner mit Bildraten-Obergrenze, keine Aussage über Laptops oder schwache Grafikchips.
+- Quizrunde mit „Eigene Auswahl: nur Quiz“: Fragen erscheinen mit gemischter Antwortreihenfolge, nach Frage 1 kam die Einblendung „Lösung 1: C · Österreich“. Wettkampfmusik wurde gestreamt (HTTP 206), das Krampus-Gebrüll geladen. Gefunden und behoben: Das Gebrüll wurde bei jedem Einschalten des Tons erneut heruntergeladen.
 
 ## Offen und Freigabegrenzen
 
-Babylon.js konnte in dieser Umgebung wegen DNS-/Netzwerkbeschränkungen nicht heruntergeladen werden. Auch der direkte Browserzugriff auf einen lokalen HTTP-Testserver war hier gesperrt. Kein lokaler Docker- oder Unraid-Start. Daher keine Behauptung über die tatsächliche Babylon-Bildrate, Lichtwirkung, subjektiven Höreindruck oder das Spielgefühl dieses Builds auf dem Zielgerät. Die GitHub-Pipeline prüft vor der Veröffentlichung weiterhin das Docker-Image, die echte Babylon-Darstellung (jetzt auch neue Detail-Meshes und Hoch-Modus), komprimierte Browser-Snapshots, zwei Browser mit simuliertem Mikrofon und die Web-Audio-Synthese. Kein GitHub-Push in diesem Arbeitsschritt.
-
-100 echte Spieler, 100 echte 3D-Browser, Internet-Latenz und eine vierstündige Partie in Echtzeit sind nicht geprüft. Für die nächste Freigabe zuerst 8–12 reale Spieler in 30 Minuten, dann 24–50, dann 100. Vor der Feier Bandbreite, Browser-FPS und Voice-Qualität messen. Die Grafik ist weiterhin prozedural, keine fertigen Studio-Assets; weit entfernte Figuren haben einfachere Silhouetten. Krampus ist eine Einblendung, kein 3D-Gegner. Der Spielzustand bleibt flüchtig. Voice bleibt standardmäßig auf acht gleichzeitige Sprecher begrenzt.
+- **Kein menschlicher Hörtest.** Musik und Gebrüll wurden geladen und abgespielt, aber niemand hat die Mischung angehört. Lautstärkeverhältnis von Musik, Effekten und Voice bitte auf dem Zielgerät beurteilen.
+- Kein Docker-Build, kein GitHub-Actions-Lauf, kein Unraid-Test von rc.7. Die Pipeline prüft das exakte Image vor der Veröffentlichung.
+- Keine Messung auf schwachen Laptops oder integrierter Grafik. Schatten kosten GPU-Zeit; bei Ruckeln Mittel oder Niedrig wählen.
+- Für Lobby/Dorf gibt es noch keine Musik, nur die Winter-Ambience.
+- 100 echte Spieler, 100 echte 3D-Browser, Internet-Latenz und eine vierstündige Echtzeitpartie bleiben ungeprüft. Empfohlene Reihenfolge wie bisher: 8–12 reale Spieler in 30 Minuten, dann 24–50, dann 100.
+- `ui_isolated.py` wurde nicht ausgeführt (fester Linux-Pfad zu Chromium im Skript); er ist auch nicht Teil der CI.

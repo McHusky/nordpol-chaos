@@ -1,3 +1,15 @@
+# 1.0.0-rc.7 - Winterzauber
+
+- Babylon-Atmosphäre (`atmosphere.js`): Farbverlauf-Himmelskuppel je Tageszeit mit Sonnenschein, neu abgestimmte Licht-Paletten (Licht-Budget verhindert überstrahlten Schnee), Echtzeitschatten per PCF auf Mittel (1024) und Hoch (2048) mit kamerafolgendem, texelgerastertem Schattenausschnitt, Vignette und Kontrast. Niedrig bleibt ohne Schatten und Glow.
+- Fenster, Lampen, Baumstern und Lichterketten als ungeschattetes Leucht-Mesh mit tageszeitabhängiger Helligkeit, Glow und additiven Lichthöfen. Behebt in rc.6 kaum sichtbare Festbeleuchtung und Mondsichel (ungeleuchtete Materialien ohne Emissive-Farbe).
+- Schattierte Schneedecke mit Verwehungen außerhalb des Zauns (Spielfläche bleibt exakt flach), geschichteter Schneefall mit Wind, Fußspuren im Schnee (nicht drinnen, auf dem Eis oder in der Luft; Budget je Qualitätsstufe).
+- 3D-Krampus (`krampus.js`) für die private Überraschung: prozedurales Modell, 2,7-s-Ablauf (aus dem Schnee steigen, brüllen, weglaufen), Platzierung mit Sichtlinienprüfung vor der eigenen Kamera, Schneewolke, Kamerawackler (respektiert reduzierte Bewegung), rote Randblende statt SVG im Babylon-Renderer. Aufgenommenes Gebrüll (`public/audio/krampus-roar.mp3`) mit synthetischem Fallback. Serverlogik, Abstände und Opt-out unverändert.
+- Musik (`music.js`): zwei abwechselnde, überblendete Wettkampfstücke über den gemeinsamen AudioContext, Ducking beim Krampus, eigener Lautstärkeregler in Startmenü und HUD (gespeichert). Ton aus schaltet auch die Musik ab.
+- Quiz: Pool von 12 auf 113 Fragen (die ersten 12 unverändert), Auswahl ohne Wiederholung innerhalb einer Partie mit Nachfüllen, gemischte Antwortreihenfolge je Frage (Wertung nach angezeigter Position), neues Snapshot-Feld `quizReveal` mit der Lösung der vorherigen Frage, Lösungs-Toast mit „Richtig/Leider falsch“.
+- `sfx.js`: aufgenommene Samples werden nur einmal geladen und über denselben räumlichen Bus abgespielt.
+- Optionaler Debug-Zugriff `?debug` (`globalThis.nordpolDebug`) für Browser-Prüfungen; ohne Parameter nicht vorhanden.
+- Neue Tests: 4 Python (`tests/test_winter.py`), 7 JavaScript (`tests/winter.test.js`). CI prüft zusätzlich die Syntax der drei neuen Module. Gleiches Image, gleiche Ports, kein neues Unraid-Template.
+
 # 1.0.0-rc.6 - Quality & Feel
 
 - Pointer Lock, einstellbare Maussteuerung, Zoom, Kamera-Kollision und Fokus-/Menübereinigung der Eingaben.
