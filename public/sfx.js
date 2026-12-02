@@ -1,0 +1,39 @@
+// Original, synthesized cartoon sound effects; no downloads or recorded assets.
+// Each voice is [waveform, start Hz, end Hz, seconds, gain, delay].
+export const SFX_PRESETS=Object.freeze({
+ throw:[['noise',1600,450,.13,.10,0],['sine',350,120,.10,.045,0]],
+ giftthrow:[['triangle',410,170,.15,.09,0],['noise',1200,400,.12,.06,0]],
+ snowstorm:[['noise',2200,800,.075,.10,0],['square',155,95,.065,.028,0]],
+ giftlauncher:[['triangle',120,46,.30,.15,0],['noise',950,180,.23,.09,0],['sine',820,170,.24,.065,.035]],
+ triple:[['noise',1900,450,.12,.10,0],['noise',2300,600,.12,.08,.04],['triangle',200,70,.16,.085,0]],
+ snowhit:[['noise',780,180,.13,.09,0],['sine',150,70,.08,.055,0]],
+ giftpop:[['triangle',190,68,.22,.11,0],['noise',1800,300,.18,.10,0]],
+ punch:[['noise',1350,390,.15,.095,0],['triangle',290,125,.09,.04,0]],
+ bonk:[['sine',180,55,.16,.14,0],['triangle',720,390,.19,.085,.025],['sine',440,600,.13,.045,.13]],
+ horn:[['sawtooth',310,330,.18,.07,0],['triangle',410,390,.19,.10,.20],['square',510,275,.20,.035,.40]],
+ confetti:[['noise',3000,600,.18,.07,0],['sine',740,1040,.19,.065,.02],['sine',980,1310,.18,.05,.10]],
+ spring:[['triangle',140,870,.28,.12,0],['sine',870,420,.15,.075,.21]],
+ surpriseConfetti:[['noise',3000,600,.18,.07,0],['sine',740,1040,.19,.065,.02],['sine',980,1310,.18,.05,.10]],
+ springpad:[['triangle',120,850,.24,.12,0],['sine',820,450,.14,.075,.18]],
+ bonus:[['sine',523,620,.13,.075,0],['sine',659,780,.14,.075,.11],['sine',880,1047,.23,.075,.22]],
+});
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export function spatialMix(x,z,listener,yaw=0){
+ if(!Number.isFinite(x)||!Number.isFinite(z)||!listener||!Number.isFinite(listener.x)||!Number.isFinite(listener.z))return {gain:0,pan:0};
+ const dx=x-listener.x,dz=z-listener.z,d=Math.hypot(dx,dz);
+ return {gain:d>=36?0:Math.pow(1-d/36,2)/(1+.09*d),pan:d<.1?0:clamp((-dx*Math.cos(yaw)+dz*Math.sin(yaw))/d,-1,1)};
+}
+export class ChaosSfx{
+ constructor(ctx){this.ctx=ctx;this.active=0;this.bus=ctx.createGain();this.bus.gain.value=.78;this.compressor=ctx.createDynamicsCompressor();this.bus.connect(this.compressor);this.compressor.connect(ctx.destination);
+  this.noise=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*.5),ctx.sampleRate);const data=this.noise.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+ }
+ play(kind,mix){const c=this.ctx,preset=Object.hasOwn(SFX_PRESETS,kind)?SFX_PRESETS[kind]:null;if(!preset||c.state!=='running'||!mix||!Number.isFinite(mix.gain)||mix.gain<.012||this.active>=24)return false;
+  const out=c.createGain();out.gain.value=clamp(mix.gain,0,1);const pan=typeof c.createStereoPanner==='function'?c.createStereoPanner():null;
+  if(pan){pan.pan.value=clamp(mix.pan||0,-1,1);out.connect(pan);pan.connect(this.bus);}else out.connect(this.bus);
+  this.active++;let pending=preset.length;const start=c.currentTime;
+  for(const [type,from,to,duration,volume,delay] of preset){const t=start+delay,end=t+duration;const g=c.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(volume,t+Math.min(.012,duration/3));g.gain.exponentialRampToValueAtTime(.0001,end);g.connect(out);let source,filter;
+   if(type==='noise'){source=c.createBufferSource();source.buffer=this.noise;filter=c.createBiquadFilter();filter.type='lowpass';filter.frequency.setValueAtTime(from,t);filter.frequency.exponentialRampToValueAtTime(to,end);source.connect(filter);filter.connect(g);}else{source=c.createOscillator();source.type=type;source.frequency.setValueAtTime(from,t);source.frequency.exponentialRampToValueAtTime(to,end);source.connect(g);}
+   source.onended=()=>{source.disconnect();filter?.disconnect();g.disconnect();if(--pending===0){out.disconnect();pan?.disconnect();this.active--;}};source.start(t);source.stop(end+.008);
+  }return true;
+ }
+}

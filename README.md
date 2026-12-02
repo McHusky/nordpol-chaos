@@ -1,6 +1,6 @@
 # Nordpol Chaos
 
-**Version 1.0.0-rc.4** – Release-Kandidat der Weihnachtsolympiade, selbst hostbares 3D-Multiplayer-Browsergame. Eigenständiges Design mit prozeduralen Modellen, ohne Original-Assets des Steam-Spiels.
+**Version 1.0.0-rc.5** – Release-Kandidat der Weihnachtsolympiade, selbst hostbares 3D-Multiplayer-Browsergame. Eigenständiges Design mit prozeduralen Modellen, ohne Original-Assets des Steam-Spiels.
 
 Ein verschneites Dorf, 4.608 zufällige Wichtel-Kombinationen, neun Disziplinen, freies Chaos und eine Gesamtwertung. Einladungslink statt Installation oder Accounts. Desktop-Browser, Tastatur und Maus. Bis zu 100 Plätze pro Raum; 100 simulierte WebSocket-Verbindungen wurden getestet, nicht 100 echte 3D-Browser über das Internet.
 
@@ -10,7 +10,7 @@ Ein verschneites Dorf, 4.608 zufällige Wichtel-Kombinationen, neun Disziplinen,
 
 - Bestehende Installation: Dateien auf GitHub übernehmen, Actions abwarten, Unraid **Check for Updates** / **Update**. Kein neues Template und keine neue Portfreigabe erforderlich.
 - Neue Installation: [Unraid-Setup](UNRAID_SETUP_DE.md), [XML-Template](unraid-templates/nordpol-chaos.xml).
-- [Update auf rc.4](UPDATE_1.0_DE.md) · [Testprotokoll](TEST_RESULTS.md) · [Changelog](CHANGELOG.md)
+- [Update auf rc.5](UPDATE_1.0_DE.md) · [Testprotokoll](TEST_RESULTS.md) · [Changelog](CHANGELOG.md)
 
 Wichtig: Ein Neustart beendet laufende Partien. Automatische Container-Updates während der Veranstaltung deaktivieren. Dieses Paket erstellt keinen GitHub-Commit oder externen Build selbst.
 
@@ -64,7 +64,10 @@ Alle Punktentscheidungen und Objektinteraktionen werden serverseitig geprüft. D
 | Springen | Leertaste |
 | Interagieren / aufheben / abgeben | E |
 | Werfen | F oder Mausklick |
-| Schubsen | Q oder Rechtsklick |
+| Boxen (freies Spiel) | Q |
+| Schubsen | Rechtsklick |
+| Überraschungsgeschenk öffnen | H (mit Geschenk in der Hand) |
+| Partyhupe | J |
 | Gegenstand ablegen | R |
 | Kamera drehen | Maus ziehen oder V für Maussteuerung |
 | Emotes | B (Menü) oder 1–9 (Schnellwahl) |
@@ -74,7 +77,16 @@ Alle Punktentscheidungen und Objektinteraktionen werden serverseitig geprüft. D
 | Sprachchat (nach Freigabe) | T gedrückt halten |
 | Raumchat | Enter |
 
-In Lobby und Vorbereitung gibt es synchronisierte, frei liegende Geschenke sowie die Geschenkekiste. Aufheben mit E, werfen mit F, ablegen mit R. Geschenke können nach dem Wurf wieder aufgesammelt werden, sofern Platz und Position gültig sind. Während Disziplinen bleiben Aufgabenobjekte an die Regeln gebunden. Die Ton-Taste schaltet lokal erzeugten Wind und kurze Spielsignale an/aus. Standard: aus. Grafikqualität (Niedrig/Mittel/Hoch), FPS und Ping sind im Spiel sichtbar.
+In Lobby und Vorbereitung gibt es synchronisierte, frei liegende Geschenke sowie die Geschenkekiste. Aufheben mit E, werfen mit F, ablegen mit R. Geschenke können nach dem Wurf wieder aufgesammelt werden, sofern Platz und Position gültig sind. Während Disziplinen bleiben Aufgabenobjekte an die Regeln gebunden. Die Ton-Taste schaltet Wind, Spielsignale und Waffensounds unabhängig vom Sprachchat an/aus. Beim erstmaligen Raumbeitritt wird der Ton nach Möglichkeit per Benutzerinteraktion aktiviert; die persönliche Einstellung wird gespeichert. Grafikqualität (Niedrig/Mittel/Hoch), FPS und Ping sind im Spiel sichtbar.
+
+## Bonk & Bounce (rc.5)
+
+- **Waffensounds:** 15 original im Browser synthetisierte Soundeffekte für Schneebälle, Minigun, Geschenkewerfer, Blaster, Treffer, Geschenkexplosionen und weitere Aktionen. Die Position eines serverseitig bestätigten Ereignisses steuert Lautstärke und Stereo-Pan; ab 36 Spieleinheiten verstummen entfernte Effekte. Keine Audioaufnahmen, Asset-Downloads oder neuen Ports. Der Server verteilt kurze Ereignisse statt Audiodaten. Die Wiedergabe ist auf 24 gleichzeitige Effektgruppen begrenzt und doppelte Events werden ignoriert. Die Ton-Taste betrifft nicht den Sprachchat.
+- **Boxen (Q):** in Lobby und freier Vorbereitung. Ein Wichtel in Reichweite (2,35 Einheiten), in Schlagrichtung und ohne Wand dazwischen wird kurz umgeworfen. Nur ein Ziel je Schlag. 0,85 s Schlag-Cooldown, ca. 1 s Knockdown, 2 s Schutz ab Treffer gegen weitere Boxschläge. Bänke sind sichere Sitzplätze für das Boxen. Trefferanimation mit rotierenden Sternen und Rückstoß. Keine Gesundheit, keine Punkte, keine Eliminierung. Rechte Maustaste schubst weiterhin.
+- **Überraschungsgeschenk (H):** ein mit E aufgenommenes freies Geschenk wird einmalig verbraucht. Zufällig Konfetti, ein hoher Federsprung oder ein zufälliges voll geladenes Spielzeug. Nur in Lobby/Vorbereitung.
+- **Partyhupe (J):** dreitöniges Hupen und Konfetti, für andere in der Nähe hörbar. Drei Sekunden Cooldown; auch auf der Bank nutzbar.
+- **Vier Sprungbretter:** auffällige rote/türkise Plattformen, orange Markierungen auf der Minimap. Beim Betreten springt der Wichtel in die Luft. Auslösen beim Betreten, nicht dauerhaft bei Stillstehen. Nur in Lobby/Vorbereitung, keine Wettbewerbsvorteile. Alle vier Positionen sind vom Dorfplatz aus erreichbar.
+- Neue Knockdown-Zustände und Soundereignisse sind serverautoritativ. Alte Spielzeitmodi, Wettbewerbe, Voice-Relay und Unraid-Konfiguration bleiben erhalten.
 
 ## Social & Chaos (rc.4)
 

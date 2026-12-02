@@ -1,3 +1,11 @@
+# 1.0.0-rc.5 - Bonk & Bounce
+
+- 15 selbst erzeugte, räumlich lokalisierte Web-Audio-Effekte; unterscheidbare Waffensounds, Treffer und Konfetti.
+- Q: Boxen mit serverseitiger Reichweite, Blickrichtung, Sichtlinie, Treffer-Cooldown, kurzzeitiger Knockdown-Animation und Wiederaufstehen; Rechtsklick schubst weiterhin.
+- H: Überraschungsgeschenke mit drei zufälligen Ergebnissen, J: Partyhupe, vier erreichbare Sprungbretter.
+- Stummschaltbare Spielsounds getrennt vom Voice-Chat. Standardaktivierung bei Benutzerinteraktion und gespeicherte Präferenz.
+- Neue Unit-, Netzwerk-, Last- und Chromium-Web-Audio-Tests; GitHub-Pipeline um diese Prüfungen erweitert. Kein neues Unraid-Template nötig.
+
 # 1.0.0-rc.4 - Social & Chaos
 
 - Separater selbst gehosteter Voice-Relay mit Push-to-talk, Mikrofon-Freigabe, individueller und globaler Stummschaltung, Sprechindikatoren und bounded buffering.

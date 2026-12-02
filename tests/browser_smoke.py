@@ -69,6 +69,17 @@ def main(url, fallback=False, executable=None):
             if seen_emote(): break
             host.wait_for_timeout(100)
         assert seen_emote(), 'Host emote or cosmetics not synchronized'
+        # New actions travel through the real game WebSocket, not mock state.
+        for key,kind in [('KeyJ','horn'),('KeyQ','punch')]:
+            host.locator('#game').evaluate('(el)=>{el.tabIndex=0;el.focus();}')
+            host.keyboard.press(key)
+            for _ in range(50):
+                if any(e[1]==kind and e[4]==s['host'] for s in snapshots for e in s.get('sfx',[])):break
+                host.wait_for_timeout(100)
+            assert any(e[1]==kind and e[4]==s['host'] for s in snapshots for e in s.get('sfx',[])), f'Missing {kind} sound event'
+        if not fallback:
+            host.wait_for_function("BABYLON.EngineStore.LastCreatedScene.getMeshByName('bouncepad')?.thinInstanceCount===4")
+
         host.locator('#hostMode').select_option('custom')
         expect(host.locator('#playlist')).to_be_visible()
         host.locator('#playlist summary').click()

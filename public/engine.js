@@ -119,3 +119,6 @@ export function toyMesh(m,x,y,z,kind,a=0){
  else if(kind==='giftlauncher'){b(0,0,0,.54,.50,1.05,'#ca4f5c');b(0,0,.08,.60,.56,.14,'#f5d166');b(0,0,.50,.61,.60,.18,'#f5d166');b(0,-.28,-.20,.20,.25,.23,'#378961');ball(-.19,.25,-.27,.13,'#fff4cb');}
  else {b(0,0,0,.65,.36,.63,'#39ad87');for(const dx of [-.22,0,.22])b(dx,.03,.4,.14,.15,.61,'#f8f2cb');b(0,-.21,-.19,.22,.21,.23,'#d0784b');}
 }
+
+// Playful, non-solid springboard with a high-contrast target.
+export function bouncePad(m,x,z){m.cyl(x,.13,z,1.35,1.22,.25,'#b63c56',20);m.cyl(x,.29,z,1.17,1.17,.09,'#f5cb6a',20);m.disk(x,.345,z,.89,.89,'#45b9c9',20);m.disk(x,.35,z,.51,.51,'#f8f2d4',16);for(let i=0;i<4;i++){const a=i*Math.PI/2;m.box(x+Math.sin(a)*.95,.36,z+Math.cos(a)*.95,.23,.05,.29,'#fff0c8',a);}}

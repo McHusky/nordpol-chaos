@@ -30,6 +30,8 @@ jobs:
       - run: python tests/release_network.py
       - run: python tests/world_network.py
       - run: python tests/social_network.py
+      - run: python tests/chaos_network.py
+      - run: python tests/chaos_load.py
       - run: python tests/voice_load.py
       - run: python tests/world_load.py
       - name: Validate source and Unraid template
@@ -44,6 +46,7 @@ jobs:
           node --check public/voice.js
           node --check public/voice-capture.js
           node --check public/social.js
+          node --check public/sfx.js
           node --check scripts/vendor.mjs
           python scripts/validate_template.py
 
@@ -94,6 +97,8 @@ jobs:
         run: |
           python -m pip install playwright==1.57.0
           python -m playwright install --with-deps chromium
+      - name: Verify actual Web Audio synthesis
+        run: python tests/sfx_browser.py
       - name: Smoke test exact image and 100 WebSocket clients
         env:
           IMAGE: ${{ steps.image.outputs.name }}

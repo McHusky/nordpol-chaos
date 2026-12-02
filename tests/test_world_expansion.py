@@ -40,6 +40,7 @@ class WorldExpansion(unittest.TestCase):
     self.assertIsNotNone(p)
   for x,z in s.RACE:self.assertTrue(any((px-x)**2+(pz-z)**2<3.2**2 for px,pz in seen))
   for _,x,z,_,_ in s.BELTS:self.assertTrue(any((px-x)**2+(pz-z)**2<2.35**2 and abs(px-34)<11.6 and abs(pz+25)<11.6 for px,pz in seen))
+  for x,z in s.BOUNCE_PADS:self.assertIn((x,z),seen)
   self.assertGreater(len(seen),10000)
  def test_seed_ornaments_distributed_and_clear(self):
   for seed in range(10):

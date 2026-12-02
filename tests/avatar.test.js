@@ -25,3 +25,8 @@ test('emotes and airborne poses move limbs but not gameplay coordinates',()=>{
 test('fallback avatar has finite transformed vertices',()=>{const m=new Mesh();drawAvatarFallback(m,player({a:2,hat:'reindeer',emote:'dance',emoteAge:1}),1);assert.ok(m.a.length>1000&&m.a.length%27===0);assert.ok(m.a.every(Number.isFinite));});
 
 test('seated pose changes joints without changing world coordinates',()=>{let p=player({seat:'1:0'});assert.notDeepEqual(parts(p,0),parts(player(),0));assert.deepEqual([p.x,p.y,p.z],[8,0,10]);});
+test('punch wind-up changes the arm pose, and knockdown lowers the head',()=>{
+ const idle=parts(player(),0),punch=parts(player({punch:.19}),0),down=parts(player({knock:.65}),0);assert.notDeepEqual(punch,idle);assert.notDeepEqual(down,idle);
+ const head=arr=>arr.find(([k])=>k.startsWith('elf:head:'))[1];assert.ok(head(down)[13]<.8);assert.ok(head(idle)[13]>1.4);for(const [,m] of down)assert.ok(m.every(Number.isFinite));
+ assert.ok(head(parts(player({knock:.01}),0))[13]>1.4);
+});

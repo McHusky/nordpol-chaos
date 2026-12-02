@@ -45,7 +45,7 @@ export function partMatrix(x,y,z,yaw=0,pitch=0,roll=0,scale=1){
 export function advanceAnimation(p,t){
  const state=p.animation||(p.animation={t,phase:0,weight:0});
  const dt=Math.max(0,Math.min(.1,t-state.t));state.t=t;
- const active=p.moving&&!p.emote&&!p.seat&&p.y<.13;const goal=active?1:0;
+ const active=p.moving&&!p.emote&&!p.seat&&!p.knock&&p.y<.13;const goal=active?1:0;
  state.weight+=(goal-state.weight)*(1-Math.exp(-dt*12));
  state.phase=(state.phase+dt*(p.running?15:10))%(Math.PI*2);
  return state;
@@ -62,7 +62,11 @@ export function avatarParts(p,t,add){
  const bow=emote==='bow'?Math.sin(age*Math.PI/EMOTE_SECONDS)*blend:0;
  const wave=emote==='wave'?blend:0;
  const h=p.seat?-.01:bob+Math.abs(dance)*.07+(emote==='laugh'?Math.abs(Math.sin(age*12))*.07*blend:0)+(emote==='shiver'?Math.sin(age*25)*.025*blend:0);
- const place=(key,dx,dy,dz,pitch=0,roll=0,scale=1)=>add('elf:'+key,partMatrix(p.x+dx*c+dz*s,p.y+dy,p.z-dx*s+dz*c,a,pitch,roll,scale));
+ // Knockdown is a short whole-body tilt with a ground-level pivot; no physics ragdoll.
+ const fall=p.knock>0?-1.40*Math.max(0,Math.min(1,(1.05-p.knock)/.18,p.knock/.22)):0;
+ const cf=Math.cos(fall),sf=Math.sin(fall);
+ const strike=p.punch>0?Math.sin(Math.PI*Math.min(1,p.punch/.38)):0;
+ const place=(key,dx,dy,dz,pitch=0,roll=0,scale=1)=>{const fy=.28+(dy-.28)*cf-dz*sf,fz=(dy-.28)*sf+dz*cf;add('elf:'+key,partMatrix(p.x+dx*c+fz*s,p.y+fy,p.z-dx*s+fz*c,a,pitch+fall,roll,scale));};
  add('elf:shadow',partMatrix(p.x,.075,p.z,a,0,0,1-air*.26));
  for(const side of [-1,1])place('leg',side*.20,p.seat?.80:.57+h*.35,p.seat?.12:0,p.seat?-1.40:side*walk-air*.30,side*.025+dance*.15);
  place('coat:'+color,0,(p.seat?.80:.62)+h,0,.05*anim.weight+bow*.4,dance*.10);
@@ -73,6 +77,7 @@ export function avatarParts(p,t,add){
   let pitch=-side*walk*.78-air*.2,roll=side*.16;
   if(p.seat)pitch=-.7;
   if((p.item||p.toy)&&side===1)pitch=-1.05;
+  if(strike){pitch=side===1?pitch*(1-strike)-1.57*strike:pitch-strike*.7;roll-=side*strike*.12;}
   if(emote==='clap'){pitch-=blend*1.65;roll-=side*blend*(.5+.25*Math.sin(age*15));}
   if(emote==='laugh'){pitch-=blend*.95;roll-=side*blend*.22;}
   if(emote==='dab'){pitch-=blend*(side===1?.7:1.8);roll+=side*blend*(side===1?2.3:.85);}
@@ -85,7 +90,7 @@ export function avatarParts(p,t,add){
   if(cheer){roll+=side*2.45*cheer;pitch-=cheer*.35;}
   if(wave&&side===1){roll+=wave*(2.15+.28*Math.sin(age*13));pitch-=wave*.30;}
   if(dance){roll+=side*(.8+.65*dance)*blend;pitch+=side*dance*.55;}
-  place('arm:'+color,side*.44,(p.seat?1.22:1.14)+h,0,pitch,roll);
+  place('arm:'+color,side*.44,(p.seat?1.22:1.14)+h,side===1?.27*strike:0,pitch,roll);
  }
 }
 let fallbackMeshes;
