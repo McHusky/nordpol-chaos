@@ -46,7 +46,7 @@ Leitidee: Die Leute sollen nach den Wettbewerben freiwillig noch im Weihnachtsdo
 |---|---|
 | Letztes vollständiges geliefertes Archiv | `Nordpol-Chaos-v1.0.0-rc.6-GitHub-Unraid.zip` |
 | Letztes Delta | `Nordpol-Chaos-v1.0.0-rc.6-Update.zip` (nur für rc.5 als Ausgangspunkt); rc.7 wird als Git-Zweig statt als ZIP geliefert |
-| Version im Paket | `1.0.0-rc.7` (auf `main`, Merge-Commit `c3c195a`, Image `latest` und `sha-c3c195a…`) |
+| Version im Paket | `1.0.0-rc.8` auf Zweig `rc8-claude` (Pull Request nach `main`, Merge durch den Nutzer). Auf `main` liegt rc.7 (Merge-Commit `c3c195a`, Doku-Nachtrag `7f55794`, Image `latest`) |
 | Öffentlicher Repository-Link des Nutzers | https://github.com/McHusky/nordpol-chaos |
 | GitHub Actions | https://github.com/McHusky/nordpol-chaos/actions |
 | Image | `ghcr.io/mchusky/nordpol-chaos:latest` |
@@ -55,6 +55,8 @@ Leitidee: Die Leute sollen nach den Wettbewerben freiwillig noch im Weihnachtsdo
 **Wichtig:** Der Nutzer hat früher bestätigt, dass die Deployment-Kette funktioniert, v0.2 läuft und nach dem rc.2-Uhrfix das Spiel läuft. In den letzten Nachrichten bewertet er die weitere Entwicklung positiv, nennt aber konkret Grafik, Maussteuerung, Animationen und fehlenden Krampus-Ton als Schwächen. rc.6 wurde zuletzt geliefert; eine erfolgreiche Installation bzw. ein grüner GitHub-Build von rc.6 wurde danach nicht ausdrücklich bestätigt. Diese Handover-Erstellung prüft lokale Dateien, nicht das aktuelle Remote-`main` oder den Live-Container.
 
 **rc.7 (03.12.2026):** In einer neuen Umgebung mit lokal geklontem Repository entwickelt (Windows 11, Python 3.13, Node 24, Babylon lokal vendort). Erstmals lief der echte Babylon-Renderer im Browser, inklusive Screenshots aller Tageszeiten, Krampus, Quizrunde und 80 gleichzeitiger Wichtel. Ein Git-Zweig ersetzt hier das ZIP-Paket. Auf Wunsch des Nutzers wurde er als PR #1 nach `main` gemergt; GitHub Actions lief grün und hat das Image veröffentlicht. Die GitHub CLI (`gh`) ist auf dem Entwicklungsrechner installiert und angemeldet. Das Unraid-Update übernimmt der Nutzer.
+
+**rc.8 (03.12.2026, nachts):** Der Nutzer bat vor dem Schlafengehen, ohne Rückfragen selbständig weiterzumachen: Maussteuerung und Mausfang per Klick, Boxen, eine interaktivere Welt und die übrigen Punkte dieser Datei. Er arbeitet per TeamViewer: Buchstabentasten kommen dort als Sofort-Tipps an. rc.8 liegt auf Zweig `rc8-claude` mit eigenem Pull Request; das Mergen bleibt dem Nutzer überlassen. Wichtigster Fund: Babylons Szene hängte sich beim Erzeugen selbst an die Eingaben (`attachControl` im `Scene`-Konstruktor) und brach `pointerdown` ab. Dadurch kamen `mousedown`/`mouseup` und `mousemove` bei gedrückter Taste nie im Spiel an. Das erklärt den nicht funktionierenden Klick-Mausfang. Behoben über `scene.detachControl()`, abgesichert durch einen Browser-Test mit echten Mausereignissen.
 
 **Archiv-Identifikation (SHA-256, lokal geprüft):**
 
@@ -146,7 +148,7 @@ nordpol-chaos/
   handover.md                     diese Datei, neu hinzuzufügen
 ```
 
-## 5. Aktuelles Gameplay und Regeln (rc.7)
+## 5. Aktuelles Gameplay und Regeln (rc.8)
 
 ### Ablauf und Gastgeber
 
@@ -163,7 +165,13 @@ Host kann Start, Pause, Fortsetzen, vorzeitiges Ende, Raumsperre und Entfernen v
 
 ### Welt und neun Disziplinen
 
-Karte 136 × 106 Spieleinheiten (ca. 2,5-fache nominelle Fläche der ersten Karte; nicht alles begehbar). Dorfplatz, großer Baum, Marktstände, Wald, Bänke, Zäune, Häuser, Straßenlaternen, Eisfläche, Minimap. Zwei begehbare Innenräume: Bäckerei und Geschenkefabrik; andere Häuser sind Kulisse. Kollisionen mit Wänden, Fließbändern, Möbeln und Bäumen. Dächer werden im Babylon-Renderer beim Betreten ausgeblendet. Spieler dürfen sich gegenseitig überlappen, damit Eingänge mit vielen Personen nicht verstopfen. Niedrige Hindernisse derzeit auch beim Springen blockierend.
+Karte 136 × 106 Spieleinheiten (ca. 2,5-fache nominelle Fläche der ersten Karte; nicht alles begehbar). Dorfplatz, großer Baum, Marktstände, Wald, Bänke, Zäune, Häuser, Straßenlaternen, Eisfläche, Minimap. Zwei begehbare Innenräume: Bäckerei und Geschenkefabrik; andere Häuser sind Kulisse. Kollisionen mit Wänden, Fließbändern, Möbeln und Bäumen. Dächer werden im Babylon-Renderer beim Betreten ausgeblendet. Spieler dürfen sich gegenseitig überlappen, damit Eingänge mit vielen Personen nicht verstopfen. Seit rc.8 sind Bänke (Oberkante 0,8 m) überspringbar und begehbar. Zäune (1,15 m, für den Sprung mit 0,1 m Zuschlag) schafft nur ein hoher Sprung mit Lebkuchen oder niedriger Schwerkraft; man kann auch auf ihnen stehen. Gleiche Regel in `server.py` (`OBSTACLE_TOPS`, `solid`, `ground_height`) und `motion.js`. Wände, Fließbänder, Stände, Bäume und Laternen bleiben fest.
+
+**Interaktive Welt (rc.8):**
+- **Marktstände** (`market.js` und `STALL_TREATS` im Server, gleiche Reihenfolge): Kakao (+20 % Tempo), Lebkuchen (+30 % Sprungkraft), Überraschungsgeschenk. Je 12 s, 25 s Wartezeit je Spieler, nur in Lobby/Vorbereitung, endet beim Disziplinstart.
+- **Acht goldene Glöckchen** (`world-layout` `bells`, Bitmaske je Spieler). Eines hängt über einer Bank: Die Hände reichen 1,2 m über die Füße.
+- **Geschenkeregen** alle 150–240 s in Lobby/Vorbereitung, bis zu zehn Geschenke im 40er-Budget.
+- Spielerdaten (`Player.data`) haben vier neue Felder am Ende (Index 23–26: Leckerei, Restdauer, Stand-Wartezeit, Glöckchen-Maske).
 
 | Spiel-ID | Disziplin | Derzeitiger Mechanismus |
 |---|---|---|
@@ -186,7 +194,7 @@ Keine separaten Instanzen oder Teams, keine echte Schlittenphysik, keine tiefen 
 - **12 Sitzplätze** (6 Bänke à 2), serverseitig reserviert; Bewegung/Sprung steht auf; sitzende Wichtel vor Boxen geschützt.
 - **Globaler Raumchat:** begrenzter Verlauf, Rate-Limit, Reconnect. Spieler-Liste, Voice-Status, Mute einzeln/alle.
 - **Drei Spielzeuge** mit zufälligen Pickups: Schneeball-Minigun (48 Schuss, etwa 7–8/s), Geschenkewerfer (6 Geschenke, Konfetti), Dreifach-Blaster (18 Salven). Munition, Treffer, Cooldowns und Phasenbeschränkung serverseitig. Lobby/Vorbereitung und Schneeballschlacht; nicht in anderen Wettbewerben.
-- **Boxen:** Q, Schlag, kurzer Rückstoß, Umfallen ca. 1 s, Sterne, Wiederaufstehen, Schutz vor Dauerschlägen. Sichtlinie und Reichweite beachten. Rechtsklick bleibt Schubsen. Cartoon-Sturzpose, keine echte Ragdoll. Chaosaktionen in dafür vorgesehenen freien Phasen, keine unfaire Störung von Aufgaben.
+- **Boxen:** Q, Schlag, kurzer Rückstoß, Umfallen ca. 1 s, Sterne, Wiederaufstehen, Schutz vor Dauerschlägen. Sichtlinie und Reichweite beachten. Seit rc.8 mit Laufzeitausgleich: Eine 0,45-s-Positionsspur je Spieler (`trail`) lässt Treffer auch dort zählen, wo das Ziel vor 0,1–0,2 s stand. Dazu Reichweite 2,6 m, Kegel 0,45, Drehung zum Getroffenen und sofortige eigene Schlaganimation. Weiterhin nur in Lobby/Vorbereitung; ein Hinweis erklärt das während Disziplinen. Rechtsklick bleibt Schubsen. Cartoon-Sturzpose, keine echte Ragdoll. Chaosaktionen in dafür vorgesehenen freien Phasen, keine unfaire Störung von Aufgaben.
 - **Geschenke:** frei liegende gemeinsam nutzbare Gegenstände. Aufheben/ablegen/werfen. Öffnen mit H: Konfetti, Sprungfeder oder Spielzeugbonus. Vier Sprungbretter, Partyhupe (3 s Cooldown).
 - **Krampus:** privates Ereignis an eine zufällige Person, ungefähr alle 50–110 s je Raum nach Anfangswarten, mindestens 4 min je Spieler. Kein Punkt-/Steuerungsverlust, abschaltbar. rc.6 ergänzt tieferes Knurren/Rasseln, animierte Annäherung; kein Sound bei ausgeblendetem Tab. Seit rc.7 im Babylon-Renderer ein prozeduraler 3D-Krampus nur beim betroffenen Client (steigt vor der Kamera aus dem Schnee, brüllt, läuft weg, 2,7 s), aufgenommenes Gebrüll mit Synth-Fallback, Musik-Ducking. Weiterhin kein streunendes Monster, keine KI-Verfolgung; Server-Nachricht und Opt-out unverändert. Der Nutzer hatte zuvor ausdrücklich fehlenden Sound bemängelt; tatsächlichen Hörtest auf Zielbrowser nach Update noch durchführen.
 
@@ -196,14 +204,14 @@ Keine separaten Instanzen oder Teams, keine echte Schlittenphysik, keine tiefen 
 |---|---|
 | WASD / Pfeile | Bewegung relativ zur Blickrichtung |
 | Maus | Kamera direkt, wenn Mausfang aktiv |
-| Erster Linksklick oder V | Mausfang (erster Klick schießt nicht) |
+| Klick ins Bild oder V | Mausfang (der Klick schießt nicht). Lehnt der Browser ab, zuerst ohne rohe Mausbewegung erneut versuchen, dann Hinweis |
 | Weitere Linksklicks / F | Werfen / schießen, bei Spielzeug halten möglich |
 | Rechtsklick | Schubsen |
 | Esc / V | Maus freigeben, Menüs schließen entsprechend Kontext |
-| Mittlere Maustaste ziehen | Alternativer Kamera-Orbit |
+| Ziehen mit linker oder mittlerer Taste | Kamera drehen ohne Mausfang (ab 5 px Weg ist es kein Klick mehr) |
 | Mausrad | Kamera zoomen |
-| Shift / Leertaste | Sprinten / springen |
-| E / R | Interagieren bzw. Gegenstand ablegen |
+| Shift / Leertaste | Sprinten / springen (auf und über Bänke, mit Lebkuchen über Zäune) |
+| E / R | Interagieren (auch Marktstände, Glöckchen) bzw. Gegenstand ablegen |
 | Q | Boxen |
 | G / X | Spielzeug aufnehmen / verwerfen |
 | H / J | Überraschungsgeschenk öffnen / Partyhupe |
@@ -213,13 +221,13 @@ Keine separaten Instanzen oder Teams, keine echte Schlittenphysik, keine tiefen 
 | T halten | Push-to-talk nach Mikrofonfreigabe |
 | Enter | Raumchat |
 
-Mausempfindlichkeit, Y-Invertierung, FPS/Ping/Renderer-Diagnose, Grafikqualität Niedrig/Mittel/Hoch, Spielsound-Einstellung vorhanden. Kamera zieht sich vor Hindernissen heran und kehrt sanft zurück. Fokusverlust/Menüs müssen Eingaben zuverlässig zurücksetzen; Maus-/Chat-/Voice-Tasten dürfen nicht unbeabsichtigt Aktionen auslösen.
+Mausempfindlichkeit, Y-Invertierung, FPS/Ping/Renderer-Diagnose, Grafikqualität Niedrig/Mittel/Hoch, Spielsound-Einstellung vorhanden. Kamera zieht sich vor Hindernissen heran und kehrt sanft zurück. Fokusverlust/Menüs müssen Eingaben zuverlässig zurücksetzen; Maus-/Chat-/Voice-Tasten dürfen nicht unbeabsichtigt Aktionen auslösen. Seit rc.8 (`input.js`): Sofort-Tipps aus Fernwartungsprogrammen gelten bei Bewegungstasten als gehalten (`HeldKeys`, 620 ms nach dem ersten, 140 ms nach weiteren Tipps). Einzelne `movementX/Y`-Ausreißer über 160 px nach ruhiger Bewegung werden verworfen (`filterMouse`). Wichtig: Babylons Szene-Eingabe muss abgekoppelt bleiben (`detachControl`), sonst gehen die Mausereignisse wieder verloren.
 
 ### Grafik und Ton
 
 Prozedurale Low-Poly-Geometrie, Babylon GPU-Batching/Thin Instances, vereinfachte entfernte Wichtel, laufende Gelenk-/Posenanimationen. Seit rc.7: Himmelskuppel mit Farbverlauf, Licht-Paletten je Tageszeit, PCF-Echtzeitschatten (Mittel 1024, Hoch 2048, kamerafolgend), Leucht-Mesh für Fenster/Lichter mit Lichthöfen, schattierte Schneedecke, Schneefall in Schichten, Fußspuren. Wichtig für Änderungen: Materialien mit `disableLighting` zeigen nur `emissiveColor × Vertexfarbe`; Licht-Budget `hemi + sunPower·cos` unter ca. 1,0 halten, sonst verschwinden Schatten auf hellem Schnee (Test in `winter.test.js`). Winterdetails, Nordlichter, Tag/Nacht, Mond/Sterne, Schneekanten, Fensterläden, Lichterketten, Holzböden und Werkstatt, Kontaktschatten, optional Glow, Schneestaub und Treffer-/Konfettipartikel. rc.6 hat Lauf-/Sprint-, Schlag- und Rückstoßpose verbessert. Noch weit entfernt von Studio-Assets oder dem Konzeptbild. Software-Kompatibilitätsrenderer ist funktional, aber visuell reduziert und langsam (isoliert ca. 9 FPS). Nicht als Zielrenderer optimieren, ohne Babylon zu prüfen.
 
-16 synthetische Soundeffekte, einschließlich eigener Waffen-, Treffer-, Box-, Umfall-, Konfetti-, Sprung- und Krampus-Effekte; Distanzabschwächung und Stereo-Panning; separate Spielsound- und Voice-Einstellungen. Seit rc.7 zwei Wettkampf-Musikstücke und ein Krampus-Gebrüll, erzeugt mit dem PixelLab-Konto des Nutzers (Herkunft in `public/audio/README.md`), eigener Musikregler. Für Lobby/Dorf gibt es noch keine Musik (`MUSIC_TRACKS.village` ist leer). Tatsächlicher subjektiver Hörtest und Mischqualität noch offen.
+16 synthetische Soundeffekte, einschließlich eigener Waffen-, Treffer-, Box-, Umfall-, Konfetti-, Sprung- und Krampus-Effekte; Distanzabschwächung und Stereo-Panning; separate Spielsound- und Voice-Einstellungen. Seit rc.7 zwei Wettkampf-Musikstücke und ein Krampus-Gebrüll, erzeugt mit dem PixelLab-Konto des Nutzers (Herkunft in `public/audio/README.md`), eigener Musikregler. Seit rc.8 zwei ruhige Dorfstücke (`village-1/2.mp3`, ca. −18,5 LUFS, leiser als die Wettkampfmusik) in Lobby und Vorbereitung, Atemwölkchen (Mittel/Hoch) und eigene Töne für Leckereien (`treat`) und Glöckchen (`bell`). Tatsächlicher subjektiver Hörtest und Mischqualität noch offen.
 
 ## 6. Voice-Betrieb und Netzwerkbudget
 
@@ -285,11 +293,13 @@ Datei `.github/workflows/docker.yml`:
 
 ### Aktuell nachgewiesen
 
+**rc.8, 03.12.2026, lokal unter Windows 11:** Python **92/92**, `npm test` **54/54**, alle vier `*_network.py`, alle vier Lasttests, `load_test.py` (Median 137 ms, wie rc.7 auf diesem Rechner), `voice_browser.py`, `sfx_browser.py` (18 Effekte), Syntax-/Template-Prüfungen bestanden. `browser_smoke.py` mit echtem Babylon und neuem Mausblock: vor der Korrektur 3 von 6 Läufen an der Mützenprüfung gescheitert (zufälliger Startplatz außerhalb der „Niedrig“-Detailreichweite, Testfehler, nicht rc.8), danach **6 von 6 bestanden**. Echte Mausereignisse in Chromium nachgewiesen: Ziehen dreht die Kamera, Klick fängt die Maus. Im Browser-Bereich der Desktop-App ist Mausfang grundsätzlich gesperrt (`WrongDocumentError`), dort greift der Hinweis. **GitHub Actions, Docker-Image und Unraid für rc.8: noch offen**, siehe Pull Request. Details in `TEST_RESULTS.md`.
+
 **rc.7, 03.12.2026, lokal unter Windows 11:** Python **68/68**, `npm test` **38/38**, alle vier `*_network.py`, alle vier Lasttests, `load_test.py`, `voice_browser.py`, `sfx_browser.py`, Syntax-/Template-Prüfungen bestanden. `browser_smoke.py` mit echtem Babylon 6 von 7 Läufen bestanden (erster Lauf nach Chromium-Installation mit 20-s-Timeout gescheitert, danach sechs Erfolge ohne Codeänderung; in CI im ersten Anlauf grün). Echte Babylon-Darstellung mit GPU sichtgeprüft, 80 Wichtel bei 240 FPS auf Mittel und Hoch (starker Desktop). Snapshot-Intervalle unter Windows 110–137 ms statt 100 ms; derselbe Test mit rc.6 auf demselben Rechner zeigt 111–125 ms, also Plattform, nicht rc.7. **GitHub Actions nach dem Merge** ([Lauf 46997167154](https://github.com/McHusky/nordpol-chaos/actions/runs/46997167154)): komplett grün, Image-Test mit 100 Clients Median 100 ms / max. 106 ms, Babylon- und Mikrofon-Browsertest bestanden, `latest` veröffentlicht. Details in `TEST_RESULTS.md`.
 
 Früher (rc.6-Handover): `python -m unittest discover -s tests -q` 64/64, `npm test` 31/31, Unraid-Template/Paketreferenzen bestanden, vollständiges rc.6-ZIP ohne Archivfehler.
 
-Die folgenden Ergebnisse stammen aus dem dokumentierten rc.6-Entwicklungslauf (Linux-Sandbox); die rc.7-Werte stehen in `TEST_RESULTS.md`:
+Die folgenden Ergebnisse stammen aus dem dokumentierten rc.6-Entwicklungslauf (Linux-Sandbox); die aktuellen rc.8-Werte stehen in `TEST_RESULTS.md`:
 
 | Prüfung | Dokumentiertes Ergebnis / Aussagegrenze |
 |---|---|
@@ -355,6 +365,9 @@ python tests/voice_browser.py --url http://127.0.0.1:8080
 - Unbeleuchtete Babylon-Materialien (`disableLighting`) brauchen `emissiveColor`, sonst bleiben sie schwarz (rc.6-Festbeleuchtung war deshalb fast unsichtbar). Licht-Budget nicht überschreiten, sonst verschwinden die Schatten auf Schnee. Schatten-Bias/`forceBackFacesOnly` nicht entfernen, sonst Streifen auf den Platzfliesen.
 - Quiz: Wertung immer über `quiz_correct()` (angezeigte Position), nie über den Rohindex in `QUIZ`; die ersten 12 Fragen nicht umsortieren, Tests verweisen darauf.
 - Kamerafokus, Pointer Lock, Chat und Menüs dürfen nicht hängende Bewegungs-/Schusstasten verursachen. Soundeffekte deduplizieren, keine Lautstärkesprünge oder Stille durch fehlende Nutzerinteraktion verschweigen.
+- rc.8: Die Babylon-Szene hängt beim Erzeugen eigene Eingabe an und bricht `pointerdown` ab; dann kommen `mousedown`/`mouseup` nie an (kein Mausfang, kein Klickwurf, kein Ziehen). `scene.detachControl()` in `babylon-renderer.js` nie entfernen und nirgends `attachControl()` aufrufen. Abgesichert durch `tests/input.test.js` und den Mausblock in `browser_smoke.py`.
+- rc.8: Neue Sounds dürfen höchstens 0,5 s lang sein (`sfx`-Test); lieber den Sound kürzen als den Test lockern. `make_world.py` schreibt UTF-8 – unter Windows ohne `encoding='utf-8'` entstehen sonst cp1252-Dateien.
+- rc.8: `browser_smoke.py` scheiterte zufällig in etwa 40 % der Läufe beim Warten auf zwei Mützen: Auf Grafik „Niedrig“ zeichnet der Renderer Wichtel ab 19 m Kameraabstand ohne Mütze, und der Gast startet zufällig auf dem Ring um den Baum bis zu ca. 25 m entfernt. Die Mützenprüfung läuft deshalb auf „Mittel“ (32 m). `SmokeTestAssumptions` in `tests/test_rc8.py` schlägt an, wenn jemand die Detailreichweite auf „Mittel“, den Startring oder den maximalen Kamerazoom so ändert, dass das nicht mehr reicht.
 
 ## 9. Versionsgeschichte
 
@@ -371,7 +384,8 @@ python tests/voice_browser.py --url http://127.0.0.1:8080
 | v1.0.0-rc.5 | Bonk & Bounce: räumliche Sounds, Boxen/Stürze, Überraschungsgeschenke, Sprungbretter, Partyhupe |
 | v1.0.0-rc.6 | Quality & Feel: Pointer Lock/Zoom/Kamera-Kollision, Grafikdetails, Animationen, Krampus-Sound, bessere Eisphysik, automatische Checkpoints, Gzip-Snapshots |
 | v1.0.0-rc.7 | Winterzauber: Himmel, Echtzeitschatten, leuchtende Fenster/Lichter, Schneedecke, Fußspuren, 3D-Krampus mit Gebrüll, Wettkampfmusik, Quiz mit 113 Fragen und Lösungseinblendung |
-| v1.0.0-rc.8+ | Noch nicht implementiert; Vorschläge/Prioritäten in Abschnitt 10 |
+| v1.0.0-rc.8 | Dorfleben: Maus repariert (Babylon-Eingabe abgekoppelt, Klick-Mausfang, Ziehen ohne Mausfang), Fernwartungs-Tasten, Boxen mit Laufzeitausgleich, Marktstände mit Leckereien, Bänke/Zäune überspringbar, goldene Glöckchen, Geschenkeregen, Dorfmusik, Atemwölkchen |
+| v1.0.0-rc.9+ | Noch nicht implementiert; Vorschläge/Prioritäten in Abschnitt 10 |
 
 Die ursprüngliche 0.1–1.0-Roadmap ist als erste Feature-Umsetzung weitgehend abgedeckt, aber der aktuelle RC ist **keine** final freigegebene v1.0. Ein höherer Versionsname macht das Spiel nicht ausgereift.
 
@@ -382,7 +396,7 @@ Die folgenden Punkte sind Arbeitsaufträge/Vorschläge, **keine bereits implemen
 ### P0 — Qualität tatsächlich nachweisen, bevor neue Funktionen massenhaft hinzukommen
 
 - [ ] *(rc.7 teilweise: Babylon lokal ausgeführt, echte Screenshots, FPS mit 80 Wichteln gemessen, CI-Rauchtest lokal und GitHub Actions grün; Unraid nicht geprüft, Event-Loop/Speicher nicht gemessen.)* Neuesten GitHub-Stand, CI-Status und reale rc.6-Basis prüfen. Babylon installieren/ausführen, sofern neue Umgebung es erlaubt. Richtige Babylon-Screenshots und Videos statt nur Software-UI-Mocks. FPS, Frame-Time, Ping, Event-Loop-Latenz, Upload und Speicher mit wenigen sowie vielen Spielern messen.
-- [ ] Kamera und Steuerung mit echter Maus/Pointer Lock testen: Innenräume, Wandnähe, Zoom, Sprinten, seitliches Laufen, Schießen, Chat, Emotes, Fokuswechsel. Intuitive Standardwerte, klare erste Steuerungshilfe, keine störenden Kamerasprünge. Bei Bedarf Steuerung/Animation entkoppeln und lokale Prediction/Reconciliation nachschärfen.
+- [ ] *(rc.8 teilweise: Ursache des kaputten Klick-Mausfangs gefunden und behoben, Ziehen ohne Mausfang, Fernwartungs-Tasten, Ausreißerfilter, echter Maustest in Chromium; ein Mensch mit echter Maus muss es noch in Chrome/Edge/Firefox gegenprüfen.)* Kamera und Steuerung mit echter Maus/Pointer Lock testen: Innenräume, Wandnähe, Zoom, Sprinten, seitliches Laufen, Schießen, Chat, Emotes, Fokuswechsel. Intuitive Standardwerte, klare erste Steuerungshilfe, keine störenden Kamerasprünge. Bei Bedarf Steuerung/Animation entkoppeln und lokale Prediction/Reconciliation nachschärfen.
 - [ ] *(rc.7 teilweise: aufgenommenes Gebrüll, Musik mit eigenem Regler und Ducking; im Browser geladen und abgespielt, aber kein menschlicher Hörtest.)* Krampus-Ton tatsächlich im Browser hören/abspielen und bei unterschiedlichen Lautstärkeeinstellungen, AudioContext-Autoplay und Voice-Überlagerung prüfen. Opt-out, reduzierte Animation und keine extremen Lautstärken erhalten. Spielsound-Lautstärke, ggf. getrennte Regler für Musik/Effekte/Voice, zugängliche Einstellungen.
 - [ ] Performance-Budget festlegen und messen statt 60 FPS pauschal versprechen. Ziel: auf typischen Desktop-Browsern flüssig, auch mit vielen Wichteln; Frame-Time-Spitzen und Fallback klar diagnostizieren.
 
@@ -390,8 +404,8 @@ Die folgenden Punkte sind Arbeitsaufträge/Vorschläge, **keine bereits implemen
 
 - [ ] Einheitlicher Art-Stil: eigenständige hochwertige stilisierte Wichtel, runde Silhouetten, Mützen, Gesichter, Kleidung, Animationen mit Idle-Varianten, Vorwärtsneigung, Hand-/Armbewegungen, glaubwürdige Treffer-/Sturz-/Aufstehsequenzen, Emotes mit Persönlichkeit. Zufällige serverseitige Skins behalten.
 - [ ] Statt nur mehr einfache Quader: glaubwürdige Häuser mit verschneiten Schindeldächern, Tiefenstaffelung, Holzbalken, Fenstern, Marktständen, Schildern, Innenräumen, sauberer Materialpalette, Details und gut erkennbaren Laufwegen. Asset-Pipeline für eigene GLB/glTF-Modelle und Texturen erwägen; nur selbst erstellte oder eindeutig lizenzierte Assets. LOD, Instancing und Textur-/Meshbudgets berücksichtigen. Neue Assets nicht extern bei jedem Spielstart laden.
-- [x] *(rc.7 weitgehend: Schatten, Himmel, warme Fenster, Lichthöfe, Fußspuren, Wettkampfmusik. Offen: Atemwölkchen, Musik für Lobby/Dorf.)* Schönere Beleuchtung, dezente Schatten, Schnee-/Atem-/Schrittpartikel, warme Fenster, tiefer Winterhimmel, atmosphärische Musik und Ambience (abschaltbar, rechtlich nutzbare Musik). Treffer, Punkte und Interaktionen mit visuellem und akustischem Feedback kombinieren. Keine unnötigen Postprocessing-Kosten auf niedriger Qualitätsstufe.
-- [ ] Mehr begehbare Orte und kleine Geheimnisse, funktionierende Marktstände, verständliche Schilder und Orientierung; sichtbare Geometrie, Kollision, Minimap, Spawns und Erreichbarkeit gemeinsam ändern. Niedrige Hindernisse künftig glaubwürdig überspringbar machen, ohne Wandglitches.
+- [x] *(rc.7 weitgehend: Schatten, Himmel, warme Fenster, Lichthöfe, Fußspuren, Wettkampfmusik. rc.8: Atemwölkchen und Dorfmusik ergänzt.)* Schönere Beleuchtung, dezente Schatten, Schnee-/Atem-/Schrittpartikel, warme Fenster, tiefer Winterhimmel, atmosphärische Musik und Ambience (abschaltbar, rechtlich nutzbare Musik). Treffer, Punkte und Interaktionen mit visuellem und akustischem Feedback kombinieren. Keine unnötigen Postprocessing-Kosten auf niedriger Qualitätsstufe.
+- [ ] *(rc.8 teilweise: funktionierende Marktstände mit Leckereien, acht versteckte goldene Glöckchen, Bänke überspringbar/begehbar, Zäune mit hohem Sprung. Offen: neue begehbare Orte, Schilder zur Orientierung.)* Mehr begehbare Orte und kleine Geheimnisse, funktionierende Marktstände, verständliche Schilder und Orientierung; sichtbare Geometrie, Kollision, Minimap, Spawns und Erreichbarkeit gemeinsam ändern. Niedrige Hindernisse künftig glaubwürdig überspringbar machen, ohne Wandglitches.
 
 ### P1 — Wettbewerbe mit Spieltiefe, nicht nur Sammeln
 
@@ -403,7 +417,7 @@ Die folgenden Punkte sind Arbeitsaufträge/Vorschläge, **keine bereits implemen
 
 ### P2 — Soziale Sandbox und bewusst albernes Chaos
 
-- [ ] Fahrbare Schlitten (ggf. gemeinsam nutzbar), Schneeballkanonen, Bananenschalen/Ausrutschen, Rentier-Ereignisse, Geschenkeregen, Schneestürme, spontane Bonusaufgaben. Neue Gegenstände mit eigenen Sounds und gutem physischem Feedback, immer servervalidiert und begrenzt. Keine wiederholten unfairen Störungen oder blockierten Wege.
+- [ ] *(rc.8 teilweise: Geschenkeregen in Lobby/Vorbereitung.)* Fahrbare Schlitten (ggf. gemeinsam nutzbar), Schneeballkanonen, Bananenschalen/Ausrutschen, Rentier-Ereignisse, Geschenkeregen, Schneestürme, spontane Bonusaufgaben. Neue Gegenstände mit eigenen Sounds und gutem physischem Feedback, immer servervalidiert und begrenzt. Keine wiederholten unfairen Störungen oder blockierten Wege.
 - [ ] *(rc.7 teilweise: 3D-Krampus erscheint beim Erschrecken vor der eigenen Kamera; kein Streunen, keine KI, für andere unsichtbar.)* Krampus als tatsächliches stylisiertes 3D-Monster, das durchs Dorf streunt bzw. einzelne Spieler überrascht, mit räumlichem Geräusch und sinnvoller KI/Wegfindung. Nicht alle gleichzeitig erschrecken; persönliche Abschaltung konsequent respektieren. Derzeit nur Overlay.
 - [ ] Ragdoll-ähnliche Animationen verbessern; volle Physik nur mit kontrolliertem Performance-/Synchronisierungsaufwand. Mehr Interaktionen, gemeinsames Sitzen, Tanzen, Gruppenemotes, kleine versteckte Gags, soziale Treffpunkte.
 - [ ] Voice-Komfort verbessern (Sprechindikator, Regelung, Stummschaltungen, ggf. Proximity-Modus als Option); moderations- und barrierefreundlich. Keine Aufnahme ohne explizites Ziel und Zustimmung.
@@ -454,6 +468,41 @@ Nach jeder nächsten Version hier einen datierten Eintrag ergänzen und Abschnit
 - **Offen:** Hörtest, Unraid, schwache Geräte, Lobby-Musik, Atemwölkchen, Spieltiefe der Disziplinen, reale Spielertests.
 - **Lieferform:** Git-Zweig statt ZIP. Commit-Message: `feat: rc.7 winter atmosphere, 3D Krampus, music and bigger quiz`.
 - **Nächste Aufgaben:** auf Unraid mit 2–4 echten Browsern spielen, dann P1-Spieltiefe (Baum, Fabrik, Bäckerei).
+
+### 03.12.2026 — rc.8 Dorfleben
+
+- **Basis:** `main` mit `7f55794` (rc.7 + Doku-Nachtrag zum CI-Lauf). Arbeit auf Zweig `rc8-claude`, Pull Request nach `main`. Den Merge übernimmt der Nutzer.
+- **Auftrag:** Der Nutzer ging schlafen und bat, selbständig ohne Rückfragen weiterzumachen: Maussteuerung, Mausfang per Klick, Boxen, interaktivere Welt und die übrigen Punkte dieser Datei.
+- **Implementiert:**
+  - Babylon-Szene-Eingabe abgekoppelt: Hauptursache für den Mausfang und das Klick-Werfen, die nicht funktionierten.
+  - Klick fängt die Maus, Ziehen dreht die Kamera auch ohne Mausfang, Ausreißerfilter, Fehlerhinweis nur bei echtem Fehlschlag.
+  - Fernwartungs-Tasten (`input.js`).
+  - Boxen mit Laufzeitausgleich, größerer Reichweite, Drehung zum Ziel und sofortiger Animation.
+  - Marktstände mit Kakao, Lebkuchen und Überraschungsgeschenk.
+  - Überspringbare und begehbare Bänke; Zäune mit hohem Sprung.
+  - Acht goldene Glöckchen.
+  - Geschenkeregen.
+  - Dorfmusik und Atemwölkchen.
+- **Dateien:**
+  - Neu: `public/input.js`, `public/market.js`, `public/audio/village-1.mp3`, `public/audio/village-2.mp3`, `tests/test_rc8.py`, `tests/input.test.js`, `tests/market.test.js`, `tests/breath.test.js`.
+  - Geändert: `server.py`, `public/game.js`, `public/babylon-renderer.js`, `public/motion.js`, `public/visuals.js`, `public/atmosphere.js`, `public/sfx.js`, `public/music.js`, `public/index.html`, `scripts/make_world.py`, `public/world-layout.json/.js` (`bells`), `tests/browser_smoke.py` (Mausblock, Mützenprüfung auf „Mittel“), `tests/winter.test.js`, `.github/workflows/docker.yml`, Doku.
+  - Keine Datenmigration. Die Spielerdaten im Snapshot haben vier Felder mehr.
+- **Entscheidungen:**
+  - Boxen bleibt auf Lobby/Vorbereitung beschränkt, weil ein bestehender Test das Boxen in Disziplinen verbietet; ein Hinweis erklärt das.
+  - Leckereien und Glöckchen wirken nur außerhalb der Disziplinen, damit die Wertung fair bleibt; der Kakao-Schub endet beim Disziplinstart.
+  - Zäune erhalten einen Sprungzuschlag (1,25 m statt 1,15 m), damit nur ein hoher Sprung sie überwindet (normale Sprunghöhe ca. 1,15 m bei 20 Hz).
+  - Dorfmusik bewusst leiser abgemischt (ca. −18,5 LUFS).
+  - Atemwölkchen auf Niedrig aus.
+  - Die Glocke ist kürzer als gewünscht, weil der bestehende Soundtest Effekte über 0,5 s verbietet.
+- **Tests:** siehe Abschnitt 8 und `TEST_RESULTS.md`.
+- **GitHub-/Unraid-Status:** Zweig gepusht, Pull Request offen; CI-Ergebnis siehe Pull Request. Unraid unbekannt.
+- **Offen:**
+  - Echte Maus in mehreren Browsern und über TeamViewer durch einen Menschen.
+  - Hörtest der Dorfmusik.
+  - Atemwölkchen sind dezent und nur im Profil gut sichtbar.
+  - Spieltiefe der Disziplinen, streunender Krampus, Schlitten.
+  - Reale Spielertests.
+- **Nächste Aufgaben:** Pull Request prüfen und mergen; mit 2–4 echten Browsern Maus, Boxen, Stände und Glöckchen spielen; dann P1-Spieltiefe.
 
 ### Vorlage für den nächsten Eintrag
 

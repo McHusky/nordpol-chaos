@@ -1,21 +1,27 @@
-# Update auf Nordpol Chaos 1.0.0-rc.7 – Winterzauber
+# Update auf Nordpol Chaos 1.0.0-rc.8 – Dorfleben
 
-Das Update baut auf rc.6 auf. Es wurde über Pull Request #1 (Zweig `rc7-claude`) nach `main` gemergt; GitHub Actions hat das Image getestet und als `latest` veröffentlicht. Die Schritte 1 und 2 sind damit bereits erledigt.
+Das Update baut auf rc.7 auf (Zweig `rc8-claude`, Pull Request nach `main`). Was rc.7 gebracht hat, steht im [Changelog](CHANGELOG.md).
 
-1. ✓ Zweig `rc7-claude` nach `main` gemergt (PR #1). Neue Dateien: `public/atmosphere.js`, `public/krampus.js`, `public/music.js`, `public/audio/` (zwei Musikstücke, Krampus-Gebrüll, Herkunftsnachweis), `tests/test_winter.py`, `tests/winter.test.js`. Der Workflow `.github/workflows/docker.yml` prüft zusätzlich die Syntax der drei neuen Module.
-2. ✓ GitHub Actions auf `main` grün, Image veröffentlicht. Alle bisherigen und neuen Tests müssen grün sein, bevor ein Image veröffentlicht wird.
-3. Laufende Partien beenden, den Unraid-Container aktualisieren, Browser vollständig neu laden. Im Startmenü steht `v1.0.0-rc.7`. Gleiches Image (`ghcr.io/mchusky/nordpol-chaos:latest`), gleiche Ports, gleiches Template, keine neuen Umgebungsvariablen. Ein Neustart beendet laufende Partien. Das Image wird durch die Musik um etwa 3,2 MB größer.
+1. Pull Request `rc8-claude` → `main` prüfen und mergen. Neue Dateien: `public/input.js`, `public/market.js`, `public/audio/village-1.mp3`, `public/audio/village-2.mp3`, `tests/test_rc8.py`, `tests/input.test.js`, `tests/market.test.js`, `tests/breath.test.js`. Der Workflow `.github/workflows/docker.yml` prüft zusätzlich die Syntax von `input.js` und `market.js`.
+2. GitHub Actions auf `main` abwarten. Erst wenn alle bisherigen und neuen Tests grün sind, wird das Image veröffentlicht.
+3. Laufende Partien beenden, den Unraid-Container aktualisieren und den Browser vollständig neu laden. Im Startmenü steht `v1.0.0-rc.8`.
+   - Image (`ghcr.io/mchusky/nordpol-chaos:latest`), Ports und Template bleiben gleich; es gibt keine neuen Umgebungsvariablen.
+   - Ein Neustart beendet laufende Partien.
+   - Die Dorfmusik macht das Image um etwa 4,2 MB größer.
 
 ## Was du direkt ausprobieren kannst
 
-- **Tageszeiten:** Eine Partie starten und Tag, Dämmerung und Nacht ansehen. Tagsüber werfen Häuser, Baum und Wichtel Schatten. In Dämmerung und Nacht leuchten Fenster, Laternen, Baumstern und Lichterketten mit Lichthöfen. Grafikstufe Hoch zeigt die schärfsten Schatten, Mittel ist der Kompromiss, Niedrig verzichtet auf Schatten und Glow.
-- **Schnee:** Über den Dorfplatz laufen und sich umdrehen. Die Fußspuren verblassen nach einigen Sekunden. Drinnen und auf der Eisfläche gibt es keine Spuren.
-- **Krampus:** Ton einschalten und warten (der Server wählt wie bisher zufällig, frühestens nach der Anfangswartezeit, höchstens alle vier Minuten pro Person). Der Krampus steigt vor dir aus dem Schnee, brüllt und läuft davon. Wer ihn nicht möchte, schaltet ihn wie bisher in der Spielerliste ab. Bei reduzierter Bewegung im Betriebssystem entfällt der Kamerawackler.
-- **Musik:** Während der Disziplinen läuft Wettkampfmusik. Der 🎵-Regler im Startmenü und im HUD stellt nur die Musik leiser oder lauter; die Ton-Taste schaltet alles ab. In Lobby und Pause bleibt es bei der Winter-Ambience.
-- **Quiz:** Unter „Eigene Auswahl“ nur das Weihnachtsquiz aktivieren. Nach jeder Frage erscheint die Lösung, mit „Richtig“ oder „Leider falsch“, wenn du geantwortet hast. Innerhalb einer Partie wiederholen sich die 113 Fragen erst, wenn alle gestellt wurden.
+- **Maus:** Einmal ins Bild klicken – die Maus ist gefangen, ohne dass geworfen wird. Esc gibt sie frei. Ohne Mausfang dreht Ziehen mit gedrückter linker oder mittlerer Taste die Kamera. Das klappt auch über TeamViewer oder wenn der Browser den Mausfang verweigert.
+- **Fernsteuerung:** Über TeamViewer W gedrückt halten. Der Wichtel läuft gleichmäßig, statt zu stottern.
+- **Boxen:** In der Lobby neben einen laufenden Mitspieler stellen und Q drücken. Der Treffer zählt dort, wo du ihn gesehen hast. Während einer Disziplin erscheint ein Hinweis, warum Boxen gerade nicht geht.
+- **Marktstände:** Mit E am Kakao-Stand wirst du schneller, am Lebkuchen-Stand springst du höher, am Geschenke-Stand gibt es ein Überraschungsgeschenk. Nach jeder Leckerei sind 25 s Pause; der Hinweis zeigt die Restzeit.
+- **Springen:** Über eine Bank springen oder darauf stehen bleiben. Mit Lebkuchen kommst du auch über Zäune.
+- **Goldene Glöckchen:** Acht Stück sind versteckt, unter anderem hinter Häusern, beim Schneemann und eines hoch über einer Bank. E läutet sie. Wer alle acht findet, wird angekündigt.
+- **Geschenkeregen:** In der Lobby ein paar Minuten warten. Dann fallen Geschenke auf den Dorfplatz.
+- **Dorfmusik und Atem:** Ton einschalten. In der Lobby läuft jetzt ruhige Musik; der 🎵-Regler gilt für Dorf- und Wettkampfmusik. Auf Grafik Mittel oder Hoch sieht man kleine Atemwölkchen.
 
 ## Betrieb und Tests
 
-Keine Änderung am Netzwerkprotokoll außer dem zusätzlichen Snapshot-Feld `quizReveal`; ältere Clients ignorieren es. Musik und Gebrüll werden vom eigenen Server geladen, keine externen Dienste. Die Schatten kosten GPU-Zeit: auf schwachen Laptops zuerst Mittel oder Niedrig verwenden.
+Das Netzwerkprotokoll bleibt kompatibel: Die Spielerdaten haben vier zusätzliche Felder am Ende, die ältere Clients ignorieren. Alle neuen Spielregeln (Leckereien, Glöckchen, Sprünge über Hindernisse, Geschenkeregen) prüft der Server. Externe Dienste werden nicht genutzt.
 
-`TEST_RESULTS.md` trennt lokal nachgewiesene Ergebnisse von offenen Prüfungen. Diesmal liefen der echte Babylon-Renderer in einem Browser, eine Quizrunde mit Musik und ein Leistungstest mit 80 Wichteln lokal unter Windows. Docker, Unraid und reale Mitspieler über das Internet sind weiter offen. Rollback über das zuvor gebaute rc.6-Image bzw. `sha-`-Tag.
+`TEST_RESULTS.md` trennt lokal nachgewiesene Ergebnisse von offenen Prüfungen. Diesmal liefen alle Unit-, Netzwerk-, Last- und Browsertests lokal unter Windows. Neu ist eine Prüfung mit echten Mausereignissen in Chromium. Docker, Unraid und reale Mitspieler über das Internet sind weiter offen. Rollback über das rc.7-Image (`sha-`-Tag des vorherigen `main`-Laufs).

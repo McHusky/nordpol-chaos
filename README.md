@@ -1,6 +1,6 @@
 # Nordpol Chaos
 
-**Version 1.0.0-rc.7** – Release-Kandidat der Weihnachtsolympiade, selbst hostbares 3D-Multiplayer-Browsergame. Eigenständiges Design mit prozeduralen Modellen, ohne Original-Assets des Steam-Spiels.
+**Version 1.0.0-rc.8** – Release-Kandidat der Weihnachtsolympiade, selbst hostbares 3D-Multiplayer-Browsergame. Eigenständiges Design mit prozeduralen Modellen, ohne Original-Assets des Steam-Spiels.
 
 Ein verschneites Dorf, 4.608 zufällige Wichtel-Kombinationen, neun Disziplinen, freies Chaos und eine Gesamtwertung. Einladungslink statt Installation oder Accounts. Desktop-Browser, Tastatur und Maus. Bis zu 100 Plätze pro Raum; 100 simulierte WebSocket-Verbindungen wurden getestet, nicht 100 echte 3D-Browser über das Internet.
 
@@ -10,7 +10,7 @@ Ein verschneites Dorf, 4.608 zufällige Wichtel-Kombinationen, neun Disziplinen,
 
 - Bestehende Installation: Dateien auf GitHub übernehmen, Actions abwarten, Unraid **Check for Updates** / **Update**. Kein neues Template und keine neue Portfreigabe erforderlich.
 - Neue Installation: [Unraid-Setup](UNRAID_SETUP_DE.md), [XML-Template](unraid-templates/nordpol-chaos.xml).
-- [Update auf rc.7](UPDATE_1.0_DE.md) · [Testprotokoll](TEST_RESULTS.md) · [Changelog](CHANGELOG.md)
+- [Update auf rc.8](UPDATE_1.0_DE.md) · [Testprotokoll](TEST_RESULTS.md) · [Changelog](CHANGELOG.md)
 
 Wichtig: Ein Neustart beendet laufende Partien. Automatische Container-Updates während der Veranstaltung deaktivieren. Dieses Paket erstellt keinen GitHub-Commit oder externen Build selbst.
 
@@ -61,15 +61,15 @@ Alle Punktentscheidungen und Objektinteraktionen werden serverseitig geprüft. D
 |---|---|
 | Laufen | WASD / Pfeiltasten |
 | Sprinten | Shift |
-| Springen | Leertaste |
-| Interagieren / aufheben / abgeben | E |
+| Springen | Leertaste (über und auf Bänke; mit Lebkuchen auch über Zäune) |
+| Interagieren / aufheben / abgeben | E (auch Marktstände und goldene Glöckchen) |
 | Werfen | F oder Mausklick |
-| Boxen (freies Spiel) | Q |
+| Boxen (Lobby und Vorbereitung) | Q |
 | Schubsen | Rechtsklick |
 | Überraschungsgeschenk öffnen | H (mit Geschenk in der Hand) |
 | Partyhupe | J |
 | Gegenstand ablegen | R |
-| Kamera drehen | Erster Linksklick oder V: Mausfang; Esc/V: Freigabe; alternativ mittlere Maustaste ziehen |
+| Kamera drehen | Klick ins Bild oder V: Mausfang; Esc/V: Freigabe; ohne Mausfang mit gedrückter linker oder mittlerer Maustaste ziehen |
 | Kamera zoomen | Mausrad |
 | Emotes | B (Menü) oder 1–9 (Schnellwahl) |
 | Spielzeug aufnehmen / verwerfen | G / X |
@@ -79,6 +79,17 @@ Alle Punktentscheidungen und Objektinteraktionen werden serverseitig geprüft. D
 | Raumchat | Enter |
 
 In Lobby und Vorbereitung gibt es synchronisierte, frei liegende Geschenke sowie die Geschenkekiste. Aufheben mit E, werfen mit F, ablegen mit R. Geschenke können nach dem Wurf wieder aufgesammelt werden, sofern Platz und Position gültig sind. Während Disziplinen bleiben Aufgabenobjekte an die Regeln gebunden. Die Ton-Taste schaltet Wind, Musik, Spielsignale und Waffensounds unabhängig vom Sprachchat an/aus; die Musiklautstärke hat einen eigenen Regler (🎵). Beim erstmaligen Raumbeitritt wird der Ton nach Möglichkeit per Benutzerinteraktion aktiviert; die persönliche Einstellung wird gespeichert. Grafikqualität (Niedrig/Mittel/Hoch), FPS und Ping sind im Spiel sichtbar.
+
+## Dorfleben (rc.8)
+
+- **Maus repariert:** Babylon hatte die Mausereignisse geschluckt, deshalb funktionierten Klick zum Mausfang, Klick zum Werfen und Ziehen nicht zuverlässig. Jetzt: Klick ins Bild fängt die Maus, Ziehen mit gedrückter Taste dreht die Kamera auch ohne Mausfang (Fernwartung, gesperrter Mausfang). Einzelne Ausreißer der Mausbewegung werden gefiltert.
+- **Fernsteuerung:** Tasten, die Fernwartungsprogramme wie TeamViewer als Sofort-Tipps senden, gelten beim Laufen als gehalten. Das Laufen ruckelt nicht mehr.
+- **Boxen:** Treffer zählen dort, wo man den Gegner gesehen hat (Laufzeitausgleich), etwas größere Reichweite, man dreht sich zum Getroffenen. Der eigene Schlag ist sofort sichtbar. Während einer Disziplin erklärt ein Hinweis, warum Q nichts tut.
+- **Marktstände:** E am Kakao-Stand macht 12 s schneller, am Lebkuchen-Stand 12 s sprungstärker, am Geschenke-Stand gibt es ein Überraschungsgeschenk. Nur in Lobby und Vorbereitung, 25 s Wartezeit, vom Server geprüft. Waren auf den Theken und Schilder über den Ständen.
+- **Springen:** Über Bänke springen und darauf stehen; Zäune nur mit hohem Sprung (Lebkuchen, niedrige Schwerkraft). Wände, Fließbänder und Stände bleiben fest.
+- **Goldene Glöckchen:** acht versteckte Glöckchen im Dorf, eines hoch über einer Bank. E läutet sie; wer alle findet, wird angekündigt und trägt ein 🔔 vor dem Namen.
+- **Geschenkeregen:** Alle paar Minuten fallen in Lobby und Vorbereitung bis zu zehn Geschenke auf den Dorfplatz.
+- **Atmosphäre:** ruhige Dorfmusik in Lobby und Vorbereitung (leiser als die Wettkampfmusik), Atemwölkchen vor den Gesichtern der Wichtel (Grafik Mittel und Hoch).
 
 ## Winterzauber (rc.7)
 
