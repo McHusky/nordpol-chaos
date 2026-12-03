@@ -1,8 +1,8 @@
 # Nordpol Chaos
 
-**Version 1.0.0-rc.10** – Release-Kandidat der Weihnachtsolympiade, selbst hostbares 3D-Multiplayer-Browsergame. Eigenständiges Design mit prozeduralen Modellen, ohne Original-Assets des Steam-Spiels.
+**Version 1.0.0-rc.11** – Release-Kandidat der Weihnachtsolympiade, selbst hostbares 3D-Multiplayer-Browsergame. Eigenständiges Design mit prozeduralen Modellen, ohne Original-Assets des Steam-Spiels.
 
-Ein verschneites Dorf, 4.608 zufällige Wichtel-Kombinationen, neun Disziplinen, freies Chaos und eine Gesamtwertung. Einladungslink statt Installation oder Accounts. Desktop-Browser, Tastatur und Maus. Bis zu 100 Plätze pro Raum; 100 simulierte WebSocket-Verbindungen wurden getestet, nicht 100 echte 3D-Browser über das Internet.
+Ein verschneites Dorf mit Nordwiese und Weihnachtsmann, 4.608 zufällige Wichtel-Kombinationen, elf Disziplinen, freies Chaos und eine Gesamtwertung. Einladungslink statt Installation oder Accounts. Desktop-Browser, Tastatur und Maus. Bis zu 100 Plätze pro Raum; 100 simulierte WebSocket-Verbindungen wurden getestet, nicht 100 echte 3D-Browser über das Internet.
 
 ## Schnellstart auf Unraid
 
@@ -10,7 +10,7 @@ Ein verschneites Dorf, 4.608 zufällige Wichtel-Kombinationen, neun Disziplinen,
 
 - Bestehende Installation: Dateien auf GitHub übernehmen, Actions abwarten, Unraid **Check for Updates** / **Update**. Kein neues Template und keine neue Portfreigabe erforderlich.
 - Neue Installation: [Unraid-Setup](UNRAID_SETUP_DE.md), [XML-Template](unraid-templates/nordpol-chaos.xml).
-- [Update auf rc.9](UPDATE_1.0_DE.md) · [Testprotokoll](TEST_RESULTS.md) · [Changelog](CHANGELOG.md)
+- [Update auf rc.11](UPDATE_1.0_DE.md) · [Testprotokoll](TEST_RESULTS.md) · [Changelog](CHANGELOG.md)
 
 Wichtig: Ein Neustart beendet laufende Partien. Automatische Container-Updates während der Veranstaltung deaktivieren. Dieses Paket erstellt keinen GitHub-Commit oder externen Build selbst.
 
@@ -29,15 +29,15 @@ Pro Runde: 30 s Vorbereitung, 250 s Wettbewerb, 20 s Auswertung. Lobbyzeit und v
 
 ### Rundenplan
 
-- **Klassisch + Abwechslung:** erste sechs bekannte Spiele, bei längerer Partie folgen die drei neuen Spiele und anschließend gemischte Neuner-Zyklen ohne direkte Wiederholung am Zykluswechsel.
-- **Zufallsauswahl:** zufällige Reihenfolge aus allen neun Disziplinen; 30 Minuten enthalten sechs davon. Ab einer Stunde kommen alle neun vor.
+- **Klassisch + Abwechslung:** Die ersten sechs Runden sind Baum schmücken, Rentierschlitten-Rennen, Geschenkefabrik, Schneeballschlacht, Tannenbaum-Weitwurf und Plätzchen backen (seit rc.11). Bei längerer Partie folgen die übrigen fünf in zufälliger Reihenfolge und anschließend gemischte Elfer-Zyklen ohne direkte Wiederholung am Zykluswechsel.
+- **Zufallsauswahl:** zufällige Reihenfolge aus allen elf Disziplinen; 30 Minuten enthalten sechs davon. Ab einer Stunde kommen alle elf vor.
 - **Eigene Auswahl:** Gastgeber aktiviert mindestens eine Disziplin. Die Auswahl wird in der Reihenfolge der Checkliste wiederholt, bis die Partiezeit erreicht ist. Gut für gezielte Einzeltests.
 
 In längeren Partien kommen zusätzlich Turbo (25 % höhere Bewegungsgeschwindigkeit) und Mondschwerkraft (höhere, längere Sprünge) vor. Tag, Dämmerung und Nacht wechseln nach Runden. Lichtstimmungen und Nordlichter benötigen Babylon.js.
 
 ## Erweiterte Welt (rc.3)
 
-Die begehbare Karte umfasst 136 × 106 Spieleinheiten (ca. 2,5-mal die alte Fläche). Bäckerei und Geschenkefabrik sind begehbare Innenräume. Andere Häuser sind weiterhin Kulisse und nicht betretbar. Wände, Möbel, Fließbänder, Bäume und Zäune haben gemeinsame Kollisionsdaten auf Client und Server; niedrige Hindernisse blockieren auch beim Springen. In der Fabrik bewegen sich die Spielzeuge serverseitig auf zwei Fließbändern. Die vier NPC-Wichtel sind animierte Dekoration, keine KI-Mitspieler. Die Babylon-Dächer werden beim Betreten ausgeblendet; der Kompatibilitätsrenderer nutzt offene Dächer. Die Modelle sind weiterhin prozeduraler Low-Poly-Stil.
+Die begehbare Karte umfasst 136 × 106 Spieleinheiten (ca. 2,5-mal die alte Fläche), seit rc.11 mit der Nordwiese 136 × 171. Bäckerei und Geschenkefabrik sind begehbare Innenräume. Andere Häuser sind weiterhin Kulisse und nicht betretbar. Wände, Möbel, Fließbänder, Bäume und Zäune haben gemeinsame Kollisionsdaten auf Client und Server; niedrige Hindernisse blockieren auch beim Springen. In der Fabrik bewegen sich die Spielzeuge serverseitig auf zwei Fließbändern. Die vier NPC-Wichtel sind animierte Dekoration, keine KI-Mitspieler. Die Babylon-Dächer werden beim Betreten ausgeblendet; der Kompatibilitätsrenderer nutzt offene Dächer. Die Modelle sind weiterhin prozeduraler Low-Poly-Stil.
 
 ## Disziplinen
 
@@ -51,9 +51,11 @@ Die begehbare Karte umfasst 136 × 106 Spieleinheiten (ca. 2,5-mal die alte Flä
 | Eis-Arena | Goldene Sterne auf der Eisfläche sammeln. | 5 je Stern |
 | Nordpol-Rundlauf | Acht Checkpoints in Reihenfolge anlaufen, jeweils mit E bestätigen. | 5 je Checkpoint, 20 zusätzlich je Runde |
 | Sternenschatzsuche | Sterne im ganzen Dorf finden und mit E einsammeln. | 10 je Stern |
+| Rentierschlitten-Rennen | Auf der Nordwiese aus der Startaufstellung nach Countdown 8 Runden fahren (W Gas, A/D lenken, Shift schneller). Die 16 Tore zählen nur der Reihe nach. Tiefschnee neben der Bahn bremst, goldene Turbo-Felder beschleunigen. | 5 je Tor, 20 zusätzlich je Runde, Zielbonus 60/50/40/30/25/20, danach 15 |
+| Tannenbaum-Weitwurf | Tanne am Stapel holen (E), F oder Maustaste halten und bei voller Kraft loslassen; mit Anlauf etwas weiter. Gemessen ab der roten Linie, Übertreten und Würfe ins Aus zählen nicht. | 1 je Meter, jeder gültige Wurf zählt |
 | Weihnachtsquiz | Auf Antwortfeld A, B oder C gehen und E drücken. Fünf Fragen je Runde aus einem Pool von 113, innerhalb einer Partie ohne Wiederholung, Antworten in gemischter Reihenfolge. Nach jeder Frage wird die Lösung eingeblendet. | 20 je richtiger Antwort |
 
-Alle Punktentscheidungen und Objektinteraktionen werden serverseitig geprüft. Die Eis-Arena ist ein Sammelspiel auf einer Eisfläche, keine vollständige Eislaufphysik. Der Rundlauf ist ein Laufparcours, kein Schlittenrennen. Die Spiele sind bewusst unkomplizierte, gemeinsame Wettbewerbe, keine separaten Level. Ab rc.9 zählt jede Runde zusätzlich für ein Team (siehe unten). In den letzten 30 Sekunden jeder Disziplin gibt es doppelte Punkte.
+Alle Punktentscheidungen und Objektinteraktionen werden serverseitig geprüft. Die Eis-Arena ist ein Sammelspiel auf einer Eisfläche, keine vollständige Eislaufphysik. Der Rundlauf ist ein Laufparcours im Dorf; das Schlittenrennen findet auf der Nordwiese statt. Die Spiele sind bewusst unkomplizierte, gemeinsame Wettbewerbe, keine separaten Level. Ab rc.9 zählt jede Runde zusätzlich für ein Team (siehe unten). In den letzten 30 Sekunden jeder Disziplin gibt es doppelte Punkte.
 
 ## Steuerung
 
@@ -63,7 +65,7 @@ Alle Punktentscheidungen und Objektinteraktionen werden serverseitig geprüft. D
 | Sprinten | Shift |
 | Springen | Leertaste (über und auf Bänke; mit Lebkuchen auch über Zäune) |
 | Interagieren / aufheben / abgeben | E (auch Marktstände und goldene Glöckchen) |
-| Werfen | F oder Mausklick |
+| Werfen | F oder Mausklick (Tannenbaum-Weitwurf: gedrückt halten, dann loslassen) |
 | Boxen (Lobby und Vorbereitung) | Q |
 | Schubsen | Rechtsklick |
 | Überraschungsgeschenk öffnen | H (mit Geschenk in der Hand) |
@@ -79,6 +81,12 @@ Alle Punktentscheidungen und Objektinteraktionen werden serverseitig geprüft. D
 | Raumchat | Enter |
 
 In Lobby und Vorbereitung gibt es synchronisierte, frei liegende Geschenke sowie die Geschenkekiste. Aufheben mit E, werfen mit F, ablegen mit R. Geschenke können nach dem Wurf wieder aufgesammelt werden, sofern Platz und Position gültig sind. Während Disziplinen bleiben Aufgabenobjekte an die Regeln gebunden. Die Ton-Taste schaltet Wind, Musik, Spielsignale und Waffensounds unabhängig vom Sprachchat an/aus; die Musiklautstärke hat einen eigenen Regler (🎵). Beim erstmaligen Raumbeitritt wird der Ton nach Möglichkeit per Benutzerinteraktion aktiviert; die persönliche Einstellung wird gespeichert. Grafikqualität (Niedrig/Mittel/Hoch), FPS und Ping sind im Spiel sichtbar. Die Steuerungshilfe unten links klappt nach 75 Sekunden ein; „Steuerung zeigen“ holt sie zurück, die Wahl wird gespeichert.
+
+## Nordwiese und Weihnachtsmann (rc.11)
+
+- **Nordwiese:** Hinter dem Dorf führt ein Torbogen auf eine große verschneite Wiese mit ovaler Schlittenbahn (268 m, 16 Lichtertore, Turbo-Felder, Schneewall) und einem Wurfplatz mit Weitenmarken im Innenfeld. Die Minimap zeigt dort eine eigene Karte.
+- **Weihnachtsmann:** steht mit Schlitten, fünf Rentieren und Rudolph am Eingang der Wiese. In Lobby und Vorbereitung gibt er mit E ein Geschenk (alle 45 s pro Wichtel). Kurz vor jedem Geschenkeregen fliegt er mit dem Schlitten über den Dorfplatz. Beim Rennen schwenkt er die Startflagge, beim Weitwurf ist er Schiedsrichter.
+- **Rentierschlitten-Rennen** und **Tannenbaum-Weitwurf** als neue Disziplinen (siehe Tabelle oben), mit Countdown, Platzierung, Kraftanzeige und Weitenschildern.
 
 ## Look & Feel (rc.10)
 
@@ -215,6 +223,7 @@ npm test
 python tests/release_network.py
 python tests/team_network.py
 python tests/world_network.py
+python tests/nordwiese_network.py
 python tests/world_load.py
 python tests/social_network.py
 python tests/voice_load.py

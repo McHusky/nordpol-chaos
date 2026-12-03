@@ -5,11 +5,20 @@ import {avatarMeshes,avatarParts,COLORS,HATS,SKINS} from './avatar.js';
 import {GLOW_COLORS,splitByColors,vivid,palette,skyDome,skyColor,snowField,Footprints,breathPuffs,FallingGifts} from './atmosphere.js';
 import {krampusMeshes,krampusParts,krampusRoamParts,KRAMPUS_SECONDS} from './krampus.js';
 import {TEAMS,teamRing} from './teams.js';
+import {santaMeshes,reindeerMeshes,sleighMeshes,firMeshes,santaParts,sleighTeamParts,santaFlight,flyingSantaParts,SEAT_BACK} from './santa.js';
+import {partMatrix} from './avatar.js';
+import {tossFlight} from './nordwiese.js';
 const ITEMS=['gift','toy','ornament','cookie','dough','snow',...['red','green','blue'].flatMap(c=>['toy-'+c,'gift-'+c]),...['red','blue','gold'].map(c=>'ornament-'+c)];
-const capacity=key=>key.startsWith('elf:')?256:key.startsWith('far:')?128:key==='shot'||key==='present'?512:key.startsWith('confetti:')?256:key==='flake'||key==='footprint'?440:key.startsWith('krampus:')?4:key==='halo'?64:key==='breath'?90:key.startsWith('team:')?128:160;
+// rc.11: Santa exists twice at most (standing or flying), detailed racing sleighs are capped
+// at DETAILED_SLEIGHS (two reindeer each) plus the parked and the flying team of five.
+const DETAILED_SLEIGHS=40;
+const capacity=key=>key.startsWith('santa:')?4:key==='deer:leg'?4*(2*DETAILED_SLEIGHS+10):key.startsWith('deer:')?2*DETAILED_SLEIGHS+10:key==='sleigh:big'?2:key.startsWith('sleigh:')?110:key==='fir:tree'?256:key.startsWith('elf:')?256:key.startsWith('far:')?128:key==='shot'||key==='present'?512:key.startsWith('confetti:')?256:key==='flake'||key==='footprint'?440:key.startsWith('krampus:')?4:key==='halo'?64:key==='breath'?90:key.startsWith('team:')?128:160;
 // Shadows: map size and the world-space square around the player they cover.
 const QUALITY={low:{scale:1.65,snow:50,lod:19,fx:50,shadow:0,shadowSize:0,glow:false,prints:0,breath:0},medium:{scale:1.15,snow:170,lod:32,fx:100,shadow:1024,shadowSize:56,glow:true,prints:260,breath:45},high:{scale:1,snow:320,lod:42,fx:140,shadow:2048,shadowSize:74,glow:true,prints:440,breath:90}};
 const C3=(B,c)=>{const n=parseInt(c.replace('#',''),16);return new B.Color3((n>>16&255)/255,(n>>8&255)/255,(n&255)/255);};
+// rc.11: the fir on the shoulder (top pointing backwards), swung further back while charging.
+export function firCarry(p){const c=Math.cos(p.a),s=Math.sin(p.a),dx=.42,dz=.05;return partMatrix(p.x+dx*c+dz*s,p.y+1.28,p.z-dx*s+dz*c,p.a,-1.2-.7*(p.charge||0),.1,.85);}
+const PARKED=WORLD.props.filter(q=>q[6]==='sleigh').map(([x,z])=>[x,z]);
 // Babylon owns the persistent GPU buffers. Geometry is generated once per model,
 // never once per player per frame. Thin instances batch actors by color and pose.
 export class BabylonRenderer {
@@ -98,8 +107,13 @@ export class BabylonRenderer {
   const km=new B.StandardMaterial('krampus eyes',this.scene);km.disableLighting=true;km.emissiveColor=new B.Color3(1,.9,.7);this.groups.get('krampus:eyes').mesh.material=km;
   const ks=this.groups.get('krampus:shadow').mesh;ks.material=sm;ks.hasVertexAlpha=true;const kc=ks.getVerticesData(B.VertexBuffer.ColorKind);for(let i=3;i<kc.length;i+=4)kc[i]=.38;ks.setVerticesData(B.VertexBuffer.ColorKind,kc);
   this.krampus=null;
+  // rc.11: Santa, reindeer, racing sleighs and the throwing fir (thin instances like the elves).
+  for(const parts of [santaMeshes(),reindeerMeshes(),sleighMeshes(),firMeshes()])for(const [key,g] of parts)this.batch(key,g);
+  for(const key of ['santa:shadow','sleigh:shadow']){const m=this.groups.get(key).mesh;m.material=sm;m.hasVertexAlpha=true;const c=m.getVerticesData(B.VertexBuffer.ColorKind);for(let i=3;i<c.length;i+=4)c[i]=.36;m.setVerticesData(B.VertexBuffer.ColorKind,c);}
+  const rm=new B.StandardMaterial('rudolph nose',this.scene);rm.disableLighting=true;rm.emissiveColor=new B.Color3(1,.25,.3);this.groups.get('deer:rudolph').mesh.material=rm;
+  this.nordwiese=null;
   // Optional selective bloom (medium/high): festive lights, windows, sky lights, Krampus eyes.
-  try{if(B.GlowLayer){this.glow=new B.GlowLayer('festive glow',this.scene,{mainTextureRatio:.5,blurKernelSize:16});this.glow.intensity=.45;for(const m of [this.lightDecor,this.moon,this.aurora,this.groups.get('krampus:eyes').mesh])this.glow.addIncludedOnlyMesh(m);
+  try{if(B.GlowLayer){this.glow=new B.GlowLayer('festive glow',this.scene,{mainTextureRatio:.5,blurKernelSize:16});this.glow.intensity=.45;for(const m of [this.lightDecor,this.moon,this.aurora,this.groups.get('krampus:eyes').mesh,this.groups.get('deer:rudolph').mesh])this.glow.addIncludedOnlyMesh(m);
    // The glow pass only knows the emissive colour, so every bulb bloomed white. Rendering the
    // bulbs with their own vertex-coloured material makes red bulbs glow red (rc.10).
    this.glow.referenceMeshToUseItsOwnMaterial(this.lightDecor);}}catch(e){console.warn('Glow unavailable',e.message);}
@@ -125,7 +139,7 @@ export class BabylonRenderer {
  batch(name,g){const mesh=this.mesh(name,g),limit=capacity(name),matrices=new Float32Array(limit*16);mesh.alwaysSelectAsActiveMesh=true;mesh.thinInstanceSetBuffer('matrix',matrices,16,false);mesh.thinInstanceCount=0;mesh.isVisible=false;this.groups.set(name,{mesh,matrices,count:0,limit});}
  add(key,x,y,z,a=0,scale=1){const g=this.groups.get(key);if(!g||g.count>=g.limit)return;const m=g.matrices,i=g.count++*16,c=Math.cos(a)*scale,s=Math.sin(a)*scale;m[i]=c;m[i+1]=0;m[i+2]=-s;m[i+3]=0;m[i+4]=0;m[i+5]=scale;m[i+6]=0;m[i+7]=0;m[i+8]=s;m[i+9]=0;m[i+10]=c;m[i+11]=0;m[i+12]=x;m[i+13]=y;m[i+14]=z;m[i+15]=1;}
  addMatrix(key,m){const g=this.groups.get(key);if(!g||g.count>=g.limit)return;g.matrices.set(m,g.count++*16);}
- actor(p,t){avatarParts(p,t,(key,m)=>this.addMatrix(key,m));if(p.knock>.2)for(let i=0;i<3;i++){const a=t*7+i*Math.PI*2/3;this.add('star',p.x-1.15*Math.sin(p.a)+.55*Math.cos(a),p.y+.42,p.z-1.15*Math.cos(p.a)+.55*Math.sin(a),a);}if(!p.knock&&ITEMS.includes(p.item))this.add('item:'+p.item,p.x+.48*Math.cos(p.a)+.52*Math.sin(p.a),p.y+.86,p.z-.48*Math.sin(p.a)+.52*Math.cos(p.a),p.a);if(p.toy&&!p.knock)this.add('toy:'+p.toy,p.x+.45*Math.cos(p.a)+.68*Math.sin(p.a),p.y+1.00,p.z-.45*Math.sin(p.a)+.68*Math.cos(p.a),p.a);}
+ actor(p,t){avatarParts(p,t,(key,m)=>this.addMatrix(key,m));if(p.knock>.2)for(let i=0;i<3;i++){const a=t*7+i*Math.PI*2/3;this.add('star',p.x-1.15*Math.sin(p.a)+.55*Math.cos(a),p.y+.42,p.z-1.15*Math.cos(p.a)+.55*Math.sin(a),a);}if(!p.knock&&ITEMS.includes(p.item))this.add('item:'+p.item,p.x+.48*Math.cos(p.a)+.52*Math.sin(p.a),p.y+.86,p.z-.48*Math.sin(p.a)+.52*Math.cos(p.a),p.a);if(p.item==='fir'&&!p.knock)this.addMatrix('fir:tree',firCarry(p));if(p.toy&&!p.knock)this.add('toy:'+p.toy,p.x+.45*Math.cos(p.a)+.68*Math.sin(p.a),p.y+1.00,p.z-.45*Math.sin(p.a)+.68*Math.cos(p.a),p.a);}
  setQuality(q){
   this.qualityName=QUALITY[q]?q:'medium';this.quality=QUALITY[this.qualityName];const B=this.B;
   this.engine.setHardwareScalingLevel(this.quality.scale/Math.min(1.5,globalThis.devicePixelRatio||1));this.engine.resize();
@@ -136,7 +150,7 @@ export class BabylonRenderer {
   if(size&&!this.shadows&&this.village){
    const sg=this.shadows=new B.ShadowGenerator(size,this.sun);sg.usePercentageCloserFiltering=true;sg.filteringQuality=B.ShadowGenerator.QUALITY_MEDIUM;sg.bias=.0025;sg.normalBias=.03;sg.forceBackFacesOnly=true;sg.transparencyShadow=false;
    for(const m of [this.village,...this.roofs.map(r=>r[1]),...this.details])sg.addShadowCaster(m,false);
-   for(const [key,g] of this.groups)if(key.startsWith('elf:')&&key!=='elf:shadow'||key.startsWith('far:')||key.startsWith('item:')||key.startsWith('toy:')||key.startsWith('krampus:')&&key!=='krampus:shadow'&&key!=='krampus:eyes'||['present','star','belt:red','belt:green','belt:blue','loot:red','loot:blue','loot:gold'].includes(key)){sg.addShadowCaster(g.mesh,false);g.mesh.receiveShadows=this.qualityName==='high';}
+   for(const [key,g] of this.groups)if(key.startsWith('elf:')&&key!=='elf:shadow'||key.startsWith('far:')||key.startsWith('item:')||key.startsWith('toy:')||key.startsWith('krampus:')&&key!=='krampus:shadow'&&key!=='krampus:eyes'||/^(santa|deer|sleigh|fir):/.test(key)&&!key.endsWith(':shadow')&&key!=='deer:rudolph'||['present','star','belt:red','belt:green','belt:blue','loot:red','loot:blue','loot:gold'].includes(key)){sg.addShadowCaster(g.mesh,false);g.mesh.receiveShadows=this.qualityName==='high';}
   }
   if(this.shadows)this.shadows.setDarkness(palette(this.weather).shadow);
   if(this.contactShadow)this.contactShadow.alpha=size?.55:1;
@@ -167,7 +181,14 @@ export class BabylonRenderer {
  drawScene(actors,shots,stars,eye,at,t,menu,props=[],treeProgress=0,loot=[],belt=[],own=null,paused=false,decorations=[],toys=[],confetti=[],pads=[],events=[]){
   for(const g of this.groups.values())g.count=0;
   const list=[...actors];
-  for(const p of list){const distance=Math.hypot(p.x-eye[0],p.z-eye[2]);if(distance>85||(p===own&&distance<1.1))continue;if(p.team&&Object.hasOwn(TEAMS,p.team)&&!p.seat)this.add('team:'+p.team,p.x,p.y,p.z,0);if(p===own||distance<this.quality.lod||p.knock||p.seat||p.toy)this.actor(p,t);else this.add('far:'+p.color,p.x,p.y+(p.moving?Math.abs(Math.sin(t*9+p.x))*.06:0),p.z,p.a);if(p.moving&&p.y<.15&&distance<19&&Math.sin(t*10+p.x)>.25)this.add('powder',p.x-Math.sin(p.a)*.6,.19,p.z-Math.cos(p.a)*.6,t,1.2);}
+  const nw=this.nordwiese,add=(key,m)=>this.addMatrix(key,m);let detailed=0;
+  // Racing sleighs: the nearest DETAILED_SLEIGHS get reindeer and a seated elf, the rest one far mesh.
+  if(nw?.sleigh){const racers=list.filter(p=>p.sleigh).map(p=>[p,Math.hypot(p.x-eye[0],p.z-eye[2])]).sort((a,b)=>a[1]-b[1]);
+   for(const [p,distance] of racers){if(distance>110)continue;const h=p.heading??p.a,c=Math.cos(h),s=Math.sin(h),sx=p.x-s*SEAT_BACK,sz=p.z-c*SEAT_BACK;
+    if(detailed<DETAILED_SLEIGHS&&distance<this.quality.lod*1.6){detailed++;sleighTeamParts(p.x,0,p.z,h,t,p.speed||0,add,{phase:p.x*.3});if(!(p===own&&distance<1.1))avatarParts({...p,x:sx,z:sz,y:0,a:h,seat:'sleigh',item:'',toy:'',emote:'',knock:0,punch:0,moving:false,animation:null},t,add);}
+    else{this.add('sleigh:far',p.x,0,p.z,h);this.add('far:'+p.color,sx,.38,sz,h);}
+    if(p.boostLeft>0)for(let i=0;i<4;i++){const k=(t*3+i/4)%1;this.add('star',p.x-s*(1.6+k*2.5)+Math.sin(t*9+i)*.3,.3+k*.6,p.z-c*(1.6+k*2.5)+Math.cos(t*7+i)*.3,t*4+i,.55*(1-k));}}}
+  for(const p of list){const distance=Math.hypot(p.x-eye[0],p.z-eye[2]);if(p.sleigh&&nw?.sleigh)continue;if(distance>85||(p===own&&distance<1.1))continue;if(p.team&&Object.hasOwn(TEAMS,p.team)&&!p.seat)this.add('team:'+p.team,p.x,p.y,p.z,0);if(p===own||distance<this.quality.lod||p.knock||p.seat||p.toy)this.actor(p,t);else this.add('far:'+p.color,p.x,p.y+(p.moving?Math.abs(Math.sin(t*9+p.x))*.06:0),p.z,p.a);if(p.moving&&p.y<.15&&distance<19&&Math.sin(t*10+p.x)>.25)this.add('powder',p.x-Math.sin(p.a)*.6,.19,p.z-Math.cos(p.a)*.6,t,1.2);}
   if(this.quality.prints){this.footprints.limit=this.quality.prints;this.footprints.update(list,t,eye,this.iceActive);this.footprints.each(t,(x,z,a,s)=>this.add('footprint',x,.07,z,a,s));}
   if(this.quality.breath)for(const b of breathPuffs(list,t,eye,this.quality.breath))this.add('breath',b.x,b.y,b.z,0,b.scale);
   for(const e of burstParticles(events.filter(e=>Math.hypot(e.x-eye[0],e.z-eye[2])<40),this.quality.fx))this.add(e.key,e.x,e.y,e.z,e.angle,e.scale);
@@ -186,6 +207,13 @@ export class BabylonRenderer {
   if(menu)for(let i=0;i<8;i++){const a=i*Math.PI/4+t*.12;const p=this.demo[i];Object.assign(p,{x:Math.cos(a)*8,z:Math.sin(a)*8,y:0,a:-a});this.actor(p,t);}
   if(this.roaming)krampusRoamParts(this.roaming,t,(key,m)=>this.addMatrix(key,m));
   if(this.krampus){const k=this.krampus;if(k.start===null)k.start=t;k.age=t-k.start;if(k.age>=KRAMPUS_SECONDS)this.krampus=null;else{krampusParts(k,t,(key,m)=>this.addMatrix(key,m));if(k.age<.8)for(const e of burstParticles([0,1,2].map(i=>({kind:'bonk',x:k.x,z:k.z,age:k.age/.8,seq:31+i*7})),30))this.add(e.key,e.x,e.y*.8,e.z,e.angle,e.scale*1.8);}}
+  if(nw){
+   if(nw.santa&&Math.hypot(nw.santa.x-eye[0],nw.santa.z-eye[2])<95)santaParts(nw.santa,t,add);
+   for(const [x,z] of PARKED)if(Math.hypot(x-eye[0],z-eye[2])<95)sleighTeamParts(x,0,z,Math.PI/2,t,0,add,{big:true});
+   if(nw.flight!==null&&nw.flight!==undefined){const f=santaFlight(nw.flight);if(Math.hypot(f.x-eye[0],f.z-eye[2])<170){sleighTeamParts(f.x,f.y,f.z,f.a,t,0,add,{big:true,flying:true,pitch:f.pitch});flyingSantaParts(f,t,add);
+    const c=Math.cos(f.a),s=Math.sin(f.a);for(let i=0;i<14;i++){const k=i+((t*6)%1),wob=Math.sin(t*5+i)*.4;this.add('star',f.x-s*(2+k*1.1)+c*wob,f.y+.4+Math.sin(t*3+i)*.3+k*.05,f.z-c*(2+k*1.1)-s*wob,t*3+i,.7*(1-i/14));}}}
+   for(const q of nw.tosses||[])if(Math.hypot(q[2]-eye[0],q[3]-eye[2])<120){const f=tossFlight(q);this.addMatrix('fir:tree',partMatrix(f.x,f.y,f.z,f.a,f.pitch,f.roll,.9));}
+  }
   // Snowfall: three depth layers with drift and flutter, wrapped around the camera.
   const wind=Math.sin(t*.13)*.6;
   for(let i=0;i<this.quality.snow;i++){const speed=.55+(i%5)*.16,r=4+((i*7.31)%1)*24,ang=i*2.39996,fall=((i*3.13-t*speed)%18+18)%18,drift=(18-fall)*wind*.35+Math.sin(t*1.7+i)*.25;

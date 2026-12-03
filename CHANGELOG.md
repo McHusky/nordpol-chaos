@@ -1,3 +1,40 @@
+# 1.0.0-rc.11 - Nordwiese
+
+Rückmeldung zu rc.10: „Das ist ja immer noch alles recht simpel. Cool wäre noch mehr Weihnachtlichkeit. Ein Weihnachtsmann, ein Schlitten mit Rentieren, vielleicht auch als Wettrennen, Tannenbaum-Weitwurf wäre cool.“ rc.11 erweitert das Dorf nach Norden um die **Nordwiese** und bringt zwei neue Disziplinen sowie den Weihnachtsmann.
+
+- **Nordwiese (neues Gelände):**
+  - Die Karte reicht jetzt bis z = 118 statt 53 (136 × 171 statt 136 × 106 Spieleinheiten). Durch einen Torbogen „NORDWIESE“ hinter dem Dorf geht es auf die Wiese; Zaun, Wald, Berge und Schneefall wurden mit nach Norden verlegt.
+  - Ovale Schlittenbahn (2 Geraden à 68 m, Kurvenradius 21 m, 6,5 m breit, 268 m Runde) mit rot-weißen Randsteinen, Spurrillen, Schneewall in den Kurven und auf der Gegengeraden, 16 Toren mit Lichterbögen, karierter Start-/Ziellinie und vier goldenen Turbo-Feldern mit leuchtenden Pfeilen.
+  - Im Innenfeld der Wurfplatz für den Tannenbaum-Weitwurf: rote Abwurflinie, Seitenlinien, Weitenmarken alle 10 m mit Schildern und drei Tannenstapel.
+  - Die Minimap schaltet auf der Wiese auf eine eigene Karte um (Bahn, Ziellinie, Wurflinie, nächstes Tor, Weihnachtsmann).
+- **Weihnachtsmann:**
+  - Steht mit seinem großen Schlitten (Geschenkesack, fünf Rentiere, vorne Rudolph mit leuchtender Nase) am Eingang der Nordwiese und winkt.
+  - In Lobby und Vorbereitung gibt er jedem Wichtel mit E ein Geschenk, höchstens alle 45 Sekunden pro Wichtel (mit Glöckchenklang). Mit vollen Händen bittet er, erst etwas abzulegen.
+  - 6 Sekunden vor jedem Geschenkeregen hebt er mit dem Schlitten ab, fliegt in 14 Sekunden mit Sternenspur tief über den Dorfplatz und verschwindet wieder. Während des Fluges ist sein Platz leer.
+  - Beim Schlittenrennen schwenkt er im Countdown die Zielflagge, beim Weitwurf steht er als Schiedsrichter an der Linie.
+- **Neue Disziplin „Rentierschlitten-Rennen“:**
+  - Alle Wichtel starten aus einer Startaufstellung (7 pro Reihe) hinter der Ziellinie; 3 Sekunden Countdown „3 – 2 – 1 – LOS“, vorher steht jeder Schlitten. Eine Pause hält den Countdown an.
+  - Steuerung: W = Gas, A/D = lenken, Shift = schneller. Der Schlitten hat Schwung und Bodenhaftung statt sofortiger Richtungswechsel; die Kamera fährt hinterher.
+  - Neben der Bahn bremst der Tiefschnee auf 55 %. Ein Turbo-Feld gibt 1,4 Sekunden lang 40 % mehr Tempo.
+  - Punkte: 5 je Tor in der richtigen Reihenfolge, 20 zusätzlich je Runde. Nach 8 Runden: Zielbonus 60/50/40/30/25/20 für die Plätze 1–6, danach 15. Ehrenrunden zählen weiter, die letzten 30 Sekunden doppelt wie überall.
+  - HUD: Runde, Tor und Platz; Torhinweis „➜ TOR k“ über dem nächsten Tor; Schlitten mit zwei Rentieren und sitzendem Wichtel. Weit entfernte Schlitten werden vereinfacht gezeichnet (Bildrate).
+  - Kein Springen, Boxen oder Schubsen während des Rennens.
+- **Neue Disziplin „Tannenbaum-Weitwurf“:**
+  - Alle stellen sich hinter der Abwurflinie auf. Tanne am Stapel mit E holen, F oder Maustaste gedrückt halten und loslassen. Die Kraftanzeige pendelt (voll nach 0,8 s, danach wieder schwächer).
+  - Weite 8–42 m, mit Anlauf (sprinten beim Loslassen) bis 47 m. Gewertet wird ab der roten Linie in Metern. Übertreten oder Landung außerhalb des Feldes zählt nicht.
+  - Die Tanne fliegt im Bogen und überschlägt sich, landet mit „Plumps“ und bleibt kurz mit Weitenschild liegen. Ein Rundenrekord ab 25 m wird angesagt.
+  - Punkte: jede gültige Weite zählt (Summe aller Würfe); die Bestweite steht im HUD.
+- **Rundenplan:** Elf Disziplinen. „Klassisch + Abwechslung“ beginnt jetzt mit Baum schmücken, Schlittenrennen, Geschenkefabrik, Schneeballschlacht, Tannenbaum-Weitwurf und Plätzchen backen. Schneemann, Eis-Arena, Rundlauf, Sternenschatzsuche und Quiz folgen in längeren Partien; ab einer Stunde kommen alle elf vor. Zufallsauswahl und eigene Auswahl enthalten die neuen Spiele ebenfalls. Alle vier Spieldauern bleiben.
+- **Sounds:** fünf neue synthetische Effekte (Schlittenglocken, Turbo, Wurf, Aufprall, Zielfanfare), alle unter 0,5 s.
+- **Technik:**
+  - Neue Module `public/nordwiese.js` (Bahn- und Wurfmathematik, identisch zu `server.py`) und `public/santa.js` (Weihnachtsmann, Rentiere, Schlitten, Tanne als prozedurale Teilmodelle).
+  - Der Kompatibilitätsrenderer ohne WebGL zeigt Bahn, Schlitten, Weihnachtsmann und Tannen ebenfalls.
+  - Die Schlittenbewegung wird im Client vorhergesagt wie auf dem Server (`sleighVelocity` in `motion.js`).
+  - Unraid-Template: Der Beschreibungstext nennt elf Minispiele; Einstellungen unverändert.
+- **Tests:**
+  - Neu: `tests/test_rc11.py` (22 Tests), `tests/nordwiese.test.js` (8 Tests), `tests/nordwiese_network.py` (echte WebSockets: Startaufstellung, Countdown, Torpunkte, Turbo, Tanne holen und werfen, Geschenk und Flug des Weihnachtsmanns; läuft in der CI).
+  - Angepasst, nicht abgeschwächt: `test_game.py` erwartet als zweite Runde `GAMES[1]` statt fest „Plätzchen“; `test_rc8.py` räumt vor den Marktstand-Tests die zufälligen Geschenke weg (ein Geschenk direkt am Stand wurde sonst zuerst aufgehoben); `motion.test.js` und `winter.test.js` prüfen die neuen Kartengrenzen; `clock_boundaries.py` kennt die neuen Zeitkonstanten.
+
 # 1.0.0-rc.10 - Look & Feel
 
 Rückmeldung zu rc.9: „Es wirkt alles sehr billig.“ rc.10 ändert keine Spielregeln, sondern das Aussehen von Oberfläche und Welt. Vorher/Nachher: `preview/rc9-lobby-before.jpg`, `preview/rc10-lobby.jpg`, `preview/rc10-village.jpg`.

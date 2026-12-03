@@ -1,4 +1,5 @@
 import {WORLD,STATIONS} from './world-layout.js';
+import {TOSS,TRACK_LENGTH,HALF_WIDTH,GATES,trackPoint,trackOffset,gateS,gridSlot,boostPads} from './nordwiese.js';
 export {STATIONS};
 // A small dependency-free WebGL renderer; all meshes are procedural.
 const PI=Math.PI, TAU=PI*2;
@@ -97,10 +98,62 @@ export function treeStar(m,x,y,z){
   for(let k=0;k<10;k++){const p=rim[k],q=rim[(k+1)%10];for(const w of [.24,-.24]){const f=P(0,0,w),A=P(p[0],p[1],0),Bq=P(q[0],q[1],0);if(w>0)m.tri(f,A,Bq,'#ffd56d');else m.tri(f,Bq,A,'#ffd56d');}}}
  m.sphere(x,y,z,.3,.3,.3,'#fff0a2',8,5);
 }
+// rc.11 Nordwiese: sleigh track, gates, boost arrows, start grid, tree toss field, fir piles
+// and Santa's corner. All of it is flat or thin decoration; nothing here blocks anybody.
+const BOUNDS_N=WORLD.bounds[3];
+const RIM='#d8323f',CREAM='#f7f4ee',BULBS=['#fff0ab','#f47d8b','#73d8bf','#8abcf5'];
+function firPile(m,x,z){
+ for(const dz of [-1.1,1.1]){m.box(x,.22,z+dz,1.5,.44,.18,'#6e4b35');m.box(x,.46,z+dz,1.6,.08,.3,'#8b6446');}
+ const log=(lx,ly,flip)=>{m.box(x+lx,ly,z,.16,.16,2.9,'#6e4b35');for(let j=0;j<5;j++){const r=.5-j*.085,zz=z+(flip?1:-1)*(-.95+j*.48);m.sphere(x+lx,ly+.06,zz,r,r*.72,.36,j%2?'#2f7a5c':'#2a6f53',8,3);m.sphere(x+lx,ly+.06+r*.55,zz,r*.75,r*.25,.3,'#e8f3f8',7,2);}};
+ log(-.42,.62,false);log(.42,.62,true);log(0,1.05,false);
+}
+function gateArch(m,k){
+ const p=trackPoint(gateS(k)),rot=Math.atan2(-p.tx,-p.tz),span=HALF_WIDTH+.75,finish=k===0,top=finish?5:4.3;
+ for(const q of [-1,1]){const x=p.x-p.tz*span*q,z=p.z+p.tx*span*q;
+  for(let j=0;j<(finish?6:5);j++)m.box(x,.43+j*.86,z,.3,.86,.3,j%2?CREAM:RIM,rot);
+  m.sphere(x,top+.3,z,.26,.26,.26,'#ffd56d',8,5);}
+ m.box(p.x,top,p.z,span*2+.3,.34,.42,'#2f7a5c',rot);m.box(p.x,top+.2,p.z,span*2+.2,.08,.36,'#eef6fb',rot);
+ for(let j=0;j<=12;j++){const f=j/12-.5,x=p.x-p.tz*span*2*f,z=p.z+p.tx*span*2*f;m.sphere(x,top-.28-Math.sin((j/12)*Math.PI)*.18,z,.13,.16,.13,BULBS[j%4],6,4);}
+ if(finish){// checkered banner under the beam and a checkered line on the snow
+  const cells=16,h=.55;for(let j=0;j<cells;j++)for(let r=0;r<2;r++){const f0=j/cells-.5,f1=(j+1)/cells-.5,y0=top-.45-r*h,c=(j+r)%2?'#1c1c22':CREAM;
+   const P=(f,y)=>[p.x-p.tz*span*2*f*.96,y,p.z+p.tx*span*2*f*.96];m.quad(P(f0,y0),P(f1,y0),P(f1,y0-h),P(f0,y0-h),c,[p.tx,0,p.tz]);m.quad(P(f0,y0),P(f0,y0-h),P(f1,y0-h),P(f1,y0),c,[-p.tx,0,-p.tz]);}
+  for(let j=0;j<14;j++)for(let r=0;r<2;r++){const d=(j-6.5)*HALF_WIDTH*2/14,[x,z]=trackOffset(gateS(0)+(r-.5)*.9,d);m.box(x,.045,z,HALF_WIDTH*2/14,.02,.9,(j+r)%2?'#1c1c22':CREAM,rot);}
+ }
+}
+function nordwiese(m){
+ // Packed snow of the track, two runner grooves and the coloured edge posts.
+ const step=TRACK_LENGTH/180;
+ for(let i=0;i<180;i++){const s0=i*step,s1=s0+step,[ax,az]=trackOffset(s0,HALF_WIDTH),[bx,bz]=trackOffset(s1,HALF_WIDTH),[cx,cz]=trackOffset(s1,-HALF_WIDTH),[dx,dz]=trackOffset(s0,-HALF_WIDTH);
+  m.quad([ax,.03,az],[bx,.03,bz],[cx,.03,cz],[dx,.03,dz],i%2?'#c6d7e7':'#c1d3e4',[0,1,0]);
+  const strip=(d0,d1,y,col)=>{const [ux,uz]=trackOffset(s0,d0),[vx,vz]=trackOffset(s1,d0),[wx,wz]=trackOffset(s1,d1),[yx,yz]=trackOffset(s0,d1);m.quad([ux,y,uz],[vx,y,vz],[wx,y,wz],[yx,y,yz],col,[0,1,0]);};
+  for(const g of [-3.2,-1.4,1.4,3.2])strip(g-.12,g+.12,.036,'#afc5d9');
+  // Red and white curbs along both edges.
+  strip(HALF_WIDTH-.5,HALF_WIDTH,.04,i%2?RIM:CREAM);strip(-HALF_WIDTH,-HALF_WIDTH+.5,.04,i%2?RIM:CREAM);
+  // A packed snow wall on the outside of both curves (the village side stays open).
+  if(s0>=2*WORLD.track.half-.01){const prof=[[0,0],[.5,.32],[1.3,.62],[2.3,.58],[3.1,.28],[3.7,0]];for(let j=0;j<prof.length-1;j++){const P=(ss,k)=>{const [x,z]=trackOffset(ss,-HALF_WIDTH-.5-prof[k][0]);return [x,prof[k][1],z];};m.quad(P(s0,j),P(s1,j),P(s1,j+1),P(s0,j+1),j<2?'#e4eef6':'#f2f8fc');}}
+  if(i%4===0)for(const q of [-1,1]){const [x,z]=trackOffset(s0,q*(HALF_WIDTH+.35));m.cyl(x,.45,z,.08,.08,.9,RIM,7);for(const y of [.2,.5,.8])m.cyl(x,y,z,.085,.085,.1,CREAM,7);m.sphere(x,.94,z,.1,.07,.1,'#f8fcff',6,3);}
+ }
+ for(let k=0;k<GATES;k++)gateArch(m,k);
+ // Boost pads: a gold disc with three glowing arrows along the direction of travel.
+ for(const [s,d] of WORLD.track.boosts){const p=trackPoint(s),[x,z]=trackOffset(s,d),rot=Math.atan2(p.tx,p.tz);m.disk(x,.05,z,1.7,1.7,'#f2c14e',20);m.disk(x,.055,z,1.35,1.35,'#c9861f',20);
+  for(let j=-1;j<=1;j++){const cx=x+p.tx*j*.75,cz=z+p.tz*j*.75;for(const q of [-1,1])m.box(cx-p.tz*q*.34-p.tx*.22,.07,cz+p.tx*q*.34-p.tz*.22,.2,.03,.9,'#ffd56d',rot+q*.85);}}
+ // Start grid boxes for the first three rows.
+ for(let i=0;i<21;i++){const [x,z]=gridSlot(i);m.box(x+.75,.04,z,.08,.015,1.2,CREAM);for(const q of [-1,1])m.box(x+.3,.04,z+q*.6,.9,.015,.08,CREAM);}
+ // Tree toss: throwing area, the red foul line, field side lines and distance markers.
+ const [f0,f1]=TOSS.field,line=TOSS.line,far=line+TOSS.markers.at(-1)+3;
+ m.box(line-6,.032,(f0+f1)/2,12,.02,f1-f0,'#d9e6f0');m.box(line,.05,(f0+f1)/2,.28,.03,f1-f0,RIM);
+ for(const z of [f0,f1]){m.box((line+far)/2,.045,z,far-line,.02,.12,'#8fb3d1');for(const q of [line,far]){m.cyl(q,.6,z,.06,.06,1.2,'#6b4a33',6);m.tri([q,1.18,z],[q+.7,1.0,z],[q,.82,z],RIM);}}
+ for(const d of TOSS.markers){const x=line+d;m.box(x,.045,(f0+f1)/2,.12,.02,f1-f0,'#9bbad6');for(const z of [f0-.5,f1+.5]){m.cyl(x,.6,z,.06,.06,1.2,'#6b4a33',6);m.box(x,1.18,z,.9,.42,.06,d%20?'#2f7fd1':'#3aa572');m.box(x,1.18,z,.75,.28,.08,CREAM);}}
+ // Santa's corner: a red carpet, a gift pile and a signpost from the village path.
+ const [sx,sz]=WORLD.santa;m.box(sx,.03,sz,3.2,.02,2.2,'#a3212c');m.box(sx,.035,sz,2.8,.02,1.8,'#c4252f');
+ for(const [dx,dz,c,s,r] of [[-2.1,.6,'#3aa572',.6,.3],[-2.6,-.3,'#2f7fd1',.5,.8],[2.1,.5,'#e04a5b',.55,.2],[2.5,-.4,'#f2c14e',.45,1],[-2.2,-.1,'#c4252f',.35,.5]])gift(m,sx+dx,.02,sz+dz,s,c,r);
+ for(const q of [-1,1]){m.cyl(q*4.2,2.2,50.5,.16,.14,4.4,'#7a5a43',8);m.sphere(q*4.2,4.5,50.5,.22,.22,.22,'#ffd56d',8,5);}
+ m.box(0,4.05,50.5,8.6,.9,.2,'#2f7a5c');m.box(0,4.05,50.5,7.6,.6,.24,'#b8333d');for(let j=0;j<=14;j++)m.sphere(-4.2+j*.6,3.55,50.62,.09,.11,.09,BULBS[j%4],6,4);
+}
 export function world(){let m=new Mesh();
- m.box(0,-.52,0,142,1,112,'#e3eff7');m.disk(0,.01,0,13,12,'#dde8f2',40);
+ m.box(0,-.52,32.5,142,1,179,'#e3eff7');m.disk(0,.01,0,13,12,'#dde8f2',40);
  // Paths connect the plaza to each district. Snow remains on the verges.
- for(const [x,z,w,d] of [[0,-8,118,6],[0,-25,7,51],[0,26,7,52],[0,23,113,6],[-34,-9,6,12],[34,-9,6,12],[-52,15,5,45],[53,15,5,45]])m.box(x,.02,z,w,.035,d,'#c7dce9');
+ for(const [x,z,w,d] of [[0,-8,118,6],[0,-25,7,51],[0,26,7,52],[0,23,113,6],[-34,-9,6,12],[34,-9,6,12],[-52,15,5,45],[53,15,5,45],[0,55,7,6]])m.box(x,.02,z,w,.035,d,'#c7dce9');
  plaza(m);
  m.disk(36,.045,34,12,12,'#77bddb',48);m.disk(36,.054,34,10.8,10.8,'#a7dce9',48);
  for(let i=0;i<22;i++){let a=i*TAU/22;m.box(36+Math.cos(a)*7,.06,34+Math.sin(a)*7,2.4,.01,.07,'#d7f0f9',a);}
@@ -129,7 +182,8 @@ export function world(){let m=new Mesh();
  }
  // Static props and collision footprints are generated from the same layout.
  for(const [x,z,w,d,h,c,kind] of WORLD.props){
-  if(kind==='treebase'||kind==='pine'||kind==='lamp')continue;
+  if(kind==='treebase'||kind==='pine'||kind==='lamp'||kind==='sleigh'||kind==='reindeer')continue;
+  if(kind==='firpile'){firPile(m,x,z);continue;}
   if(kind==='snowman'){snowman(m,x,z,1.2);continue;}
   if(kind==='belt'){m.box(x,.5,z,w,.9,d,c);m.box(x,1.02,z,w,.15,d,'#283d49');for(let q of [-1,1])m.box(x,1.14,z+q*d/2,w,.19,.12,'#8ba4ad');for(let j=-w/2+.3;j<w/2;j+=.65)m.box(x+j,1.115,z,.12,.04,d-.15,'#53717d');for(let j=-w/2+.8;j<w/2;j+=2.6)m.box(x+j,.27,z,.34,.54,d,'#526776');continue;}
   if(kind==='fence'){m.box(x,.66,z,w,.19,d,c);m.box(x,1.03,z,w,.15,d,c);for(let i=0;i<=Math.ceil(Math.max(w,d)/2);i++){let f=i/Math.ceil(Math.max(w,d)/2)-.5;m.box(x+(w>d?f*w:0),.58,z+(d>w?f*d:0),.22,1.16,.22,'#745643');}continue;}
@@ -152,8 +206,12 @@ export function world(){let m=new Mesh();
  let rand=(()=>{let n=74291;return()=>{n=(n*1664525+1013904223)>>>0;return n/4294967296}})();
  for(let i=0;i<56;i++){let x,z;if(i<20){x=-72-rand()*12;z=-56+rand()*112}else if(i<40){x=72+rand()*12;z=-56+rand()*112}else{x=-68+rand()*136;z=-56-rand()*10}pine(m,x,z,.7+rand()*.9,i%2?'#2d705d':'#3e806e');}
  for(let i=0;i<19;i++){let x=-108+i*12,z=-85-rand()*25,h=14+rand()*23,r=12+rand()*10;m.cyl(x,h*.5-1,z,r,0,h,'#8aacc5',6);m.cyl(x,h*.77-1,z,r*.46,0,h*.46,'#e4f0f8',6);}
- for(let z=-53;z<=53;z+=4)for(let x of [-68.7,68.7]){m.box(x,.65,z,.24,1.3,.28,'#a47c60');m.box(x,.7,z+2,.15,.25,4.1,'#a47c60');}
- for(let x=-68;x<=68;x+=4)for(let z of [-53.7,53.7]){m.box(x,.65,z,.28,1.3,.24,'#a47c60');m.box(x+2,.7,z,4.1,.25,.15,'#a47c60');}
+ // rc.11: the forest ring and the mountains continue around the Nordwiese.
+ for(let i=0;i<44;i++){let x,z;if(i<14){x=-72-rand()*12;z=56+rand()*66}else if(i<28){x=72+rand()*12;z=56+rand()*66}else{x=-68+rand()*136;z=BOUNDS_N+3+rand()*10}pine(m,x,z,.7+rand()*.9,i%2?'#2d705d':'#3e806e');}
+ for(let i=0;i<19;i++){let x=-108+i*12,z=BOUNDS_N+32+rand()*25,h=14+rand()*23,r=12+rand()*10;m.cyl(x,h*.5-1,z,r,0,h,'#8aacc5',6);m.cyl(x,h*.77-1,z,r*.46,0,h*.46,'#e4f0f8',6);}
+ for(let z=-53;z<=BOUNDS_N;z+=4)for(let x of [-68.7,68.7]){m.box(x,.65,z,.24,1.3,.28,'#a47c60');if(z+4<=BOUNDS_N+.1)m.box(x,.7,z+2,.15,.25,4.1,'#a47c60');}
+ for(let x=-68;x<=68;x+=4)for(let z of [-53.7,BOUNDS_N+.7]){m.box(x,.65,z,.28,1.3,.24,'#a47c60');if(x<68)m.box(x+2,.7,z,4.1,.25,.15,'#a47c60');}
+ nordwiese(m);
  return m;
 }
 export function elf(m,p,t,low=false){let {x,y,z,a,color,item,moving}=p;let sin=Math.sin(a),cos=Math.cos(a),at=(dx,dz)=>[x+dx*cos+dz*sin,z-dx*sin+dz*cos],body=color,skin='#f5c6a1';let v=(dx,dy,dz,w,h,d,col)=>{let [xx,zz]=at(dx,dz);m.box(xx,y+dy,zz,w,h,d,col,a)};let b=(dx,dy,dz,rx,ry,rz,col,n=8,segments=5)=>{let [xx,zz]=at(dx,dz);m.sphere(xx,y+dy,zz,rx,ry,rz,col,low?5:n,low?3:segments)};let walk=moving?Math.sin(t*12+(x+z))*.16:0;m.disk(x,.018,z,.56,.47,'#9cb6c9',10);v(-.22,.19,.09+walk,.31,.38,.55,'#493f4a');v(.22,.19,.09-walk,.31,.38,.55,'#493f4a');v(-.21,.47,0,.28,.37,.31,'#695665');v(.21,.47,0,.28,.37,.31,'#695665');b(0,.88,0,.51,.57,.35,body,8,4);v(0,.72,0,.84,.13,.61,'#443e4a');v(0,.72,.34,.19,.17,.055,'#f5cb6a');v(0,1.2,0,.68,.17,.53,'#f7f3e7');b(0,1.49,.03,.43,.42,.39,skin,8,5);b(-.43,1.47,.02,.15,.16,.12,skin,6,3);b(.43,1.47,.02,.15,.16,.12,skin,6,3);m.cyl(x,y+1.82,z,.47,.47,.14,'#f6f2e7',8);m.cyl(x,y+2.12,z,.43,.035,.61,body,8,a);b(0,2.45,0,.14,.14,.14,'#fff8e9',6,4);if(!low){for(let q of [-1,1])b(q*.16,1.53,.37,.045,.064,.04,'#27354a',5,3);b(0,1.44,.42,.085,.075,.09,'#e9aa86',5,3);}b(-.53,.91,.03-walk,.19,.24,.18,body,6,4);b(.53,.91,.03+walk,.19,.24,.18,body,6,4);b(-.55,.76,.06-walk,.16,.14,.16,'#f0e9df',6,3);b(.55,.76,.06+walk,.16,.14,.16,'#f0e9df',6,3);if(item){let [xx,zz]=at(.65,.39);if(item==='gift'||item==='toy')gift(m,xx,y+.8,zz,.52,'#cb5157',a);else b(.65,1.05,.39,.25,.25,.25,item==='ornament'?'#e69b45':item==='cookie'?'#b77a43':item==='dough'?'#e4c08a':'#fbfdff',7,4);}}

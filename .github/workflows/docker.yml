@@ -30,6 +30,7 @@ jobs:
       - run: npm test
       - run: python tests/release_network.py
       - run: python tests/world_network.py
+      - run: python tests/nordwiese_network.py
       - run: python tests/social_network.py
       - run: python tests/chaos_network.py
       - run: python tests/team_network.py
@@ -59,6 +60,8 @@ jobs:
           node --check public/input.js
           node --check public/market.js
           node --check public/teams.js
+          node --check public/nordwiese.js
+          node --check public/santa.js
           node --check scripts/vendor.mjs
           python scripts/validate_template.py
 

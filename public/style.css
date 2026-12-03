@@ -214,3 +214,5 @@ header{padding:14px 16px;gap:12px}
 #hud:not([hidden]) header>.room{animation-delay:.12s}
 #hud:not([hidden]) #scoreboard,#hud:not([hidden]) #hostPanel:not([hidden]),#hud:not([hidden]) #minimap,#hud:not([hidden]) #controls,#hud:not([hidden]) #task{animation:hud-fade .6s ease-out .15s both}
 @media(prefers-reduced-motion:reduce){#hud *{animation:none!important}button,button:hover,button:active{transform:none}}
+/* rc.11 tree toss: power meter above the task panel while the throw is charged. */
+#powerMeter{position:absolute;left:50%;bottom:31%;transform:translateX(-50%);width:min(260px,50vw);display:grid;gap:5px;pointer-events:none;z-index:5;text-align:center;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#fff1c4;text-shadow:0 2px 4px #0a1a2c}#powerMeter i{display:block;height:14px;border-radius:999px;border:1px solid #ffd16699;background:linear-gradient(90deg,#3aa572,#f2c14e 70%,#e04a5b) 0 0/calc(var(--power,0)*100%) 100% no-repeat,#0e2b42cc}#powerMeter.full i{box-shadow:0 0 14px #ffd166;border-color:#fff1b1}

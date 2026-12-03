@@ -1,6 +1,7 @@
 // Continuous-input prediction mirrors server.py's axis collision and speed rules.
 // The server remains authoritative; this module never sends positions or scores.
 import {OBSTACLES,BOUNDS,WORLD} from './world-layout.js';
+import {TRACK,onTrack} from './nordwiese.js';
 export {OBSTACLES};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const angleDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
@@ -38,10 +39,18 @@ export function inputVector(keys,yaw,lastAim,aim=false){
  const mag=Math.max(1,Math.hypot(x,z));x/=mag;z/=mag;
  return {x,z,a:aim?yaw:Math.abs(x)+Math.abs(z)>.1?Math.atan2(x,z):lastAim,run:keys.has('ShiftLeft')||keys.has('ShiftRight')};
 }
-export function predict(p,input,dt,now,rtt,speedScale=1,ice=false){
+// sleigh (rc.11 race): {go, boost}. Same rule as server.py: the velocity follows the input with
+// the track's grip, deep snow beside the track slows down, nothing moves before the start.
+export function sleighVelocity(p,input,dt,speedScale,sleigh){
+ const top=(input.run?TRACK.sprint:TRACK.speed)*speedScale*(onTrack(p.x,p.z)?1:TRACK.offtrack)*(sleigh.boost?TRACK.boost:1),a=1-Math.exp(-dt*TRACK.grip);
+ p.slideX=(p.slideX||0)+(input.x*top-(p.slideX||0))*a;p.slideZ=(p.slideZ||0)+(input.z*top-(p.slideZ||0))*a;
+ if(!sleigh.go)p.slideX=p.slideZ=0;return [p.slideX,p.slideZ];
+}
+export function predict(p,input,dt,now,rtt,speedScale=1,ice=false,sleigh=null){
  dt=clamp(dt,0,.1);const speed=(input.run?9:6)*speedScale;
  let vx=input.x*speed,vz=input.z*speed;
- if(ice){const a=1-Math.exp(-dt*2.7);p.slideX=(p.slideX||0)+(vx-(p.slideX||0))*a;p.slideZ=(p.slideZ||0)+(vz-(p.slideZ||0))*a;vx=p.slideX;vz=p.slideZ;}else{p.slideX=vx;p.slideZ=vz;}
+ if(sleigh)[vx,vz]=sleighVelocity(p,input,dt,speedScale,sleigh);
+ else if(ice){const a=1-Math.exp(-dt*2.7);p.slideX=(p.slideX||0)+(vx-(p.slideX||0))*a;p.slideZ=(p.slideZ||0)+(vz-(p.slideZ||0))*a;vx=p.slideX;vz=p.slideZ;}else{p.slideX=vx;p.slideZ=vz;}
  // Advance the local avatar immediately, then gently correct toward a bounded
  // estimate of server position. This is continuous-input prediction, not exact replay.
  // Feet height for low obstacles: the higher of the smoothed and the latest server height.
