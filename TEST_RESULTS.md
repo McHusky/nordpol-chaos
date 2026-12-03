@@ -2,6 +2,24 @@
 
 Die Abschnitte „Lokale Ergebnisse“ und „Live-Spielprüfung“ stammen aus einem lokalen Lauf am 03.12.2026 unter Windows 11 (Python 3.13, Node 24, Playwright 1.57.0 mit dem mitgelieferten Chromium, Babylon.js 9.38.0 lokal vendort). Die Netzwerk-, Last- und Browsertests liefen wie in der CI jeweils gegen frisch gestartete Server (`MAX_ROOMS=1`). GitHub Actions für den rc.9-Pull-Request, das Docker-Image und Unraid sind zum Zeitpunkt dieses Protokolls nicht geprüft.
 
+## Nachtrag: Fehlschlag auf `main` nach dem Merge
+
+- Der erste Actions-Lauf nach dem Merge von Pull Request #4 ([47080871811](https://github.com/McHusky/nordpol-chaos/actions/runs/47080871811)) ist nach 15 s in den Unit-Tests gescheitert. Betroffen war `test_cosmetics.test_emotes_are_bounded_and_rate_limited`: Das Emote war bei genau 3 s noch aktiv.
+- Die Ursache ist ein Gleitkommafehler, der seit v1.0 im Code steckte. Der Server prüfte `t - emote_at < 3.0`, und `(t+3)-t` ergibt für manche Werte der Systemuhr knapp weniger als 3. Lokal nachgestellt: Bei 7 von 100.000 Uhrwerten, zum Beispiel 62,427 s, lief das Emote weiter. Im Pull-Request-Lauf und lokal hatte die Uhr zufällig einen unproblematischen Wert.
+- Die erste Korrektur (nur Emotes, Pull Request #5) scheiterte im Pull-Request-Lauf an derselben Fehlerart bei der Partyhupe (`test_chaos`, 3 s Abklingzeit, genau bei `t+3` geprüft). Die erste Suche nach weiteren Stellen war zu eng.
+- Deshalb jetzt systematisch:
+  - `tests/clock_boundaries.py` führt alle Unit-Tests mit festgehaltener Serveruhr bei Werten aus, an denen `(T+d)-T` für eine der verwendeten Dauern nicht genau `d` ergibt.
+  - Mit dem alten Code fand der Lauf genau den Hupen-Test, also den CI-Fehler.
+  - Danach wurden alle 30 Zeitvergleiche im Server auf Endzeitpunkte umgestellt.
+  - Ergebnis: bei 46 Uhrwerten (CI-Einstellung) und testweise 128 Uhrwerten kein einziger Fehlschlag.
+  - Die neuen Tests `EmoteClockBoundaries` (3) und `CooldownDeadlines` (2) scheitern mit dem alten Code und bestehen mit dem neuen.
+- Das Image wurde wegen des Fehlschlags nicht veröffentlicht; `latest` ist noch rc.8.
+- Lokale Testbatterie nach der Korrektur (Windows 11, frische Server):
+  - Python **115/115**, `clock_boundaries.py` bestanden (115 Tests bei 46 Uhrwerten), `npm test` 59/59.
+  - Alle `*_network.py` bestanden.
+  - Lasttests: `chaos_load` Median 108 ms, `voice_load` 109 ms, `world_load` Baum 139 ms und Fabrik 113 ms, `compression_load` 115 ms, `load_test` 115 ms (max. 165 ms).
+  - `browser_smoke.py`, `voice_browser.py` und `sfx_browser.py` (19 Effekte) bestanden, ebenso die Syntax- und Template-Prüfungen.
+
 ## Lokale Ergebnisse
 
 - Python: **110/110** Regel- und Regressionstests (92 vorherige plus 18 neue in `tests/test_rc9.py`).

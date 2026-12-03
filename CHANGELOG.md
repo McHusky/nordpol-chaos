@@ -21,6 +21,12 @@
 - **Krampus-Abschaltung:** Die persönliche Einstellung „Krampus-Überraschungen deaktivieren“ geht jetzt auch an den Server (`prefs`). Wer sie gewählt hat, wird weder gejagt noch privat erschreckt. Der streunende Krampus ist dann unsichtbar und stumm. Nur die Statuszeile meldet ihn mit „(für dich ausgeblendet)“, und Stürze anderer Wichtel bleiben sichtbar.
 - **Schlussspurt:** Die letzten 30 s jeder Disziplin zählen doppelt. Alle Disziplinpunkte laufen dafür über `Room.gain`. Dazu kommen ein Banner, ein Hinweis im Phasentext und ein Ton.
 - **Skalierung:** Die Zahl der Sterne in der Eis-Arena (24–48) und der Schatzsuche (32–64) wächst mit der Spielerzahl.
+- **Korrektur Zeitgrenzen:** Alle 30 Abklingzeiten und Lebensdauern im Server werden jetzt als feste Endzeitpunkte verglichen (`t < start + d`), nicht als verstrichene Zeit (`t - start < d`).
+  - `(t+3)-t` kann in Gleitkomma knapp unter 3 liegen. Je nach Stand der Systemuhr lief dann ein Emote bei genau 3 s noch, oder die Partyhupe war noch gesperrt.
+  - So scheiterte der Actions-Lauf auf `main` nach dem rc.9-Merge an `test_cosmetics` und der erste Korrekturlauf an `test_chaos` (Hupe).
+  - Der Fehler steckte seit v1.0 im Code und hatte mit rc.9 nichts zu tun.
+  - Neue Regressionstests in `tests/test_rc9.py`: `EmoteClockBoundaries` (3) und `CooldownDeadlines` (2, inklusive einer Prüfung, dass keine solche Rechnung mehr im Server steht).
+  - Neu ist auch `tests/clock_boundaries.py`, ebenfalls in der CI: Es führt alle Unit-Tests bei 46 gezielt ungünstigen Uhrwerten aus.
 - **Snapshot:** Die Spielerdaten haben ein Feld mehr (Index 27: Team). Neue Raumfelder: `teamMode`, `teams`, `teamRound`, `finalTeams`, `krampus`, `stretch`. Ältere Clients ignorieren sie.
 - **Tests:**
   - 18 Python-Tests (`tests/test_rc9.py`) und 5 JavaScript-Tests (`tests/teams.test.js`).

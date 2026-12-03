@@ -200,6 +200,7 @@ Tests (im Projektordner):
 
 ```sh
 python -m unittest discover -s tests -v
+python tests/clock_boundaries.py
 npm test
 python tests/release_network.py
 python tests/team_network.py

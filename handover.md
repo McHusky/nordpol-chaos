@@ -1,6 +1,6 @@
 # Nordpol Chaos — Developer Handover
 
-**Stand:** 03.12.2026 · letzter erstellter Build: `1.0.0-rc.9` (Teamgeist) auf Zweig `rc9-claude` mit Pull Request; auf `main` liegt rc.8 (Merge-Commit `1da10e0`, GitHub Actions grün, Image `latest`)  
+**Stand:** 03.12.2026 · letzter erstellter Build: `1.0.0-rc.9` (Teamgeist), über PR #4 nach `main` gemergt (`474ee7b`). Der Actions-Lauf scheiterte an einem alten Gleitkommafehler bei der Emote-Dauer; die Korrektur liegt auf Zweig `rc9-fix-emote-timing` mit Pull Request. Image `latest` ist bis dahin rc.8 (`1da10e0`)  
 **Nächster sinnvoller Schritt:** rc.9 mergen, auf Unraid mit 8–12 echten Spielern eine 30-Minuten-Partie mit Teams spielen und beobachten, ob Krampus-Jagd und Schlussspurt Spaß machen; dann Spieltiefe der Disziplinen (Abschnitt 10, P1). Keine vorschnelle Umbenennung in 1.0 final.  
 **Sprache:** Deutsch für Kommunikation, Oberfläche und Anwenderdokumentation; bestehende englische Codebezeichner und Commit-Konventionen beibehalten.
 
@@ -46,7 +46,7 @@ Leitidee: Die Leute sollen nach den Wettbewerben freiwillig noch im Weihnachtsdo
 |---|---|
 | Letztes vollständiges geliefertes Archiv | `Nordpol-Chaos-v1.0.0-rc.6-GitHub-Unraid.zip` |
 | Letztes Delta | `Nordpol-Chaos-v1.0.0-rc.6-Update.zip` (nur für rc.5 als Ausgangspunkt); rc.7 wird als Git-Zweig statt als ZIP geliefert |
-| Version im Paket | `1.0.0-rc.9` auf Zweig `rc9-claude` (Pull Request nach `main`, Merge nur auf ausdrückliche Ansage des Nutzers). Auf `main` liegt rc.8 (PR #3, Merge-Commit `1da10e0`, Actions-Lauf 47064377113 grün, Image `latest`) |
+| Version im Paket | `1.0.0-rc.9` auf `main` (PR #4, Merge-Commit `474ee7b`, Actions-Lauf 47080871811 rot wegen des Emote-Gleitkommafehlers). Korrektur auf Zweig `rc9-fix-emote-timing` (Pull Request, Merge nur auf ausdrückliche Ansage des Nutzers). Image `latest` ist noch rc.8 (PR #3, `1da10e0`, Actions-Lauf 47064377113 grün) |
 | Öffentlicher Repository-Link des Nutzers | https://github.com/McHusky/nordpol-chaos |
 | GitHub Actions | https://github.com/McHusky/nordpol-chaos/actions |
 | Image | `ghcr.io/mchusky/nordpol-chaos:latest` |
@@ -58,7 +58,7 @@ Leitidee: Die Leute sollen nach den Wettbewerben freiwillig noch im Weihnachtsdo
 
 **rc.8 (03.12.2026, nachts):** Der Nutzer bat vor dem Schlafengehen, ohne Rückfragen selbständig weiterzumachen: Maussteuerung und Mausfang per Klick, Boxen, eine interaktivere Welt und die übrigen Punkte dieser Datei. Er arbeitet per TeamViewer: Buchstabentasten kommen dort als Sofort-Tipps an. rc.8 liegt auf Zweig `rc8-claude` mit eigenem Pull Request; das Mergen bleibt dem Nutzer überlassen. Wichtigster Fund: Babylons Szene hängte sich beim Erzeugen selbst an die Eingaben (`attachControl` im `Scene`-Konstruktor) und brach `pointerdown` ab. Dadurch kamen `mousedown`/`mouseup` und `mousemove` bei gedrückter Taste nie im Spiel an. Das erklärt den nicht funktionierenden Klick-Mausfang. Behoben über `scene.detachControl()`, abgesichert durch einen Browser-Test mit echten Mausereignissen.
 
-**rc.9 (03.12.2026):** Der Nutzer hat rc.8 gemergt, bestätigt „Hat funktioniert“ und schreibt, dass noch einiges passieren muss, damit 100 Leute Spaß haben. Er bat, ohne Rückfragen weiterzumachen. Schwerpunkt deshalb auf Mechaniken, die große Gruppen verbinden: Teams mit fairer Durchschnittswertung, ein streunender Krampus, den man nur gemeinsam vertreibt, und ein Schlussspurt mit doppelten Punkten. Zweig `rc9-claude`, Pull Request nach `main`. Gemergt wird nur, wenn der Nutzer es ausdrücklich sagt.
+**rc.9 (03.12.2026):** Der Nutzer hat rc.8 gemergt, bestätigt „Hat funktioniert“ und schreibt, dass noch einiges passieren muss, damit 100 Leute Spaß haben. Er bat, ohne Rückfragen weiterzumachen. Schwerpunkt deshalb auf Mechaniken, die große Gruppen verbinden: Teams mit fairer Durchschnittswertung, ein streunender Krampus, den man nur gemeinsam vertreibt, und ein Schlussspurt mit doppelten Punkten. Zweig `rc9-claude`, Pull Request nach `main`. Gemergt wird nur, wenn der Nutzer es ausdrücklich sagt. Der Nutzer hat PR #4 mergen lassen (`474ee7b`). Der Actions-Lauf auf `main` scheiterte danach an einem alten Gleitkommafehler bei Zeitgrenzen (Emote, dann Hupe; siehe Abschnitt 8). Die Korrektur liegt auf Zweig `rc9-fix-emote-timing` (Pull Request #5).
 
 **Archiv-Identifikation (SHA-256, lokal geprüft):**
 
@@ -351,6 +351,7 @@ Testbefehle (eigene Shell, die Netzwerk-/Lastskripte erzeugen überwiegend selbs
 
 ```sh
 python -m unittest discover -s tests -v
+python tests/clock_boundaries.py
 npm test
 python scripts/validate_template.py
 python -m compileall -q server.py voice.py tests scripts
@@ -390,6 +391,11 @@ python tests/voice_browser.py --url http://127.0.0.1:8080
 - Kamerafokus, Pointer Lock, Chat und Menüs dürfen nicht hängende Bewegungs-/Schusstasten verursachen. Soundeffekte deduplizieren, keine Lautstärkesprünge oder Stille durch fehlende Nutzerinteraktion verschweigen.
 - rc.8: Die Babylon-Szene hängt beim Erzeugen eigene Eingabe an und bricht `pointerdown` ab; dann kommen `mousedown`/`mouseup` nie an (kein Mausfang, kein Klickwurf, kein Ziehen). `scene.detachControl()` in `babylon-renderer.js` nie entfernen und nirgends `attachControl()` aufrufen. Abgesichert durch `tests/input.test.js` und den Mausblock in `browser_smoke.py`.
 - rc.8: Neue Sounds dürfen höchstens 0,5 s lang sein (`sfx`-Test); lieber den Sound kürzen als den Test lockern. `make_world.py` schreibt UTF-8 – unter Windows ohne `encoding='utf-8'` entstehen sonst cp1252-Dateien.
+- rc.9 (Nachtrag): Zeitgrenzen immer als Endzeitpunkt vergleichen (`t < start + d`), nie als verstrichene Zeit (`t - start < d`). `(t+d)-t` kann in Gleitkomma knapp neben `d` liegen. Deshalb scheiterten nach dem rc.9-Merge zufällig `test_cosmetics` (Emote) und `test_chaos` (Hupe), je nach Stand von `time.monotonic()` auf dem Runner.
+  - Alle 30 Stellen sind umgestellt.
+  - `CooldownDeadlines.test_no_elapsed_time_comparisons_in_server` schlägt an, wenn wieder `t-x<d` im Server steht.
+  - `tests/clock_boundaries.py` (CI) führt alle Unit-Tests bei ungünstigen Uhrwerten aus.
+  - Tests, die genau auf eine Grenze prüfen, nie mit Spielraum „entschärfen“.
 - rc.9: Alle Disziplinpunkte laufen über `Room.gain()`, sonst verdoppelt der Schlussspurt sie nicht. Neue Punktequellen nie direkt auf `p.raw` addieren (`test_rc9` prüft, dass kein direktes `raw+=` mehr im Server steht).
 - rc.9: Der Krampus darf nur in `chaos_allowed()` existieren, niemanden mit `scare_off`, auf Bänken oder in Innenräumen jagen und keine Punkte nehmen. Beim Ändern von Häusern, Zäunen oder Bänken die Navigation mitprüfen (`nav_grid` ist gecacht, `test_rc9` prüft Wege von allen Verstecken).
 - rc.9: Die Teamleiste ist ein 2×2-Raster in einer 180 px schmalen Spalte. `minmax(0,1fr)` und das Kürzen des Namens nicht entfernen, sonst laufen vierstellige Punktzahlen aus dem Kasten (in rc.9 live gefunden; `browser_smoke.py` prüft das mit „48.000“).
