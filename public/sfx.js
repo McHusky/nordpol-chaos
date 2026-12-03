@@ -18,6 +18,7 @@ export const SFX_PRESETS=Object.freeze({
  springpad:[['triangle',120,850,.24,.12,0],['sine',820,450,.14,.075,.18]],
  krampus:[['sawtooth',83,39,.48,.12,0],['triangle',119,57,.49,.15,0],['noise',420,105,.49,.13,0],['square',620,160,.24,.055,.05],['triangle',197,71,.42,.09,.38],['noise',1300,270,.22,.07,.45]],
  bonus:[['sine',523,620,.13,.075,0],['sine',659,780,.14,.075,.11],['sine',880,1047,.23,.075,.22]],
+ treat:[['triangle',392,523,.12,.07,0],['sine',784,1047,.16,.06,.09],['sine',1175,1568,.2,.045,.18]],
 });
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function spatialMix(x,z,listener,yaw=0){

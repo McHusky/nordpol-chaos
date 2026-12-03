@@ -18,6 +18,10 @@ export class BabylonRenderer {
   this.scene=new B.Scene(this.engine);this.scene.useRightHandedSystem=true;
   this.scene.clearColor=new B.Color4(.24,.39,.61,1);this.scene.fogMode=B.Scene.FOGMODE_LINEAR;this.scene.fogColor=new B.Color3(.61,.74,.85);this.scene.fogStart=45;this.scene.fogEnd=115;
   this.scene.skipPointerMovePicking=true;this.scene.autoClear=true;
+  // The game handles mouse and keyboard itself. Babylon's scene input calls preventDefault on
+  // pointerdown, which suppresses mousedown/mouseup and mousemove while a button is held, so
+  // click-to-capture, click-to-throw and drag-to-turn never arrived (rc.8 fix).
+  this.scene.preventDefaultOnPointerDown=this.scene.preventDefaultOnPointerUp=false;this.scene.detachControl();
   // Gentle grading: a touch of contrast and a dark-blue vignette frame the village.
   const ip=this.scene.imageProcessingConfiguration;ip.contrast=1.12;ip.vignetteEnabled=true;ip.vignetteWeight=1.6;ip.vignetteStretch=.25;ip.vignetteColor=new B.Color4(.04,.06,.16,0);ip.vignetteBlendMode=B.ImageProcessingConfiguration.VIGNETTEMODE_MULTIPLY;
   this.camera=new B.FreeCamera('third-person',new B.Vector3(18,12,22),this.scene);this.camera.minZ=.12;this.camera.maxZ=220;this.camera.fov=Math.PI/3;this.scene.activeCamera=this.camera;

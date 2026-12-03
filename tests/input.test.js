@@ -3,6 +3,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {HeldKeys,TAP_MS,FIRST_TAP_HOLD,REPEAT_TAP_HOLD,MOVE_KEYS,filterMouse,SPIKE_PX,ClickOrDrag,DRAG_START_PX} from '../public/input.js';
 import {inputVector} from '../public/motion.js';
+import {readFileSync} from 'node:fs';
 
 function fakeClock(){const timers=new Map();let next=1,now=0;return {timers,schedule:(fn,ms)=>{const id=next++;timers.set(id,{fn,at:now+ms});return id;},cancel:id=>timers.delete(id),advance(ms){now+=ms;for(const [id,t] of [...timers])if(t.at<=now){timers.delete(id);t.fn();}}};}
 
@@ -36,4 +37,14 @@ test('a click captures the mouse, a drag turns the camera',()=>{
  g.down();g.move(1,1);assert.equal(g.up(),'click');
  g.down();assert.equal(g.move(DRAG_START_PX,0),true);assert.equal(g.up(),'drag');assert.equal(g.up(),'');
  g.down();g.cancel();assert.equal(g.up(),'');
+});
+test('Babylon scene input is detached so real mouse events reach the game',()=>{
+ // Babylon's Scene attaches its own input on creation and cancels pointerdown, which suppresses
+ // mousedown/mouseup and button-held mousemove: no click capture, click throw or drag turn.
+ const src=readFileSync(new URL('../public/babylon-renderer.js',import.meta.url),'utf8');
+ assert.match(src,/this\.scene\.preventDefaultOnPointerDown=this\.scene\.preventDefaultOnPointerUp=false;this\.scene\.detachControl\(\);/);
+ assert.ok(!/attachControl\(/.test(src.replaceAll('detachControl(','')),'nothing re-attaches Babylon input');
+ const game=readFileSync(new URL('../public/game.js',import.meta.url),'utf8');
+ const failed=game.split('\n').find(line=>line.startsWith('function captureFailed(){'));
+ assert.ok(failed&&/setTimeout\(.*document\.pointerLockElement!==cv/.test(failed),'capture failure is only reported when the lock really failed');
 });

@@ -161,6 +161,15 @@ PUNCH_CONE=.45
 PUNCH_REWIND=(.1,.2)
 TRAIL_SECONDS=.45
 SFX_LIFETIME=1.0
+# Christmas market stalls (rc.8): E next to a stall in lobby/preparation gives a short
+# treat. Order matches the stall props in world-layout.json and public/market.js.
+STALL_TREATS=('cocoa','gingerbread','cocoa','gingerbread','gift','gift')
+STALL_REACH=1.6
+STALL_COOLDOWN=25.
+BUFF_SECONDS=12.
+COCOA_SPEED=1.2
+GINGERBREAD_JUMP=1.3
+STALLS=[(x,z,w,d,STALL_TREATS[i%len(STALL_TREATS)]) for i,(x,z,w,d,*_) in enumerate(q for q in WORLD['props'] if q[6]=='stall')]
 # Clear, walkable locations away from existing competition stations.
 BOUNCE_PADS=((-53,-40),(50,21),(-22,38),(20,-10))
 ROOMS = {}
@@ -170,6 +179,11 @@ def now(): return time.monotonic()
 def clock_us(t): return round(t*CLOCK_SCALE)
 def seconds_left(deadline_us,t_us): return max(0,(deadline_us-t_us+CLOCK_SCALE-1)//CLOCK_SCALE)
 def clamp(v,a,b): return max(a,min(b,v))
+def stall_distance(stall,x,z):
+ sx,sz,w,d,_=stall; return math.hypot(max(0.,abs(x-sx)-w/2),max(0.,abs(z-sz)-d/2))
+def nearest_stall(x,z):
+ best=min(STALLS,key=lambda s:stall_distance(s,x,z),default=None)
+ return best if best and stall_distance(best,x,z)<=STALL_REACH else None
 def near(p,s):
  x,z,r=STATIONS[s]; return (p.x-x)**2+(p.z-z)**2 <= r*r and clear_line(p.x,p.z,x,z,ignore_end=s in ('tree','snowman','chaos'))
 def blocked(x,z,margin=.45):
@@ -217,6 +231,7 @@ class Player:
   self.item=''; self.work=0.; self.work_station=''; self.raw=self.total=0; self.last_action=self.last_shot=self.last_push=0.
   self.hat=cosmetic(hat,HATS); self.skin=cosmetic(skin,SKINS)
   self.emote=''; self.emote_at=-100.; self.last_emote=-100.
+  self.buff=''; self.buff_until=0.; self.last_stall=-100.
   self.trail=[]; self.punch_until=self.knock_until=self.protect_until=0.; self.last_punch=self.last_horn=self.last_surprise=self.last_bounce=-100.; self.pad_inside=False; self.outfit='classic'; self.seat=''; self.toy=''; self.ammo=0; self.last_chat=-100.; self.chat_times=[]; self.scare_pending=False; self.last_scare=-1000.; self.last_seat=-100.; self.joined=now(); self.last_report=-100.; self.checkpoint=0; self.answered=-1; self.answer=-1
  @property
  def online(self): return self.ws is not None and not self.ws.closed
@@ -227,7 +242,7 @@ class Player:
  def data(self,t=None):
   t=now() if t is None else t; age=max(0,t-self.emote_at)
   active=self.emote if age<EMOTE_SECONDS else ''
-  return [self.id,self.name,self.color,round(self.x,2),round(self.z,2),round(self.y,2),round(self.a,2),self.item,self.raw,self.total,int(self.online),self.hat,self.skin,active,round(age,2) if active else 0,int(self.run),round(self.work,2),self.seat,self.toy,self.ammo,self.outfit,round(max(0,self.punch_until-t),3),round(max(0,self.knock_until-t),3)]
+  return [self.id,self.name,self.color,round(self.x,2),round(self.z,2),round(self.y,2),round(self.a,2),self.item,self.raw,self.total,int(self.online),self.hat,self.skin,active,round(age,2) if active else 0,int(self.run),round(self.work,2),self.seat,self.toy,self.ammo,self.outfit,round(max(0,self.punch_until-t),3),round(max(0,self.knock_until-t),3),self.buff if t<self.buff_until else '',round(max(0,self.buff_until-t),1),round(max(0,self.last_stall+STALL_COOLDOWN-t),1)]
 
 class Room:
  def __init__(self,code,p,duration):
@@ -252,7 +267,7 @@ class Room:
   self.sfx=[]; self.effects=[]
   for p in self.players.values():
    if p.knock_until: p.kx=p.kz=0.
-   p.punch_until=p.knock_until=p.protect_until=0.; p.pad_inside=False
+   p.punch_until=p.knock_until=p.protect_until=0.; p.pad_inside=False; p.buff=''; p.buff_until=0.
  def rewound(self,q,when):
   # Trail sample closest to `when`, or None when the trail has no sample near it.
   best=min(q.trail,key=lambda e:abs(e[0]-when),default=None)
@@ -505,7 +520,7 @@ class Room:
     p.item=''; p.last_action=t
    return
   if kind=='jump':
-   if p.y<=.01: p.vy=5.5 if self.modifier!='lowgravity' else 6.8; p.emote=''
+   if p.y<=.01: p.vy=(5.5 if self.modifier!='lowgravity' else 6.8)*(GINGERBREAD_JUMP if self.buffed(p,'gingerbread',t) else 1); p.emote=''
    return
   if kind=='push':
    if t-p.last_push<1.1: return
@@ -536,10 +551,11 @@ class Room:
   if kind!='interact' or t-p.last_action<.33: return
   p.last_action=t
   if self.phase!='contest':
-   if p.item: return
-   closest=min(self.props,key=lambda q:(q[1]-p.x)**2+(q[2]-p.z)**2,default=None)
-   if closest and (closest[1]-p.x)**2+(closest[2]-p.z)**2<2.2**2 and clear_line(p.x,p.z,closest[1],closest[2]): self.props.remove(closest); p.item='gift'
-   elif near(p,'chaos'): p.item='gift'
+   if not p.item:
+    closest=min(self.props,key=lambda q:(q[1]-p.x)**2+(q[2]-p.z)**2,default=None)
+    if closest and (closest[1]-p.x)**2+(closest[2]-p.z)**2<2.2**2 and clear_line(p.x,p.z,closest[1],closest[2]): self.props.remove(closest); p.item='gift'; return
+    if near(p,'chaos'): p.item='gift'; return
+   self.stall_treat(p,t)
    return
   g=self.game
   if g=='tree':
@@ -579,6 +595,17 @@ class Room:
    for i,s in enumerate(self.stars):
     if (p.x-s[1])**2+(p.z-s[2])**2<2.2**2 and clear_line(p.x,p.z,s[1],s[2]):
      p.raw+=5 if g=='ice' else 10; self.stars[i]=self.new_star(s[0]) if g=='ice' else self.new_hunt(s[0]); break
+ def buffed(self,p,kind,t): return p.buff==kind and t<p.buff_until and self.chaos_allowed()
+ def stall_treat(self,p,t):
+  # Market stalls only serve in lobby and preparation, once per cooldown per player.
+  stall=nearest_stall(p.x,p.z)
+  if stall is None or not self.chaos_allowed() or t-p.last_stall<STALL_COOLDOWN: return False
+  treat=stall[4]
+  if treat=='gift':
+   if p.item: return False
+   p.item='gift'
+  else: p.buff=treat; p.buff_until=t+BUFF_SECONDS
+  p.last_stall=t; p.emote=''; self.burst(p.x,p.z,t,self.sound('treat',p.x,p.z,t,p.id)); return True
  def race_checkpoint(self,p):
   x,z=RACE[p.checkpoint%len(RACE)]
   if (p.x-x)**2+(p.z-z)**2<3.2**2 and clear_line(p.x,p.z,x,z):
@@ -600,7 +627,7 @@ class Room:
     if abs(p.mx)+abs(p.mz)>.1 or abs(p.kx)+abs(p.kz)>1: self.stand(p)
     else: continue
    if t-p.last_input>0.6: p.mx=p.mz=0; p.run=False
-   speed=(9.0 if p.run else 6.0)*(1.25 if self.modifier=='turbo' else 1)
+   speed=(9.0 if p.run else 6.0)*(1.25 if self.modifier=='turbo' else 1)*(COCOA_SPEED if self.buffed(p,'cocoa',t) else 1)
    vx,vz=(0.,0.) if t<p.knock_until else (p.mx*speed,p.mz*speed)
    ice=self.phase=='contest' and self.game=='ice' and (p.x-36)**2+(p.z-34)**2<12**2 and p.y<.15
    if ice:
