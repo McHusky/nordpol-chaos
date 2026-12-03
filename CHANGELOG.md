@@ -21,6 +21,7 @@
 - **Krampus-Abschaltung:** Die persönliche Einstellung „Krampus-Überraschungen deaktivieren“ geht jetzt auch an den Server (`prefs`). Wer sie gewählt hat, wird weder gejagt noch privat erschreckt. Der streunende Krampus ist dann unsichtbar und stumm. Nur die Statuszeile meldet ihn mit „(für dich ausgeblendet)“, und Stürze anderer Wichtel bleiben sichtbar.
 - **Schlussspurt:** Die letzten 30 s jeder Disziplin zählen doppelt. Alle Disziplinpunkte laufen dafür über `Room.gain`. Dazu kommen ein Banner, ein Hinweis im Phasentext und ein Ton.
 - **Skalierung:** Die Zahl der Sterne in der Eis-Arena (24–48) und der Schatzsuche (32–64) wächst mit der Spielerzahl.
+- **Korrektur Emote-Zeitgrenze:** Emote-Dauer (3 s) und Emote-Wartezeit (1,2 s) werden jetzt als feste Endzeitpunkte verglichen, nicht als verstrichene Zeit. `(t+3)-t` kann in Gleitkomma knapp unter 3 liegen. Dann lief ein Emote bei genau 3 s je nach Stand der Systemuhr noch weiter. So ist der Actions-Lauf auf `main` nach dem rc.9-Merge an `test_cosmetics` gescheitert. Der Fehler steckte seit v1.0 im Code und hatte mit rc.9 nichts zu tun. Drei neue Regressionstests in `tests/test_rc9.py` (`EmoteClockBoundaries`) prüfen konkrete Problemwerte der Uhr.
 - **Snapshot:** Die Spielerdaten haben ein Feld mehr (Index 27: Team). Neue Raumfelder: `teamMode`, `teams`, `teamRound`, `finalTeams`, `krampus`, `stretch`. Ältere Clients ignorieren sie.
 - **Tests:**
   - 18 Python-Tests (`tests/test_rc9.py`) und 5 JavaScript-Tests (`tests/teams.test.js`).

@@ -272,5 +272,35 @@ class FinalStretchAndScaling(unittest.TestCase):
             self.assertEqual(len(r2.stars), hunt)
 
 
+class EmoteClockBoundaries(unittest.TestCase):
+    """The main CI run after the rc.9 merge failed in test_cosmetics: (t+3)-t rounded
+    below 3.0 for the runner's clock value, so an emote was still active at exactly
+    t+3. Emote duration and cooldown must hold for every clock value."""
+
+    @staticmethod
+    def rounding_traps(duration):
+        # Clock values (monotonic seconds) where (t+d)-t < d in floating point.
+        return [t for t in (50.0 + i * 0.731 for i in range(100000)) if (t + duration) - t < duration]
+
+    def test_trap_values_exist(self):
+        # Keeps the test honest: without such values the checks below prove nothing.
+        self.assertIn(62.427, self.rounding_traps(s.EMOTE_SECONDS))
+        self.assertTrue(self.rounding_traps(s.EMOTE_COOLDOWN))
+
+    def test_emote_ends_exactly_after_its_duration(self):
+        for t in self.rounding_traps(s.EMOTE_SECONDS) + [62.427, 1000.0, 123456.789]:
+            p = s.Player('A', None, WS())
+            self.assertTrue(p.set_emote('wave', t))
+            self.assertEqual(p.data(t + 1)[13], 'wave', t)
+            self.assertEqual(p.data(t + s.EMOTE_SECONDS)[13:15], ['', 0], t)
+
+    def test_emote_cooldown_ends_exactly(self):
+        for t in self.rounding_traps(s.EMOTE_COOLDOWN):
+            p = s.Player('A', None, WS())
+            self.assertTrue(p.set_emote('wave', t))
+            self.assertFalse(p.set_emote('dance', t + s.EMOTE_COOLDOWN - .01), t)
+            self.assertTrue(p.set_emote('dance', t + s.EMOTE_COOLDOWN), t)
+
+
 if __name__ == '__main__':
     unittest.main()

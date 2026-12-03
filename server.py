@@ -154,6 +154,7 @@ TOYS={'snowstorm':(48,.115,1,'snowball',24.),'giftlauncher':(6,.9,1,'gift',18.),
 # Each bench has two seats, facing away from its backrest (+Z).
 SEATS=[(f'{i}:{j}',x+off,z,z+d/2+.65) for i,(x,z,w,d,h,c,k) in enumerate(WORLD['props']) if k=='bench' for j,off in enumerate((-.52,.52))]
 EMOTE_SECONDS = 3.0
+EMOTE_COOLDOWN = 1.2
 PUNCH_SECONDS=.38
 KNOCK_SECONDS=1.05
 PUNCH_REACH=2.6
@@ -314,12 +315,14 @@ class Player:
  @property
  def online(self): return self.ws is not None and not self.ws.closed
  def set_emote(self,kind,t):
-  if not isinstance(kind,str) or kind not in EMOTES or t-self.last_emote<1.2: return False
+  # Deadlines, not elapsed times: (t+d)-t can round below d, so "t-start<d" would
+  # randomly keep an emote alive at exactly start+d (CI failure after the rc.9 merge).
+  if not isinstance(kind,str) or kind not in EMOTES or t<self.last_emote+EMOTE_COOLDOWN: return False
   if abs(self.mx)+abs(self.mz)>.1 or self.y>.15 or t<self.knock_until or t<self.punch_until: return False
   self.emote=kind; self.emote_at=t; self.last_emote=t; return True
  def data(self,t=None):
   t=now() if t is None else t; age=max(0,t-self.emote_at)
-  active=self.emote if age<EMOTE_SECONDS else ''
+  active=self.emote if t<self.emote_at+EMOTE_SECONDS else ''
   return [self.id,self.name,self.color,round(self.x,2),round(self.z,2),round(self.y,2),round(self.a,2),self.item,self.raw,self.total,int(self.online),self.hat,self.skin,active,round(age,2) if active else 0,int(self.run),round(self.work,2),self.seat,self.toy,self.ammo,self.outfit,round(max(0,self.punch_until-t),3),round(max(0,self.knock_until-t),3),self.buff if t<self.buff_until else '',round(max(0,self.buff_until-t),1),round(max(0,self.last_stall+STALL_COOLDOWN-t),1),self.bells,self.team]
 
 class Room:

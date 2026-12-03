@@ -2,6 +2,13 @@
 
 Die Abschnitte „Lokale Ergebnisse“ und „Live-Spielprüfung“ stammen aus einem lokalen Lauf am 03.12.2026 unter Windows 11 (Python 3.13, Node 24, Playwright 1.57.0 mit dem mitgelieferten Chromium, Babylon.js 9.38.0 lokal vendort). Die Netzwerk-, Last- und Browsertests liefen wie in der CI jeweils gegen frisch gestartete Server (`MAX_ROOMS=1`). GitHub Actions für den rc.9-Pull-Request, das Docker-Image und Unraid sind zum Zeitpunkt dieses Protokolls nicht geprüft.
 
+## Nachtrag: Fehlschlag auf `main` nach dem Merge
+
+- Der erste Actions-Lauf nach dem Merge von Pull Request #4 ([47080871811](https://github.com/McHusky/nordpol-chaos/actions/runs/47080871811)) ist nach 15 s in den Unit-Tests gescheitert. Betroffen war `test_cosmetics.test_emotes_are_bounded_and_rate_limited`: Das Emote war bei genau 3 s noch aktiv.
+- Die Ursache ist ein Gleitkommafehler, der seit v1.0 im Code steckte. Der Server prüfte `t - emote_at < 3.0`, und `(t+3)-t` ergibt für manche Werte der Systemuhr knapp weniger als 3. Lokal nachgestellt: Bei 7 von 100.000 Uhrwerten, zum Beispiel 62,427 s, lief das Emote weiter. Im Pull-Request-Lauf und lokal hatte die Uhr zufällig einen unproblematischen Wert.
+- Korrektur: Emote-Dauer und Emote-Wartezeit werden als Endzeitpunkte verglichen. Drei neue Tests (`EmoteClockBoundaries`) scheitern mit dem alten Code und bestehen mit dem neuen.
+- Danach lokal: Python **113/113**, `npm test` 59/59, alle `*_network.py` und `load_test.py` (Emote-Weitergabe, Median 136 ms) bestanden. Das Image wurde wegen des Fehlschlags nicht veröffentlicht; `latest` ist noch rc.8.
+
 ## Lokale Ergebnisse
 
 - Python: **110/110** Regel- und Regressionstests (92 vorherige plus 18 neue in `tests/test_rc9.py`).
