@@ -97,5 +97,98 @@ class MarketStalls(unittest.TestCase):
         self.assertEqual(len(s.STALLS), 6)
 
 
+class LowObstacles(unittest.TestCase):
+    """rc.8: benches can be jumped over and stood on; fences need a high jump."""
+    def setUp(self):
+        self.p = s.Player('A', None, WS()); self.r = s.Room('ABCDE', self.p, 30); self.t = s.now()
+
+    def run_ticks(self, seconds, mz=1.):
+        for _ in range(round(seconds / s.TICK)):
+            self.t += s.TICK; self.p.mz = mz; self.p.last_input = self.t; self.r.tick(self.t, s.TICK)
+
+    def place_before(self, kind, x, z):
+        q = next(q for q in s.WORLD['props'] if q[6] == kind and q[0] == x and q[1] == z)
+        self.p.x, self.p.z, self.p.y, self.p.vy = q[0], q[1] - q[3] / 2 - .45 - .25, 0., 0.
+        return q
+
+    def test_only_benches_and_fences_are_low(self):
+        tops = {}
+        for (ox, oz, hx, hz), top in zip(s.OBSTACLES, s.OBSTACLE_TOPS):
+            q = next((q for q in s.WORLD['props'] if q[0] == ox and q[1] == oz and abs(q[2] / 2 - hx) < 1e-6 and abs(q[3] / 2 - hz) < 1e-6), None)
+            tops.setdefault(q[6] if q else 'wall', set()).add(top)
+        self.assertEqual(tops['bench'], {.8}); self.assertEqual(tops['fence'], {1.25})
+        for kind in ('wall', 'belt', 'stall', 'pine', 'lamp', 'oven'): self.assertEqual(tops[kind], {math.inf}, kind)
+
+    def test_walking_into_a_bench_is_still_blocked(self):
+        q = self.place_before('bench', -10, 11); self.run_ticks(1.)
+        self.assertLess(self.p.z, q[1] - q[3] / 2 - .45 + 1e-6); self.assertEqual(self.p.y, 0)
+
+    def test_jump_over_a_bench_and_land_behind_it(self):
+        q = self.place_before('bench', -10, 11); self.r.action(self.p, 'jump'); self.run_ticks(1.)
+        self.assertGreater(self.p.z, q[1] + q[3] / 2 + .45); self.assertEqual(self.p.y, 0); self.assertEqual(self.p.vy, 0)
+
+    def test_stand_on_a_bench_jump_again_and_step_off(self):
+        q = self.place_before('bench', -10, 11); self.r.action(self.p, 'jump')
+        for _ in range(40):
+            self.run_ticks(s.TICK)
+            if self.p.z > q[1] - .2: break
+        self.run_ticks(.8, mz=0.)
+        self.assertEqual(self.p.y, .8); self.assertEqual(self.p.vy, 0)
+        self.r.action(self.p, 'jump'); self.assertGreater(self.p.vy, 5)
+        self.run_ticks(1.2, mz=1.)
+        self.assertGreater(self.p.z, q[1] + q[3] / 2 + .45); self.assertEqual(self.p.y, 0)
+
+    def test_fences_need_a_high_jump(self):
+        q = self.place_before('fence', -7, -28); self.r.action(self.p, 'jump'); self.run_ticks(1.)
+        self.assertLess(self.p.z, q[1]); self.assertEqual(self.p.y, 0)
+        self.place_before('fence', -7, -28); self.p.buff, self.p.buff_until = 'gingerbread', s.now() + 60
+        self.r.action(self.p, 'jump'); self.run_ticks(1.2)
+        self.assertGreater(self.p.z, q[1] + q[3] / 2 + .45); self.assertEqual(self.p.y, 0)
+
+    def test_client_uses_the_same_heights(self):
+        js = (pathlib.Path(s.ROOT) / 'motion.js').read_text(encoding='utf-8')
+        self.assertIn("JUMPABLE=Object.freeze({bench:0,fence:.1})", js)
+        self.assertEqual(s.JUMPABLE, {'bench': 0., 'fence': .1})
+
+
+class GoldenBells(unittest.TestCase):
+    def setUp(self):
+        self.p = s.Player('A', None, WS()); self.r = s.Room('ABCDE', self.p, 30); self.t = s.now()
+
+    def stand_by(self, i):
+        x, z, _ = s.BELLS[i]
+        for dx, dz in ((1.1, 0), (-1.1, 0), (0, 1.1), (0, -1.1)):
+            if not s.blocked(x + dx, z + dz) and s.clear_line(x + dx, z + dz, x, z, ignore_end=True):
+                self.p.x, self.p.z, self.p.y = x + dx, z + dz, 0.; return
+        self.fail(f'bell {i} has no reachable side')
+
+    def test_every_bell_is_reachable_and_not_indoors(self):
+        self.assertEqual(len(s.BELLS), 8)
+        for i in range(len(s.BELLS)): self.stand_by(i)
+
+    def test_ringing_all_bells_counts_once_and_announces_the_finder(self):
+        for i in range(len(s.BELLS)):
+            self.stand_by(i)
+            if s.BELLS[i][2] > 2: self.p.y = .8  # the high bell: from the bench
+            self.assertTrue(self.r.ring_bell(self.p, self.t))
+            self.assertTrue(self.p.bells >> i & 1)
+            self.assertTrue(self.r.ring_bell(self.p, self.t))  # ringing again is allowed, counts once
+        self.assertEqual(self.p.bells, s.ALL_BELLS); self.assertEqual(self.p.data(self.t)[26], s.ALL_BELLS)
+        self.assertEqual(sum('Glöckchen' in e for e in self.r.events), 1)
+        self.assertEqual({e[1] for e in self.r.sfx}, {'bell'})
+
+    def test_high_bell_needs_a_jump_or_the_bench(self):
+        i = next(i for i, b in enumerate(s.BELLS) if b[2] > 2)
+        self.stand_by(i); self.assertFalse(self.r.ring_bell(self.p, self.t)); self.assertEqual(self.p.bells, 0)
+        self.p.y = .5; self.assertTrue(self.r.ring_bell(self.p, self.t))
+
+    def test_bells_only_in_lobby_and_preparation_and_e_reaches_them(self):
+        self.stand_by(0); self.r.phase = 'contest'
+        self.assertFalse(self.r.ring_bell(self.p, self.t))
+        self.r.phase = 'lobby'; self.p.item = 'gift'; self.r.action(self.p, 'interact')
+        self.assertEqual(self.p.bells, 1); self.assertEqual(self.p.item, 'gift')
+        self.p.x += 5; self.p.last_action = 0; self.assertFalse(self.r.ring_bell(self.p, self.t))
+
+
 if __name__ == '__main__':
     unittest.main()

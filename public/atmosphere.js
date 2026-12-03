@@ -96,3 +96,22 @@ export class Footprints{
  each(t,fn){for(const f of this.prints){const k=1-clamp((t-f.t)/this.lifetime,0,1);fn(f.x,f.z,f.a,.35+.65*k);}}
  clear(){this.prints=[];this.last.clear();}
 }
+
+// Breath clouds (rc.8): every elf near the camera exhales a small puff now and then,
+// faster while running. Purely visual; returns at most `limit` puffs.
+export const BREATH_PERIOD=2.8, BREATH_RUN_PERIOD=1.5, BREATH_LIFE=1.1, BREATH_RANGE=18;
+const offset=id=>{let h=0;for(const c of String(id??''))h=(h*31+c.charCodeAt(0))>>>0;return (h%997)/997*BREATH_PERIOD;};
+export function breathPuffs(actors,t,eye,limit=60){
+ const out=[];
+ for(const p of actors){
+  if(!p||p.knock||p.seat||out.length>=limit||!(Math.hypot(p.x-eye[0],p.z-eye[2])<=BREATH_RANGE))continue;
+  const period=p.running&&p.moving?BREATH_RUN_PERIOD:BREATH_PERIOD,phase=(t+offset(p.id))%period;
+  if(phase>BREATH_LIFE)continue;
+  const k=phase/BREATH_LIFE,fx=Math.sin(p.a||0),fz=Math.cos(p.a||0),mouth=(p.y||0)+1.42;
+  for(let i=0;i<3&&out.length<limit;i++){
+   const q=k-i*.13;if(q<0)continue;const d=.45+q*.6+i*.04;
+   out.push({x:p.x+fx*d,y:mouth+q*.2+i*.02,z:p.z+fz*d,scale:(.3+q*.95)*(1-q*.6)});
+  }
+ }
+ return out;
+}

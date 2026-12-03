@@ -31,11 +31,19 @@ export function winterDetails(){
  }
  // Market wares show what each stall serves (rc.8). Counter top sits at y≈1.31.
  for(const [,x,z,w,d,treat] of STALLS)stallWares(wood,lights,x,z,w,d,treat);
+ // Hidden golden bells (rc.8) on small posts; the gold glints like the other lights.
+ for(const [x,z,y] of WORLD.bells||[])bellPost(wood,lights,x,z,y);
  moon.sphere(-65,58,-85,3.4,3.4,3.4,'#fff0c8',20,10);
  let seed=8123;const rand=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
  // The distant star field is always outside the playable footprint.
  for(let i=0;i<72;i++){const a=rand()*Math.PI*2,r=96+rand()*22,y=29+rand()*56,s=.065+rand()*.10;moon.sphere(Math.cos(a)*r,y,Math.sin(a)*r,s,s,s,'#d7e8ff',5,3);}
  return {wood,snow,lights,moon};
+}
+export function bellPost(wood,lights,x,z,y){
+ const px=x,pz=z-.55;
+ wood.box(px,(y+.55)/2,pz,.11,y+.55,.11,'#6d4d40');wood.box(px,y+.5,(pz+z)/2+.02,.08,.08,.66,'#6d4d40');wood.box(x,y+.36,z,.012,.24,.012,'#3c2b26');
+ lights.cyl(x,y+.1,z,.2,.09,.24,'#ffd45b',10);lights.sphere(x,y+.24,z,.1,.07,.1,'#ffd45b',8,4);lights.sphere(x,y-.04,z,.05,.05,.05,'#e8a93c',6,4);
+ wood.box(x,y+.33,z+.08,.16,.06,.04,'#c8414c');for(const q of [-1,1])wood.box(x+q*.06,y+.24,z+.09,.04,.14,.03,'#c8414c');
 }
 export function stallWares(wood,lights,x,z,w,d,treat){
  const top=1.31,front=z+d*.18;

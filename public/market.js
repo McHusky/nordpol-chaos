@@ -28,3 +28,16 @@ export function nearestStall(x,z,reach=STALL_REACH){
 }
 // Speed factor that the server applies, so client prediction stays in step.
 export function buffSpeed(buff,remaining){return buff==='cocoa'&&remaining>0?COCOA_SPEED:1;}
+
+// Hidden golden bells (rc.8), positions from world-layout (server.py BELLS). The server
+// keeps a bit mask of the bells each player has rung.
+export const BELLS=Object.freeze((WORLD.bells||[]).map(b=>Object.freeze([...b])));
+export const BELL_REACH=1.5;
+export const bellCount=mask=>{let n=0;for(let m=Number(mask)>>>0;m;m&=m-1)n++;return n;};
+export function nearestBell(x,z,reach=BELL_REACH){
+ let best=-1,bestD=Infinity;
+ BELLS.forEach(([bx,bz],i)=>{const d=Math.hypot(bx-x,bz-z);if(d<bestD){best=i;bestD=d;}});
+ return best>=0&&bestD<=reach?best:-1;
+}
+// Hands reach about 1.2 m above the feet (server rule).
+export const bellInReach=(i,feetY)=>BELLS[i]&&feetY+1.2>=BELLS[i][2]-.8;
