@@ -1,7 +1,7 @@
 # Nordpol Chaos — Developer Handover
 
-**Stand:** 03.12.2026 · letzter erstellter Build: `1.0.0-rc.7` (Winterzauber), Zweig `rc7-claude` im lokalen Klon, nicht gepusht  
-**Nächster sinnvoller Schritt:** rc.7 per CI und auf dem Unraid-Server bestätigen, dann Spieltiefe der Disziplinen (Abschnitt 10, P1) mit echten Spielern priorisieren; keine vorschnelle Umbenennung in 1.0 final.  
+**Stand:** 03.12.2026 · letzter erstellter Build: `1.0.0-rc.7` (Winterzauber), über PR #1 nach `main` gemergt (`c3c195a`), GitHub Actions grün, Image `latest` veröffentlicht  
+**Nächster sinnvoller Schritt:** rc.7 auf dem Unraid-Server bestätigen (CI ist grün), dann Spieltiefe der Disziplinen (Abschnitt 10, P1) mit echten Spielern priorisieren; keine vorschnelle Umbenennung in 1.0 final.  
 **Sprache:** Deutsch für Kommunikation, Oberfläche und Anwenderdokumentation; bestehende englische Codebezeichner und Commit-Konventionen beibehalten.
 
 > Diese Datei ist der zentrale Einstieg für einen neuen Entwicklungs-Chat. Sie dokumentiert Projektziele, Entscheidungen, technische Ausgangslage, bereits implementierte Funktionen, bekannte Grenzen und Prioritäten. Sie ersetzt nicht den Quellcode. Den tatsächlichen Repository-Stand vor Änderungen immer mit dem letzten Paket abgleichen. Nach jedem Update diese Datei fortschreiben.
@@ -46,7 +46,7 @@ Leitidee: Die Leute sollen nach den Wettbewerben freiwillig noch im Weihnachtsdo
 |---|---|
 | Letztes vollständiges geliefertes Archiv | `Nordpol-Chaos-v1.0.0-rc.6-GitHub-Unraid.zip` |
 | Letztes Delta | `Nordpol-Chaos-v1.0.0-rc.6-Update.zip` (nur für rc.5 als Ausgangspunkt); rc.7 wird als Git-Zweig statt als ZIP geliefert |
-| Version im Paket | `1.0.0-rc.7` (Zweig `rc7-claude`, nicht gepusht) |
+| Version im Paket | `1.0.0-rc.7` (auf `main`, Merge-Commit `c3c195a`, Image `latest` und `sha-c3c195a…`) |
 | Öffentlicher Repository-Link des Nutzers | https://github.com/McHusky/nordpol-chaos |
 | GitHub Actions | https://github.com/McHusky/nordpol-chaos/actions |
 | Image | `ghcr.io/mchusky/nordpol-chaos:latest` |
@@ -54,7 +54,7 @@ Leitidee: Die Leute sollen nach den Wettbewerben freiwillig noch im Weihnachtsdo
 
 **Wichtig:** Der Nutzer hat früher bestätigt, dass die Deployment-Kette funktioniert, v0.2 läuft und nach dem rc.2-Uhrfix das Spiel läuft. In den letzten Nachrichten bewertet er die weitere Entwicklung positiv, nennt aber konkret Grafik, Maussteuerung, Animationen und fehlenden Krampus-Ton als Schwächen. rc.6 wurde zuletzt geliefert; eine erfolgreiche Installation bzw. ein grüner GitHub-Build von rc.6 wurde danach nicht ausdrücklich bestätigt. Diese Handover-Erstellung prüft lokale Dateien, nicht das aktuelle Remote-`main` oder den Live-Container.
 
-**rc.7 (03.12.2026):** In einer neuen Umgebung mit lokal geklontem Repository entwickelt (Windows 11, Python 3.13, Node 24, Babylon lokal vendort). Erstmals lief der echte Babylon-Renderer im Browser, inklusive Screenshots aller Tageszeiten, Krampus, Quizrunde und 80 gleichzeitiger Wichtel. Ein Git-Zweig ersetzt hier das ZIP-Paket. Push, CI und Unraid-Update übernimmt der Nutzer.
+**rc.7 (03.12.2026):** In einer neuen Umgebung mit lokal geklontem Repository entwickelt (Windows 11, Python 3.13, Node 24, Babylon lokal vendort). Erstmals lief der echte Babylon-Renderer im Browser, inklusive Screenshots aller Tageszeiten, Krampus, Quizrunde und 80 gleichzeitiger Wichtel. Ein Git-Zweig ersetzt hier das ZIP-Paket. Auf Wunsch des Nutzers wurde er als PR #1 nach `main` gemergt; GitHub Actions lief grün und hat das Image veröffentlicht. Die GitHub CLI (`gh`) ist auf dem Entwicklungsrechner installiert und angemeldet. Das Unraid-Update übernimmt der Nutzer.
 
 **Archiv-Identifikation (SHA-256, lokal geprüft):**
 
@@ -285,7 +285,7 @@ Datei `.github/workflows/docker.yml`:
 
 ### Aktuell nachgewiesen
 
-**rc.7, 03.12.2026, lokal unter Windows 11:** Python **68/68**, `npm test` **38/38**, alle vier `*_network.py`, alle vier Lasttests, `load_test.py`, `voice_browser.py`, `sfx_browser.py`, Syntax-/Template-Prüfungen bestanden. `browser_smoke.py` mit echtem Babylon 6 von 7 Läufen bestanden (erster Lauf nach Chromium-Installation mit 20-s-Timeout gescheitert, danach sechs Erfolge ohne Codeänderung; in CI beobachten). Echte Babylon-Darstellung mit GPU sichtgeprüft, 80 Wichtel bei 240 FPS auf Mittel und Hoch (starker Desktop). Snapshot-Intervalle unter Windows 110–137 ms statt 100 ms; derselbe Test mit rc.6 auf demselben Rechner zeigt 111–125 ms, also Plattform, nicht rc.7. Details in `TEST_RESULTS.md`.
+**rc.7, 03.12.2026, lokal unter Windows 11:** Python **68/68**, `npm test` **38/38**, alle vier `*_network.py`, alle vier Lasttests, `load_test.py`, `voice_browser.py`, `sfx_browser.py`, Syntax-/Template-Prüfungen bestanden. `browser_smoke.py` mit echtem Babylon 6 von 7 Läufen bestanden (erster Lauf nach Chromium-Installation mit 20-s-Timeout gescheitert, danach sechs Erfolge ohne Codeänderung; in CI im ersten Anlauf grün). Echte Babylon-Darstellung mit GPU sichtgeprüft, 80 Wichtel bei 240 FPS auf Mittel und Hoch (starker Desktop). Snapshot-Intervalle unter Windows 110–137 ms statt 100 ms; derselbe Test mit rc.6 auf demselben Rechner zeigt 111–125 ms, also Plattform, nicht rc.7. **GitHub Actions nach dem Merge** ([Lauf 46997167154](https://github.com/McHusky/nordpol-chaos/actions/runs/46997167154)): komplett grün, Image-Test mit 100 Clients Median 100 ms / max. 106 ms, Babylon- und Mikrofon-Browsertest bestanden, `latest` veröffentlicht. Details in `TEST_RESULTS.md`.
 
 Früher (rc.6-Handover): `python -m unittest discover -s tests -q` 64/64, `npm test` 31/31, Unraid-Template/Paketreferenzen bestanden, vollständiges rc.6-ZIP ohne Archivfehler.
 
@@ -381,7 +381,7 @@ Die folgenden Punkte sind Arbeitsaufträge/Vorschläge, **keine bereits implemen
 
 ### P0 — Qualität tatsächlich nachweisen, bevor neue Funktionen massenhaft hinzukommen
 
-- [ ] *(rc.7 teilweise: Babylon lokal ausgeführt, echte Screenshots, FPS mit 80 Wichteln gemessen, CI-Rauchtest lokal grün; GitHub-Remote, CI-Lauf und Unraid nicht geprüft, Event-Loop/Speicher nicht gemessen.)* Neuesten GitHub-Stand, CI-Status und reale rc.6-Basis prüfen. Babylon installieren/ausführen, sofern neue Umgebung es erlaubt. Richtige Babylon-Screenshots und Videos statt nur Software-UI-Mocks. FPS, Frame-Time, Ping, Event-Loop-Latenz, Upload und Speicher mit wenigen sowie vielen Spielern messen.
+- [ ] *(rc.7 teilweise: Babylon lokal ausgeführt, echte Screenshots, FPS mit 80 Wichteln gemessen, CI-Rauchtest lokal und GitHub Actions grün; Unraid nicht geprüft, Event-Loop/Speicher nicht gemessen.)* Neuesten GitHub-Stand, CI-Status und reale rc.6-Basis prüfen. Babylon installieren/ausführen, sofern neue Umgebung es erlaubt. Richtige Babylon-Screenshots und Videos statt nur Software-UI-Mocks. FPS, Frame-Time, Ping, Event-Loop-Latenz, Upload und Speicher mit wenigen sowie vielen Spielern messen.
 - [ ] Kamera und Steuerung mit echter Maus/Pointer Lock testen: Innenräume, Wandnähe, Zoom, Sprinten, seitliches Laufen, Schießen, Chat, Emotes, Fokuswechsel. Intuitive Standardwerte, klare erste Steuerungshilfe, keine störenden Kamerasprünge. Bei Bedarf Steuerung/Animation entkoppeln und lokale Prediction/Reconciliation nachschärfen.
 - [ ] *(rc.7 teilweise: aufgenommenes Gebrüll, Musik mit eigenem Regler und Ducking; im Browser geladen und abgespielt, aber kein menschlicher Hörtest.)* Krampus-Ton tatsächlich im Browser hören/abspielen und bei unterschiedlichen Lautstärkeeinstellungen, AudioContext-Autoplay und Voice-Überlagerung prüfen. Opt-out, reduzierte Animation und keine extremen Lautstärken erhalten. Spielsound-Lautstärke, ggf. getrennte Regler für Musik/Effekte/Voice, zugängliche Einstellungen.
 - [ ] Performance-Budget festlegen und messen statt 60 FPS pauschal versprechen. Ziel: auf typischen Desktop-Browsern flüssig, auch mit vielen Wichteln; Frame-Time-Spitzen und Fallback klar diagnostizieren.
@@ -445,15 +445,15 @@ Nach jeder nächsten Version hier einen datierten Eintrag ergänzen und Abschnit
 
 ### 03.12.2026 — rc.7 Winterzauber
 
-- **Basis:** Commit `1104438` (rc.6 + handover.md) im lokalen Klon; Arbeit auf Zweig `rc7-claude`, nicht gepusht.
+- **Basis:** Commit `1104438` (rc.6 + handover.md) im lokalen Klon; Arbeit auf Zweig `rc7-claude`, als PR #1 nach `main` gemergt (Merge-Commit `c3c195a`).
 - **Implementiert:** Himmelskuppel und Licht-Paletten, PCF-Echtzeitschatten (Mittel/Hoch), Leucht-Mesh mit Lichthöfen für Fenster/Lichter, schattierte Schneedecke, geschichteter Schneefall, Fußspuren, 3D-Krampus mit aufgenommenem Gebrüll, zwei Wettkampf-Musikstücke mit Regler und Ducking, Quiz mit 113 Fragen ohne Wiederholung, gemischten Antworten und Lösungseinblendung.
 - **Dateien:** neu `public/atmosphere.js`, `public/krampus.js`, `public/music.js`, `public/audio/*`, `tests/test_winter.py`, `tests/winter.test.js`; geändert `server.py`, `public/babylon-renderer.js`, `public/game.js`, `public/sfx.js`, `public/index.html`, `public/style.css`, `.github/workflows/docker.yml`, `VERSION`, `package.json`, Doku. Keine Datenmigration; Snapshot nur um `quizReveal` erweitert.
 - **Entscheidungen:** Krampus bleibt ein privates Ereignis (keine Serveränderung, kein Streunen), damit Opt-out und Fairness unverändert gelten. Schatten nur ab Mittel, Niedrig bleibt für schwache Geräte unverändert günstig. Musik nur während Disziplinen, weil die Lobby-Generierung in dieser Sitzung nicht freigegeben war. Audio über PixelLab mit dem Konto des Nutzers erzeugt (ca. 10 Musik- und 2 Effekt-Generierungen), nur zwei Stücke und ein Effekt ausgewählt.
 - **Tests:** siehe Abschnitt 8 und `TEST_RESULTS.md`.
-- **GitHub-/Unraid-Status:** unbekannt; nichts gepusht, kein Image gebaut.
-- **Offen:** Hörtest, CI-Lauf, Unraid, schwache Geräte, Lobby-Musik, Atemwölkchen, Spieltiefe der Disziplinen, reale Spielertests.
+- **GitHub-/Unraid-Status:** GitHub Actions grün (PR und `main`), Image `latest` und `sha-c3c195a…` veröffentlicht. Unraid unbekannt.
+- **Offen:** Hörtest, Unraid, schwache Geräte, Lobby-Musik, Atemwölkchen, Spieltiefe der Disziplinen, reale Spielertests.
 - **Lieferform:** Git-Zweig statt ZIP. Commit-Message: `feat: rc.7 winter atmosphere, 3D Krampus, music and bigger quiz`.
-- **Nächste Aufgaben:** CI grün bekommen, auf Unraid mit 2–4 echten Browsern spielen, dann P1-Spieltiefe (Baum, Fabrik, Bäckerei).
+- **Nächste Aufgaben:** auf Unraid mit 2–4 echten Browsern spielen, dann P1-Spieltiefe (Baum, Fabrik, Bäckerei).
 
 ### Vorlage für den nächsten Eintrag
 
