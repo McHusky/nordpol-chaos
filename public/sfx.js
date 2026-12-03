@@ -16,6 +16,8 @@ export const SFX_PRESETS=Object.freeze({
  spring:[['triangle',140,870,.28,.12,0],['sine',870,420,.15,.075,.21]],
  surpriseConfetti:[['noise',3000,600,.18,.07,0],['sine',740,1040,.19,.065,.02],['sine',980,1310,.18,.05,.10]],
  springpad:[['triangle',120,850,.24,.12,0],['sine',820,450,.14,.075,.18]],
+ // rc.9: the roaming Krampus grabs an elf: low growl, thump and a jingle of his chains.
+ krampusCatch:[['sawtooth',96,52,.34,.09,0],['noise',380,120,.22,.1,0],['triangle',150,70,.2,.12,.03],['square',1480,1320,.12,.025,.12],['square',1760,1600,.1,.02,.2]],
  krampus:[['sawtooth',83,39,.48,.12,0],['triangle',119,57,.49,.15,0],['noise',420,105,.49,.13,0],['square',620,160,.24,.055,.05],['triangle',197,71,.42,.09,.38],['noise',1300,270,.22,.07,.45]],
  bonus:[['sine',523,620,.13,.075,0],['sine',659,780,.14,.075,.11],['sine',880,1047,.23,.075,.22]],
  treat:[['triangle',392,523,.12,.07,0],['sine',784,1047,.16,.06,.09],['sine',1175,1568,.2,.045,.18]],

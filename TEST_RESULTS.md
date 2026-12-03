@@ -1,36 +1,56 @@
-# Testprotokoll – 1.0.0-rc.8 Dorfleben
+# Testprotokoll – 1.0.0-rc.9 Teamgeist
 
-Die Abschnitte „Lokale Ergebnisse“ und „Echte Maus- und Spielprüfung“ stammen aus einem lokalen Lauf am 03.12.2026 unter Windows 11 (Python 3.13, Node 24, Playwright 1.57.0 mit dem mitgelieferten Chromium, Babylon.js 9.38.0 lokal vendort). Die Netzwerk-, Last- und Browsertests liefen wie in der CI jeweils gegen frisch gestartete Server (`MAX_ROOMS=1`). GitHub Actions für den rc.8-Pull-Request, das Docker-Image und Unraid sind zum Zeitpunkt dieses Protokolls nicht geprüft.
+Die Abschnitte „Lokale Ergebnisse“ und „Live-Spielprüfung“ stammen aus einem lokalen Lauf am 03.12.2026 unter Windows 11 (Python 3.13, Node 24, Playwright 1.57.0 mit dem mitgelieferten Chromium, Babylon.js 9.38.0 lokal vendort). Die Netzwerk-, Last- und Browsertests liefen wie in der CI jeweils gegen frisch gestartete Server (`MAX_ROOMS=1`). GitHub Actions für den rc.9-Pull-Request, das Docker-Image und Unraid sind zum Zeitpunkt dieses Protokolls nicht geprüft.
 
 ## Lokale Ergebnisse
 
-- Python: **92/92** Regel- und Regressionstests (68 vorherige plus 24 neue in `tests/test_rc8.py`: Boxen mit Lag-Ausgleich 4, Marktstände 6, niedrige Hindernisse 6, goldene Glöckchen 4, Geschenkeregen 3, Annahme des Browsertests 1). Alle bisherigen Tests unverändert, inklusive Uhr, vier Spielzeiten und simuliertem Vierstunden-Ablauf.
-- JavaScript: **54/54** Tests (38 vorherige plus 16 neue: `tests/input.test.js` 6 für Fernsteuerungs-Tasten, Maus-Ausreißerfilter, Klick-oder-Ziehen und die abgeschaltete Babylon-Eingabe; `tests/market.test.js` 6 für Stände, Erreichbarkeit, Vorhersage-Tempo, Waren, Vorhersage über niedrige Hindernisse und Glöckchen; `tests/breath.test.js` 4 für Atemwolken und fallende Geschenke). `tests/winter.test.js` prüft zusätzlich, dass beide Dorfmusik-Stücke mitgeliefert werden.
+- Python: **110/110** Regel- und Regressionstests (92 vorherige plus 18 neue in `tests/test_rc9.py`).
+  - Teams (7): Teamanzahl, ausgeglichene Verteilung, wenige Spieler, Durchschnittswertung, Nachzügler, kein Punkt für Treffer im eigenen Team, Finalwertung.
+  - Streunender Krampus (8): Wege von allen Verstecken, Phasen, Gehen gegen Sprinten, Fang, sichere Orte, Vertreiben per Schneeball, Trefferzahl nach Spielerzahl, niemand zu jagen.
+  - Schlussspurt und Skalierung (3), inklusive der Prüfung, dass keine Punktequelle mehr direkt auf `raw` addiert.
+  - Alle bisherigen Tests unverändert, inklusive Uhr, vier Spielzeiten und simuliertem Vierstunden-Ablauf.
+- JavaScript: **59/59** Tests (54 vorherige plus 5 neue in `tests/teams.test.js`: Teamdaten in Server, Client und HTML gleich; Rangfolge mit Gleichstand; Ringgeometrie; endliche Krampus-Laufposen; Verdrahtung in Renderer und Spiel).
+- `tests/team_network.py` (neu, echte WebSockets): Teammodus nur durch den Host und nur in der Lobby, ausgeglichene Teams, Nachzügler im kleineren Team mit Ankündigung, Reconnect behält das Team, Krampus-Abschaltung kommt am Server an, Finale und Export mit Teams. Bestanden.
 - `release_network.py`, `world_network.py`, `social_network.py`, `chaos_network.py`: bestanden.
-- `chaos_load.py`: 100 Clients, 6 s, min./Median 53/53 Snapshots, Median-Intervall 108 ms, 94,53 MB, alle erwarteten Soundereignisse.
-- `compression_load.py --seconds 20`: 99 Gzip- und 1 Legacy-Client, min./Median 161/161 Snapshots, Median 122 ms, p95 156 ms; 307,96 MB dekodiert gegenüber 93,66 MB übertragen (69,6 % weniger); private Krampus-Nachricht korrekt zugestellt.
-- `voice_load.py`: 100 Spiel- und 100 Voice-Verbindungen, 8 synthetische Sprecher, 4 s; Audioframes min./Median 602/688, mindestens 36 Spiel-Snapshots, Host-Intervall Median 112 ms.
-- `world_load.py`: 100 Clients je 8 s; Baum min./Median 66/66 Snapshots, Median 112 ms, max. 161 ms; Fabrik 64/64, Median 124 ms, max. 164 ms.
-- `load_test.py --seconds 30` gegen einen frisch gestarteten Server: bestanden; min./Median 238/241 Snapshots je Client, 382,33 MB, Host-Intervall Median 137 ms, max. 162 ms. Hoststeuerung, Überlaufschutz, Reconnect, Stop und Reset bestanden. Die Intervalle liegen im selben Bereich wie rc.7 auf diesem Rechner (Windows-Timer, Testclients im selben Prozess); in der Linux-CI lag rc.7 bei 100 ms.
-- `browser_smoke.py` (echter Babylon-Renderer, SwiftShader, zwei Browser, jetzt mit echten Mausereignissen): Vor der Korrektur scheiterten **3 von 6 Läufen** immer an derselben Stelle: beim Warten auf zwei sichtbare Mützen. Ursache war nicht rc.8, sondern der Test selbst. Er schaltet auf Grafik „Niedrig“, dort werden Wichtel ab 19 m Kameraabstand ohne Mütze gezeichnet, und der Gast startet zufällig auf dem Ring um den Baum bis zu ca. 25 m entfernt. Eine Simulation mit der echten Startfunktion ergibt rund 41 % Fehlschläge. Die Mützenprüfung läuft jetzt auf „Mittel“ (32 m) und schaltet danach zurück; die Bedingung selbst ist unverändert. **Danach 6 von 6 Läufen bestanden**, jeweils inklusive Mausprüfung („drag turns camera, click captures the mouse“), 7–8 FPS im Software-Rendering. Ein neuer Unit-Test hält die Annahme fest.
+- `chaos_load.py`: 100 Clients, 6 s, min./Median 49/49 Snapshots, Median-Intervall 117 ms, 91,22 MB, alle erwarteten Soundereignisse.
+- `compression_load.py --seconds 20`: 99 Gzip- und 1 Legacy-Client, min./Median 161/161 Snapshots, Median 124 ms, p95 155 ms; 312,80 MB dekodiert gegenüber 94,37 MB übertragen (69,8 % weniger); private Krampus-Nachricht korrekt zugestellt.
+- `voice_load.py`: 100 Spiel- und 100 Voice-Verbindungen, 8 synthetische Sprecher, 4 s; Audioframes min./Median 596/681, mindestens 37 Spiel-Snapshots, Host-Intervall Median 108 ms.
+- `world_load.py`: 100 Clients je 8 s; Baum min./Median 65/65 Snapshots, Median 139 ms, max. 156 ms; Fabrik 65/65, Median 115 ms, max. 161 ms.
+- **Vergleich mit rc.8:** Weil `chaos_load` und der Baum etwas langsamer aussahen als im rc.8-Protokoll, liefen beide Tests abwechselnd je zweimal gegen rc.8 (`main`) und rc.9 auf demselben Rechner.
+  - `chaos_load` Median: rc.8 112/114 ms, rc.9 109/112 ms.
+  - Baum: rc.8 115/138 ms, rc.9 115/113 ms. Fabrik: rc.8 113/113 ms, rc.9 124/132 ms.
+  - Die Werte schwanken auf Windows in beiden Versionen gleich stark; eine Verlangsamung durch rc.9 ist nicht erkennbar. Die Fabrik lag bei rc.9 zweimal etwas höher. Das bleibt in der Linux-CI zu beobachten.
+  - Messbar ist nur die Datenmenge: Durch das Teamfeld je Spieler und die neuen Raumfelder sind die unkomprimierten Snapshots etwa 5–7 % größer.
+- `load_test.py --seconds 30` gegen einen frisch gestarteten Server: bestanden; min./Median 236/240 Snapshots je Client, 404,48 MB, Host-Intervall Median 137 ms, max. 163 ms (rc.8: 137/162 ms). Hoststeuerung, Überlaufschutz, Reconnect, Stop und Reset bestanden.
+- `browser_smoke.py` (echter Babylon-Renderer, SwiftShader, zwei Browser): Der Test stellt jetzt vor dem Start „2 Teams“ ein. Er prüft Teamleiste, eigenes Team beim Gast, mindestens zwei Teamringe in der Szene und dass die Teamleiste auch mit „48.000“ Punkten nicht überläuft. **4 von 4 Läufen bestanden** (einer in der Testbatterie, drei Wiederholungen auf jeweils frischem Server), jeweils inklusive Mausprüfung, 7–9 FPS im Software-Rendering.
 - `voice_browser.py`: bestanden (Mikrofon-Worklet, 57 weitergeleitete Frames, Einzel- und Gesamt-Stummschaltung).
-- `sfx_browser.py`: alle **18** synthetischen Effekte (16 bisherige plus `treat` und `bell`) in Chromium berechnet, nicht still, endlich, Stereo und Headroom korrekt.
-- `python -m compileall`, `node --check` aller Client-Module (jetzt inklusive `input.js` und `market.js`), `validate_template.py`: bestanden.
+- `sfx_browser.py`: alle **19** synthetischen Effekte (18 bisherige plus `krampusCatch`) in Chromium berechnet, nicht still, endlich, Stereo und Headroom korrekt.
+- `python -m compileall`, `node --check` aller Client-Module (jetzt inklusive `teams.js`), `validate_template.py`: bestanden.
 
-## Echte Maus- und Spielprüfung (neu in rc.8)
+## Live-Spielprüfung (neu in rc.9)
 
-- **Ursache des Mausfang-Fehlers gefunden:** Babylon hängt beim Erzeugen der Szene eigene Eingabe-Handler an und bricht `pointerdown` ab. Dadurch kamen `mousedown`, `mouseup` und Mausbewegungen mit gedrückter Taste nie beim Spiel an: kein Mausfang per Klick, kein Wurf per Klick, kein Drehen per Ziehen. Seit rc.8 ist die Babylon-Szeneneingabe abgeschaltet. Nachgewiesen mit echten Playwright-Mausereignissen in Chromium: Beide Ereignisse kommen an, Ziehen mit gedrückter linker Taste dreht die Kamera, ein Klick fängt die Maus. Diese Prüfung ist jetzt fester Teil von `browser_smoke.py` und damit der CI.
-- Im Browser-Bereich der Claude-Desktop-App verweigert die Umgebung den Mausfang grundsätzlich (`WrongDocumentError`). Dort erscheint wie vorgesehen der Hinweis, dass Ziehen die Kamera dreht. Der Fehler liegt an dieser Vorschau, nicht am Spiel; in Playwright-Chromium klappt der Mausfang.
-- Im Browser-Bereich mit dem echten Babylon-Renderer geprüft: Marktstände mit Waren und Leckereien (Hinweis, Abklingzeit, Symbol am Namen), Sprung auf und über eine Bank, ein Glöckchen mit Hinweis „0/8“ angesteuert, Atemwölkchen als Instanzen in der Szene, Dorfmusik gestreamt (HTTP 206). Dass alle acht Glöckchen von einem begehbaren Platz erreichbar sind (das hohe nur mit Sprung oder von der Bank), sichern die Unit-Tests. Der Geschenkeregen wurde über die Servertests und die Fallanimation in `breath.test.js` geprüft, nicht live abgewartet.
+Lokaler Server, Browser-Bereich der Desktop-App mit echtem Babylon-Renderer und GPU, dazu WebSocket-Bots. Für die Rundenabläufe lief der Server mit verkürzten 60-s-Runden (`ROUND_SECONDS=60`, nur für den Test).
+
+- **Krampus:** erscheint in der Lobby, wird als 3D-Modell mit Laufanimation gezeichnet, jagt und erwischt Wichtel. Drei Jäger-Bots haben ihn live per Schneeball vertrieben, die Ankündigung kam an. Dass er dabei fünf Geschenke fallen lässt, sichern die Unit-Tests.
+- **Teams mit 26 Wichteln:** vier Teams, Teamleiste, Abzeichen, Beitrittsmeldung mit Team und farbige Ringe sichtbar. Die Ringe wurden danach heller und größer gemacht, die Teamleiste kompakter, weil sie die Minimap überdeckte.
+- **Partie mit 16 Wichteln (15 Schneeball-Bots in vier Teams):**
+  - Das Schlussspurt-Banner erscheint in den letzten 30 s.
+  - Das Rundenergebnis zeigt die Teamzeilen (zum Beispiel „🔵 Blaue Eiszapfen +720 · 4 Wichtel“), und die Teamleiste zählt mit.
+  - Nach dem vorzeitigen Ende zeigt das Finale „🏆 Teamsieg: Rote Zipfel!“ mit allen vier Teams.
+- **Fehler live gefunden und behoben:** Mit vierstelligen Teampunkten lief die 2×2-Teamleiste aus der 180 px breiten Wertungsspalte (Inhalt 204 px). Jetzt sind die Spalten auf die verfügbare Breite begrenzt, die Schrift kompakter und der Name wird notfalls gekürzt; das eigene Team ist farbig umrandet statt mit „·du“ beschriftet. Nachgemessen ohne Überlauf, auch mit „48.000“. Der Browser-Rauchtest prüft das jetzt.
 
 ## Offen und Freigabegrenzen
 
-- **GitHub Actions, Docker-Image und Unraid für rc.8 sind noch nicht gelaufen.** Bitte vor dem Unraid-Update den Lauf auf `main` abwarten.
-- **Kein menschlicher Hörtest.** Dorfmusik, `treat`- und `bell`-Sound wurden berechnet bzw. geladen, aber niemand hat die Mischung angehört.
-- **Kein Test mit TeamViewer.** Die Überbrückung von Sofort-Tipps ist mit Unit-Tests abgesichert, nicht mit einer echten Fernsteuerung.
-- Keine Messung auf schwachen Laptops oder integrierter Grafik. Die Atemwölkchen sind auf Niedrig abgeschaltet.
+- **GitHub Actions, Docker-Image und Unraid für rc.9 sind noch nicht gelaufen.** Bitte vor dem Unraid-Update den Lauf auf `main` abwarten.
+- **Spielgefühl nicht mit Menschen geprüft.** Krampus-Häufigkeit, Tempo, nötige Treffer und die Teamgrößen beruhen auf Simulationen und Bot-Läufen. Ob es 100 Menschen Spaß macht, zeigt erst ein echter Test.
+- **Kein menschlicher Hörtest** des Fang-Sounds und des Schlussspurt-Tons.
+- Keine Messung auf schwachen Laptops oder integrierter Grafik. Die Teamringe kosten je Team ein instanziertes Mesh.
 - 100 echte Spieler, 100 echte 3D-Browser, Internet-Latenz und eine vierstündige Echtzeitpartie bleiben ungeprüft. Empfohlene Reihenfolge wie bisher: 8–12 reale Spieler in 30 Minuten, dann 24–50, dann 100.
 - `ui_isolated.py` wurde nicht ausgeführt (fester Linux-Pfad zu Chromium im Skript); er ist auch nicht Teil der CI.
+
+## Frühere Freigabe: rc.8 (03.12.2026)
+
+Lokal unter Windows 11: Python 92/92, JavaScript 54/54, alle Netzwerk-, Last- und Browsertests bestanden (`browser_smoke.py` nach der Korrektur der Mützenprüfung 6 von 6). GitHub Actions nach dem Merge von Pull Request #3 (Merge-Commit `1da10e0`, Lauf [47064377113](https://github.com/McHusky/nordpol-chaos/actions/runs/47064377113)): grün, `latest` veröffentlicht. Rollback-Ziel für rc.9: `ghcr.io/mchusky/nordpol-chaos:sha-1da10e017ce845e0dc7d1fb84d825dd20ced4d93`.
 
 ## Frühere Freigabe: rc.7 (03.12.2026)
 

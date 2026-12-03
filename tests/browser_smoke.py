@@ -122,8 +122,17 @@ def main(url, fallback=False, executable=None):
         expect(host.locator('#lock')).to_have_text('Raum sperren')
         host.locator('#hostDuration').select_option('30')
         expect(host.locator('#hostDuration')).to_have_value('30')
+        # rc.9: two players can play as two teams when the host asks for it.
+        host.locator('#hostTeams').select_option('2')
+        expect(host.locator('#hostTeams')).to_have_value('2', timeout=5000)
         host.locator('#start').click()
         expect(host.locator('#phaseText')).to_contain_text('Runde 1', timeout=20000)
+        expect(host.locator('#teamBar')).to_contain_text('TEAMS', timeout=20000)
+        expect(guest.locator('#teamBar .team-row.mine')).to_have_count(1, timeout=20000)
+        # Four-digit team totals must not push the compact team grid out of the scoreboard.
+        assert host.evaluate("(()=>{const b=document.querySelector('#teamBar');b.querySelectorAll('.team-row b').forEach(x=>x.textContent='48.000');return b.scrollWidth<=b.clientWidth+1})()"), 'Team bar overflows the scoreboard'
+        if not fallback:
+            host.wait_for_function("BABYLON.EngineStore.LastCreatedScene.meshes.filter(m=>m.name.startsWith('team:')&&m.isVisible).reduce((n,m)=>n+m.thinInstanceCount,0)>=2", timeout=20000)
         host.locator('#pause').click()
         expect(host.locator('#pauseBanner')).to_be_visible(timeout=20000)
         expect(guest.locator('#pauseBanner')).to_be_visible(timeout=20000)

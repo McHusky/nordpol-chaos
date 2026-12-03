@@ -91,6 +91,26 @@ export function krampusParts(k,t,add){
   if(side>0)place('rod',side*.66,1.9+breath,0,-raise*.85+swing-.15,side*(.35+raise*.75));
  }
 }
+// rc.9: the roaming Krampus everyone sees. k = {x,z,a,age,speed,sink}: he climbs out of
+// the snow (age < 1.2 s), stalks with a swinging rod and sinks away again (sink 0..1).
+export const ROAM_RISE=1.2;
+export function krampusRoamParts(k,t,add){
+ const rise=ease(Math.min(1,k.age/ROAM_RISE)),sink=Math.max(0,Math.min(1,k.sink||0)),a=k.a,c=Math.cos(a),s=Math.sin(a);
+ const speed=Math.max(0,Math.min(1.4,(k.speed||0)/6.8)),phase=t*(5+6*speed),stride=.75*speed;
+ const bob=Math.abs(Math.sin(phase))*.09*speed,breath=Math.sin(t*3.2)*.03,scale=1.12;
+ const y=-2.9*(1-rise)-2.6*sink*sink+bob,lean=.22*speed+(rise<1?.15:0);
+ const place=(key,dx,dy,dz,pitch=0,roll=0,yaw=0)=>add('krampus:'+key,partMatrix(k.x+(dx*c+dz*s)*scale,y+dy*scale,k.z+(-dx*s+dz*c)*scale,a+yaw,pitch,roll,scale));
+ add('krampus:shadow',partMatrix(k.x,.07,k.z,a,0,0,Math.max(.05,rise*(1-sink))));
+ for(const side of [-1,1])place('leg',side*.26,.98,0,Math.sin(phase+(side>0?Math.PI:0))*stride,side*.06);
+ place('body',0,breath,0,lean*.5,Math.sin(phase)*.04*speed);
+ const neckY=2.08+breath,headPitch=-lean*.5+Math.sin(t*1.7)*.06,growl=speed<.2?Math.max(0,Math.sin(t*2.3))*.25:.08;
+ place('head',0,neckY,.12+lean*.4,headPitch);place('eyes',0,neckY,.12+lean*.4,headPitch);place('jaw',0,neckY+.18,.12+lean*.4,headPitch+growl);
+ for(const side of [-1,1]){
+  const swing=Math.sin(phase+(side<0?Math.PI:0))*.8*speed,threat=speed<.2?.6:0;
+  place('arm',side*.66,1.9+breath,0,swing-.15-threat*(side>0?1:0),side*.35);
+  if(side>0)place('rod',side*.66,1.9+breath,0,swing-.15-threat,side*.35);
+ }
+}
 // Spawn the monster diagonally in front of the player (inside the camera view, not
 // hidden behind the own elf), facing back towards the camera.
 export function krampusSpawn(own,yaw){
