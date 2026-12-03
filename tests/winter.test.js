@@ -50,5 +50,6 @@ test('Krampus spawns in view without crossing walls',()=>{
 test('music follows the game phase and the tracks ship with the app',()=>{
  assert.equal(moodFor(null),'off');assert.equal(moodFor({phase:'contest'}),'contest');assert.equal(moodFor({phase:'contest',paused:true}),'off');
  assert.equal(moodFor({phase:'lobby'}),'village');assert.equal(moodFor({phase:'results'}),'off');assert.equal(moodFor({phase:'final'}),'off');
- for(const url of [...MUSIC_TRACKS.contest,'/assets/audio/krampus-roar.mp3'])assert.ok(existsSync(new URL('../public/'+url.replace('/assets/',''),import.meta.url)),url);
+ assert.equal(MUSIC_TRACKS.village.length,2,'calm village music in lobby and preparation (rc.8)');
+ for(const url of [...MUSIC_TRACKS.contest,...MUSIC_TRACKS.village,'/assets/audio/krampus-roar.mp3'])assert.ok(existsSync(new URL('../public/'+url.replace('/assets/',''),import.meta.url)),url);
 });

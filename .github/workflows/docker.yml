@@ -54,6 +54,8 @@ jobs:
           node --check public/atmosphere.js
           node --check public/krampus.js
           node --check public/music.js
+          node --check public/input.js
+          node --check public/market.js
           node --check scripts/vendor.mjs
           python scripts/validate_template.py
 

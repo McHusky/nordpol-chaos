@@ -154,8 +154,32 @@ SEATS=[(f'{i}:{j}',x+off,z,z+d/2+.65) for i,(x,z,w,d,h,c,k) in enumerate(WORLD['
 EMOTE_SECONDS = 3.0
 PUNCH_SECONDS=.38
 KNOCK_SECONDS=1.05
-PUNCH_REACH=2.35
+PUNCH_REACH=2.6
+PUNCH_CONE=.45
+# Lag compensation: clients render others ~125 ms in the past, so a punch also
+# counts against where the target stood 0.1 or 0.2 s ago (short trail per player).
+PUNCH_REWIND=(.1,.2)
+TRAIL_SECONDS=.45
 SFX_LIFETIME=1.0
+# Christmas market stalls (rc.8): E next to a stall in lobby/preparation gives a short
+# treat. Order matches the stall props in world-layout.json and public/market.js.
+STALL_TREATS=('cocoa','gingerbread','cocoa','gingerbread','gift','gift')
+STALL_REACH=1.6
+STALL_COOLDOWN=25.
+BUFF_SECONDS=12.
+COCOA_SPEED=1.2
+GINGERBREAD_JUMP=1.3
+# Hidden golden bells (rc.8): E next to one rings it; finding all of them is a small
+# secret. Hands reach about 1.2 m above the feet, so the high bell needs a jump or a bench.
+BELLS=[tuple(b) for b in WORLD['bells']]
+ALL_BELLS=(1<<len(BELLS))-1
+BELL_REACH=1.5
+# Gift rain (rc.8): now and then, gifts drop onto the village square in lobby and
+# preparation. Bounded by the 40-prop cap; gifts are ordinary pick-up props.
+GIFT_RAIN_FIRST=(60.,120.)
+GIFT_RAIN_EVERY=(150.,240.)
+GIFT_RAIN_COUNT=10
+STALLS=[(x,z,w,d,STALL_TREATS[i%len(STALL_TREATS)]) for i,(x,z,w,d,*_) in enumerate(q for q in WORLD['props'] if q[6]=='stall')]
 # Clear, walkable locations away from existing competition stations.
 BOUNCE_PADS=((-53,-40),(50,21),(-22,38),(20,-10))
 ROOMS = {}
@@ -165,14 +189,31 @@ def now(): return time.monotonic()
 def clock_us(t): return round(t*CLOCK_SCALE)
 def seconds_left(deadline_us,t_us): return max(0,(deadline_us-t_us+CLOCK_SCALE-1)//CLOCK_SCALE)
 def clamp(v,a,b): return max(a,min(b,v))
+def stall_distance(stall,x,z):
+ sx,sz,w,d,_=stall; return math.hypot(max(0.,abs(x-sx)-w/2),max(0.,abs(z-sz)-d/2))
+def nearest_stall(x,z):
+ best=min(STALLS,key=lambda s:stall_distance(s,x,z),default=None)
+ return best if best and stall_distance(best,x,z)<=STALL_REACH else None
 def near(p,s):
  x,z,r=STATIONS[s]; return (p.x-x)**2+(p.z-z)**2 <= r*r and clear_line(p.x,p.z,x,z,ignore_end=s in ('tree','snowman','chaos'))
-def blocked(x,z,margin=.45):
- return any(abs(x-ox)<hx+margin and abs(z-oz)<hz+margin for ox,oz,hx,hz in OBSTACLES)
-def clear_line(x,z,tx,tz,margin=.03,ignore_end=False):
+# Low obstacles (rc.8): benches and fences can be jumped over and stood on. Their
+# "top" is the height the feet must reach; fences get extra clearance so only a high
+# jump (gingerbread, low gravity) clears them. Everything else stays a solid wall.
+JUMPABLE={'bench':0.,'fence':.1}
+OBSTACLE_TOPS=[next((q[4]+JUMPABLE[q[6]] for q in WORLD['props'] if q[6] in JUMPABLE and abs(q[0]-ox)<1e-6 and abs(q[1]-oz)<1e-6 and abs(q[2]/2-hx)<1e-6 and abs(q[3]/2-hz)<1e-6),math.inf) for ox,oz,hx,hz in OBSTACLES]
+LOWEST_TOP=min(OBSTACLE_TOPS)
+def solid(y=0.):
+ return OBSTACLES if y<LOWEST_TOP else [o for o,top in zip(OBSTACLES,OBSTACLE_TOPS) if y<top]
+def ground_height(x,z,y,margin=.45):
+ # Highest jumpable obstacle top under the player's footprint that the feet are at or above.
+ if y<LOWEST_TOP: return 0.
+ return max((top for (ox,oz,hx,hz),top in zip(OBSTACLES,OBSTACLE_TOPS) if top<=y+1e-6 and abs(x-ox)<hx+margin and abs(z-oz)<hz+margin),default=0.)
+def blocked(x,z,margin=.45,y=0.):
+ return any(abs(x-ox)<hx+margin and abs(z-oz)<hz+margin for ox,oz,hx,hz in solid(y))
+def clear_line(x,z,tx,tz,margin=.03,ignore_end=False,obstacles=None):
  # Exact segment/AABB intersection, including very thin walls.
  minx,maxx=sorted((x,tx)); minz,maxz=sorted((z,tz))
- for ox,oz,hx,hz in OBSTACLES:
+ for ox,oz,hx,hz in (OBSTACLES if obstacles is None else obstacles):
   if ignore_end and abs(tx-ox)<hx and abs(tz-oz)<hz: continue
   if maxx<ox-hx-margin or minx>ox+hx+margin or maxz<oz-hz-margin or minz>oz+hz+margin: continue
   lo,hi=0.,1.
@@ -212,7 +253,8 @@ class Player:
   self.item=''; self.work=0.; self.work_station=''; self.raw=self.total=0; self.last_action=self.last_shot=self.last_push=0.
   self.hat=cosmetic(hat,HATS); self.skin=cosmetic(skin,SKINS)
   self.emote=''; self.emote_at=-100.; self.last_emote=-100.
-  self.punch_until=self.knock_until=self.protect_until=0.; self.last_punch=self.last_horn=self.last_surprise=self.last_bounce=-100.; self.pad_inside=False; self.outfit='classic'; self.seat=''; self.toy=''; self.ammo=0; self.last_chat=-100.; self.chat_times=[]; self.scare_pending=False; self.last_scare=-1000.; self.last_seat=-100.; self.joined=now(); self.last_report=-100.; self.checkpoint=0; self.answered=-1; self.answer=-1
+  self.buff=''; self.buff_until=0.; self.last_stall=-100.; self.bells=0
+  self.trail=[]; self.punch_until=self.knock_until=self.protect_until=0.; self.last_punch=self.last_horn=self.last_surprise=self.last_bounce=-100.; self.pad_inside=False; self.outfit='classic'; self.seat=''; self.toy=''; self.ammo=0; self.last_chat=-100.; self.chat_times=[]; self.scare_pending=False; self.last_scare=-1000.; self.last_seat=-100.; self.joined=now(); self.last_report=-100.; self.checkpoint=0; self.answered=-1; self.answer=-1
  @property
  def online(self): return self.ws is not None and not self.ws.closed
  def set_emote(self,kind,t):
@@ -222,14 +264,14 @@ class Player:
  def data(self,t=None):
   t=now() if t is None else t; age=max(0,t-self.emote_at)
   active=self.emote if age<EMOTE_SECONDS else ''
-  return [self.id,self.name,self.color,round(self.x,2),round(self.z,2),round(self.y,2),round(self.a,2),self.item,self.raw,self.total,int(self.online),self.hat,self.skin,active,round(age,2) if active else 0,int(self.run),round(self.work,2),self.seat,self.toy,self.ammo,self.outfit,round(max(0,self.punch_until-t),3),round(max(0,self.knock_until-t),3)]
+  return [self.id,self.name,self.color,round(self.x,2),round(self.z,2),round(self.y,2),round(self.a,2),self.item,self.raw,self.total,int(self.online),self.hat,self.skin,active,round(age,2) if active else 0,int(self.run),round(self.work,2),self.seat,self.toy,self.ammo,self.outfit,round(max(0,self.punch_until-t),3),round(max(0,self.knock_until-t),3),self.buff if t<self.buff_until else '',round(max(0,self.buff_until-t),1),round(max(0,self.last_stall+STALL_COOLDOWN-t),1),self.bells]
 
 class Room:
  def __init__(self,code,p,duration):
   self.code=code; self.players={p.id:p}; self.host=p.id; self.duration=duration
   self._started_us=None; self.phase='lobby'; self.round=-1; self.game='tree'; self.projectiles=[]; self.stars=[]
   self.last_active=now(); self._round_end_us=0; self.events=[]; self.shots=0; self.last_awarded=-1
-  self.last_result=[]; self.paused_at=None; self.locked=False; self.mode='classic'; self.playlist=list(GAMES); self.schedule=[]; self.quiz_order=[]; self.quiz_index=-1; self.quiz_seen=set(); self.quiz_perm={}; self.event_seq=0; self.weather='twilight'; self.modifier='normal'; self.history=[]; self.final_results=[]; self.props=[]; self.prop_seq=0; self.ornaments=[]; self.belt_items=[]; self.belt_seq=0; self.tree_count=0; self.tree_decorations=[]; self.seed_props(); self.voice_peers={}; self.chat=[]; self.chat_seq=0; self.last_chat_sent=0; self.toys=[]; self.toy_seq=0; self.next_scare=now()+random.uniform(45,100); self.effects=[]; self.sfx=[]; self.sfx_seq=0; self.last_sfx_sent=0; self.seed_toys()
+  self.last_result=[]; self.paused_at=None; self.locked=False; self.mode='classic'; self.playlist=list(GAMES); self.schedule=[]; self.quiz_order=[]; self.quiz_index=-1; self.quiz_seen=set(); self.quiz_perm={}; self.event_seq=0; self.weather='twilight'; self.modifier='normal'; self.history=[]; self.final_results=[]; self.props=[]; self.prop_seq=0; self.ornaments=[]; self.belt_items=[]; self.belt_seq=0; self.tree_count=0; self.tree_decorations=[]; self.seed_props(); self.voice_peers={}; self.chat=[]; self.chat_seq=0; self.last_chat_sent=0; self.toys=[]; self.toy_seq=0; self.next_scare=now()+random.uniform(45,100); self.next_gift_rain=now()+random.uniform(*GIFT_RAIN_FIRST); self.effects=[]; self.sfx=[]; self.sfx_seq=0; self.last_sfx_sent=0; self.seed_toys()
  @property
  def started(self):
   return None if self._started_us is None else self._started_us/CLOCK_SCALE
@@ -247,18 +289,26 @@ class Room:
   self.sfx=[]; self.effects=[]
   for p in self.players.values():
    if p.knock_until: p.kx=p.kz=0.
-   p.punch_until=p.knock_until=p.protect_until=0.; p.pad_inside=False
+   p.punch_until=p.knock_until=p.protect_until=0.; p.pad_inside=False; p.buff=''; p.buff_until=0.
+ def rewound(self,q,when):
+  # Trail sample closest to `when`, or None when the trail has no sample near it.
+  best=min(q.trail,key=lambda e:abs(e[0]-when),default=None)
+  return (best[1],best[2],best[3]) if best and abs(best[0]-when)<=.08 else None
  def punch(self,p,t):
   if not self.chaos_allowed() or p.seat or p.y>.4 or t<p.knock_until or t-p.last_punch<.85: return
   p.last_punch=t; p.punch_until=t+PUNCH_SECONDS; p.emote=''; dx,dz=math.sin(p.a),math.cos(p.a)
   self.sound('punch',p.x,p.z,t,p.id)
   targets=[]
   for q in self.players.values():
-   if q is p or not q.online or q.seat or t<q.protect_until or abs(q.y-p.y)>.65: continue
-   x,z=q.x-p.x,q.z-p.z; d=math.hypot(x,z)
-   if .05<d<=PUNCH_REACH and x*dx+z*dz>=d*.55 and clear_line(p.x,p.z,q.x,q.z): targets.append((d,q.id,q))
+   if q is p or not q.online or q.seat or t<q.protect_until: continue
+   best=None
+   for qx,qz,qy in [(q.x,q.z,q.y)]+[pos for pos in (self.rewound(q,t-back) for back in PUNCH_REWIND) if pos]:
+    if abs(qy-p.y)>.65: continue
+    x,z=qx-p.x,qz-p.z; d=math.hypot(x,z)
+    if .05<d<=PUNCH_REACH and x*dx+z*dz>=d*PUNCH_CONE and clear_line(p.x,p.z,qx,qz) and (best is None or d<best[0]): best=(d,x,z)
+   if best: targets.append((best[0],q.id,q,best[1],best[2]))
   if not targets: return
-  d,_,q=min(targets,key=lambda v:(v[0],v[1])); q.knock_until=t+KNOCK_SECONDS; q.protect_until=t+2.0; q.punch_until=0.; q.emote=''; q.work=0.; q.work_station=''; q.kx=clamp(q.kx+dx*10,-12,12); q.kz=clamp(q.kz+dz*10,-12,12)
+  d,_,q,hx,hz=min(targets,key=lambda v:(v[0],v[1])); p.a=math.atan2(hx,hz)%math.tau; dx,dz=hx/d,hz/d; q.knock_until=t+KNOCK_SECONDS; q.protect_until=t+2.0; q.punch_until=0.; q.emote=''; q.work=0.; q.work_station=''; q.kx=clamp(q.kx+dx*10,-12,12); q.kz=clamp(q.kz+dz*10,-12,12)
   self.sound('bonk',q.x,q.z,t,p.id,q.id)
  def horn(self,p,t):
   if not self.chaos_allowed() or t-p.last_horn<3 or t<p.knock_until: return
@@ -325,6 +375,17 @@ class Room:
   choices=[q for q in SEATS if q[0] not in occupied and not blocked(q[1],q[3]) and (p.x-q[1])**2+(p.z-q[3])**2<1.6**2 and clear_line(p.x,p.z,q[1],q[3])]
   if choices:
    seat,x,z,_=min(choices,key=lambda q:(p.x-q[1])**2+(p.z-q[3])**2); p.seat=seat; p.x,p.z,p.a=x,z,0.; p.mx=p.mz=p.kx=p.kz=p.y=p.vy=0.; p.emote=''
+ def gift_rain_tick(self,t):
+  if not self.chaos_allowed() or t<self.next_gift_rain: return 0
+  self.next_gift_rain=t+random.uniform(*GIFT_RAIN_EVERY)
+  if not any(p.online for p in self.players.values()): return 0
+  placed=0
+  for _ in range(80):
+   if placed>=GIFT_RAIN_COUNT or len(self.props)>=40: break
+   a=random.uniform(0,math.tau); r=random.uniform(9,26); x,z=math.cos(a)*r,math.sin(a)*r+4
+   if not indoors(x,z) and self.add_prop(x,z): placed+=1
+  if placed: self.emit(f'🎁 Geschenkeregen! {placed} Geschenke sind auf dem Dorfplatz gelandet.'); self.sound('surpriseConfetti',0,8,t)
+  return placed
  def scare_tick(self,t):
   if self.phase not in ('lobby','free','contest') or self.paused_at is not None or t<self.next_scare: return
   self.next_scare=t+random.uniform(50,110)
@@ -492,7 +553,7 @@ class Room:
     p.item=''; p.last_action=t
    return
   if kind=='jump':
-   if p.y<=.01: p.vy=5.5 if self.modifier!='lowgravity' else 6.8; p.emote=''
+   if p.y<=ground_height(p.x,p.z,p.y)+.01: p.vy=(5.5 if self.modifier!='lowgravity' else 6.8)*(GINGERBREAD_JUMP if self.buffed(p,'gingerbread',t) else 1); p.emote=''
    return
   if kind=='push':
    if t-p.last_push<1.1: return
@@ -523,10 +584,12 @@ class Room:
   if kind!='interact' or t-p.last_action<.33: return
   p.last_action=t
   if self.phase!='contest':
-   if p.item: return
-   closest=min(self.props,key=lambda q:(q[1]-p.x)**2+(q[2]-p.z)**2,default=None)
-   if closest and (closest[1]-p.x)**2+(closest[2]-p.z)**2<2.2**2 and clear_line(p.x,p.z,closest[1],closest[2]): self.props.remove(closest); p.item='gift'
-   elif near(p,'chaos'): p.item='gift'
+   if not p.item:
+    closest=min(self.props,key=lambda q:(q[1]-p.x)**2+(q[2]-p.z)**2,default=None)
+    if closest and (closest[1]-p.x)**2+(closest[2]-p.z)**2<2.2**2 and clear_line(p.x,p.z,closest[1],closest[2]): self.props.remove(closest); p.item='gift'; return
+    if near(p,'chaos'): p.item='gift'; return
+   if self.ring_bell(p,t): return
+   self.stall_treat(p,t)
    return
   g=self.game
   if g=='tree':
@@ -566,6 +629,26 @@ class Room:
    for i,s in enumerate(self.stars):
     if (p.x-s[1])**2+(p.z-s[2])**2<2.2**2 and clear_line(p.x,p.z,s[1],s[2]):
      p.raw+=5 if g=='ice' else 10; self.stars[i]=self.new_star(s[0]) if g=='ice' else self.new_hunt(s[0]); break
+ def buffed(self,p,kind,t): return p.buff==kind and t<p.buff_until and self.chaos_allowed()
+ def ring_bell(self,p,t):
+  if not self.chaos_allowed(): return False
+  for i,(x,z,y) in enumerate(BELLS):
+   if (p.x-x)**2+(p.z-z)**2<=BELL_REACH**2 and p.y+1.2>=y-.8 and clear_line(p.x,p.z,x,z,ignore_end=True):
+    new=not p.bells>>i&1; p.bells|=1<<i; p.emote=''; eid=self.sound('bell',x,z,t,p.id)
+    if new: self.burst(x,z,t,eid)
+    if new and p.bells==ALL_BELLS: self.emit(f'🔔 {p.name} hat alle {len(BELLS)} goldenen Glöckchen gefunden!')
+    return True
+  return False
+ def stall_treat(self,p,t):
+  # Market stalls only serve in lobby and preparation, once per cooldown per player.
+  stall=nearest_stall(p.x,p.z)
+  if stall is None or not self.chaos_allowed() or t-p.last_stall<STALL_COOLDOWN: return False
+  treat=stall[4]
+  if treat=='gift':
+   if p.item: return False
+   p.item='gift'
+  else: p.buff=treat; p.buff_until=t+BUFF_SECONDS
+  p.last_stall=t; p.emote=''; self.burst(p.x,p.z,t,self.sound('treat',p.x,p.z,t,p.id)); return True
  def race_checkpoint(self,p):
   x,z=RACE[p.checkpoint%len(RACE)]
   if (p.x-x)**2+(p.z-z)**2<3.2**2 and clear_line(p.x,p.z,x,z):
@@ -574,7 +657,7 @@ class Room:
   return False
  def move_axis(self,p,x,z):
   x,z=clamp(x,BOUNDS[0],BOUNDS[1]),clamp(z,BOUNDS[2],BOUNDS[3])
-  if blocked(x,z) or not clear_line(p.x,p.z,x,z,.45): return False
+  if blocked(x,z,y=p.y) or not clear_line(p.x,p.z,x,z,.45,obstacles=solid(p.y)): return False
   p.x,p.z=x,z; return True
  def tick(self,t,dt):
   self.update_phase(t)
@@ -587,7 +670,7 @@ class Room:
     if abs(p.mx)+abs(p.mz)>.1 or abs(p.kx)+abs(p.kz)>1: self.stand(p)
     else: continue
    if t-p.last_input>0.6: p.mx=p.mz=0; p.run=False
-   speed=(9.0 if p.run else 6.0)*(1.25 if self.modifier=='turbo' else 1)
+   speed=(9.0 if p.run else 6.0)*(1.25 if self.modifier=='turbo' else 1)*(COCOA_SPEED if self.buffed(p,'cocoa',t) else 1)
    vx,vz=(0.,0.) if t<p.knock_until else (p.mx*speed,p.mz*speed)
    ice=self.phase=='contest' and self.game=='ice' and (p.x-36)**2+(p.z-34)**2<12**2 and p.y<.15
    if ice:
@@ -597,19 +680,22 @@ class Room:
    dx=(vx+p.kx)*dt; dz=(vz+p.kz)*dt
    if not self.move_axis(p,p.x+dx,p.z): p.slide_x=0.
    if not self.move_axis(p,p.x,p.z+dz): p.slide_z=0.
+   p.trail.append((t,p.x,p.z,p.y))
+   while p.trail and t-p.trail[0][0]>TRAIL_SECONDS: p.trail.pop(0)
    if self.phase=='contest' and self.game=='race': self.race_checkpoint(p)
    self.advance_work(p,dt); self.bounce_tick(p,t)
    decay=math.exp(-dt*5); p.kx*=decay; p.kz*=decay
-   if p.y>0 or p.vy>0:
-    p.y=max(0,p.y+p.vy*dt); p.vy-=(8 if self.modifier=='lowgravity' else 15)*dt
-    if p.y==0: p.vy=0
+   ground=ground_height(p.x,p.z,p.y)
+   if p.y>ground or p.vy>0:
+    p.y=max(ground,p.y+p.vy*dt); p.vy-=(8 if self.modifier=='lowgravity' else 15)*dt
+    if p.y==ground: p.vy=0
   hp=self.players.get(self.host)
   if not hp or (not hp.online and t-hp.offline>45):
    online=[p for p in self.players.values() if p.online]
    if online: self.host=min(online,key=lambda p:p.joined).id; self.emit('Neuer Gastgeber: '+self.players[self.host].name)
   if any(p.online for p in self.players.values()): self.last_active=t
   if self.paused_at is not None: return
-  self.scare_tick(t); self.effects=[e for e in self.effects if t-e[3]<.8]; self.sfx=[e for e in self.sfx if t-e[6]<SFX_LIFETIME]
+  self.scare_tick(t); self.gift_rain_tick(t); self.effects=[e for e in self.effects if t-e[3]<.8]; self.sfx=[e for e in self.sfx if t-e[6]<SFX_LIFETIME]
   if self.phase=='contest' and self.game=='gifts': self.tick_belts(dt)
   # Spatial hash reduces projectile hit checks from all players to nearby cells.
   cells={}

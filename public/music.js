@@ -3,7 +3,7 @@
 // AudioContext so the game's sound switch, volume slider and ducking all apply.
 export const MUSIC_TRACKS=Object.freeze({
  contest:['/assets/audio/contest-1.mp3','/assets/audio/contest-2.mp3'],
- village:[],
+ village:['/assets/audio/village-1.mp3','/assets/audio/village-2.mp3'],
 });
 // The tracks are mastered loud (about -14 LUFS); keep them under effects and voice.
 export const MUSIC_HEADROOM=.42;

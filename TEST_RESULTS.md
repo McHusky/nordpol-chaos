@@ -1,48 +1,39 @@
-# Testprotokoll – 1.0.0-rc.7 Winterzauber
+# Testprotokoll – 1.0.0-rc.8 Dorfleben
 
-Die Abschnitte „Lokale Ergebnisse“ und „Echte Grafik-, Audio- und Spielprüfung“ stammen aus einem lokalen Lauf am 03.12.2026 unter Windows 11 (Python 3.13, Node 24, Playwright 1.57.0 mit dem mitgelieferten Chromium, Babylon.js 9.38.0 lokal vendort). Der GitHub-Actions-Lauf nach dem Merge mit dem fertigen Docker-Image steht im eigenen Abschnitt unten. Unraid ist ungeprüft.
+Die Abschnitte „Lokale Ergebnisse“ und „Echte Maus- und Spielprüfung“ stammen aus einem lokalen Lauf am 03.12.2026 unter Windows 11 (Python 3.13, Node 24, Playwright 1.57.0 mit dem mitgelieferten Chromium, Babylon.js 9.38.0 lokal vendort). Die Netzwerk-, Last- und Browsertests liefen wie in der CI jeweils gegen frisch gestartete Server (`MAX_ROOMS=1`). GitHub Actions für den rc.8-Pull-Request, das Docker-Image und Unraid sind zum Zeitpunkt dieses Protokolls nicht geprüft.
 
 ## Lokale Ergebnisse
 
-- Python: **68/68** Regel- und Regressionstests (64 vorherige plus 4 neue in `tests/test_winter.py`: Fragenpool-Form, keine Wiederholung je Partie mit Nachfüllen, Wertung bei gemischten Antworten, verdeckte Lösung und `quizReveal`). Alle bisherigen Tests unverändert, inklusive Uhr, vier Spielzeiten und simuliertem Vierstunden-Ablauf.
-- JavaScript: **38/38** Tests (31 vorherige plus 7 neue in `tests/winter.test.js`: Leucht-Split ohne Dreiecksverlust, Himmels-Paletten und Licht-Budget, flache Spielfläche der Schneedecke, Fußspuren, endliche Krampus-Geometrie und -Animation, Krampus-Platzierung ohne Wanddurchquerung, Musikphasen und mitgelieferte Audiodateien).
+- Python: **92/92** Regel- und Regressionstests (68 vorherige plus 24 neue in `tests/test_rc8.py`: Boxen mit Lag-Ausgleich 4, Marktstände 6, niedrige Hindernisse 6, goldene Glöckchen 4, Geschenkeregen 3, Annahme des Browsertests 1). Alle bisherigen Tests unverändert, inklusive Uhr, vier Spielzeiten und simuliertem Vierstunden-Ablauf.
+- JavaScript: **54/54** Tests (38 vorherige plus 16 neue: `tests/input.test.js` 6 für Fernsteuerungs-Tasten, Maus-Ausreißerfilter, Klick-oder-Ziehen und die abgeschaltete Babylon-Eingabe; `tests/market.test.js` 6 für Stände, Erreichbarkeit, Vorhersage-Tempo, Waren, Vorhersage über niedrige Hindernisse und Glöckchen; `tests/breath.test.js` 4 für Atemwolken und fallende Geschenke). `tests/winter.test.js` prüft zusätzlich, dass beide Dorfmusik-Stücke mitgeliefert werden.
 - `release_network.py`, `world_network.py`, `social_network.py`, `chaos_network.py`: bestanden.
-- `chaos_load.py`: 100 Clients, 6 s, min./Median 51/51 Snapshots, Median-Intervall 110 ms, 88,86 MB, alle erwarteten Soundereignisse.
-- `compression_load.py --seconds 20`: 99 Gzip- und 1 Legacy-Client, min./Median 166/166 Snapshots, Median 111 ms, p95 154 ms; 293,51 MB dekodiert gegenüber 90,72 MB übertragen (69,1 % weniger); private Krampus-Nachricht korrekt zugestellt.
+- `chaos_load.py`: 100 Clients, 6 s, min./Median 53/53 Snapshots, Median-Intervall 108 ms, 94,53 MB, alle erwarteten Soundereignisse.
+- `compression_load.py --seconds 20`: 99 Gzip- und 1 Legacy-Client, min./Median 161/161 Snapshots, Median 122 ms, p95 156 ms; 307,96 MB dekodiert gegenüber 93,66 MB übertragen (69,6 % weniger); private Krampus-Nachricht korrekt zugestellt.
 - `voice_load.py`: 100 Spiel- und 100 Voice-Verbindungen, 8 synthetische Sprecher, 4 s; Audioframes min./Median 602/688, mindestens 36 Spiel-Snapshots, Host-Intervall Median 112 ms.
-- `world_load.py`: 100 Clients je 8 s; Baum min./Median 65/65 Snapshots, Median 135 ms (Wiederholung: 67/67, 110 ms); Fabrik 64/64, Median 135 ms (Wiederholung: 65/65, 113 ms).
-- **Vergleich mit rc.6 auf demselben Rechner:** `world_load.py` mit dem unveränderten rc.6-Stand ergab Median 111–125 ms. Die gegenüber dem rc.6-Protokoll (100 ms, Linux) höheren Intervalle kommen also von Windows-Timern und den Testclients im selben Prozess, nicht von rc.7.
-- `load_test.py --url http://127.0.0.1:8080 --seconds 30` gegen einen frisch gestarteten Server: bestanden; min./Median 239/243 Snapshots je Client, 362,31 MB, Host-Intervall Median 137 ms, max. 160 ms. Hoststeuerung, Überlaufschutz, Reconnect, Stop und Reset bestanden.
-- `browser_smoke.py` (echter Babylon-Renderer, SwiftShader, zwei Browser): **6 von 7 Läufen bestanden.** Der erste Lauf nach dem Chromium-Download scheiterte an einer 20-s-Warte-Bedingung; die genaue Bedingung wurde nicht mitprotokolliert, und parallel war noch ein Vorschau-Tab mit demselben Server verbunden. Die sechs folgenden Läufe auf frischen Servern bestanden ohne Änderung am Code. Ein weiterer Lauf zählt nicht: Er lief versehentlich gegen einen Server, dessen einziger Raum (`MAX_ROOMS=1`) noch vom vorherigen Lauf belegt war. Im Software-Rendering der CI ca. 7 FPS, nicht repräsentativ.
+- `world_load.py`: 100 Clients je 8 s; Baum min./Median 66/66 Snapshots, Median 112 ms, max. 161 ms; Fabrik 64/64, Median 124 ms, max. 164 ms.
+- `load_test.py --seconds 30` gegen einen frisch gestarteten Server: bestanden; min./Median 238/241 Snapshots je Client, 382,33 MB, Host-Intervall Median 137 ms, max. 162 ms. Hoststeuerung, Überlaufschutz, Reconnect, Stop und Reset bestanden. Die Intervalle liegen im selben Bereich wie rc.7 auf diesem Rechner (Windows-Timer, Testclients im selben Prozess); in der Linux-CI lag rc.7 bei 100 ms.
+- `browser_smoke.py` (echter Babylon-Renderer, SwiftShader, zwei Browser, jetzt mit echten Mausereignissen): Vor der Korrektur scheiterten **3 von 6 Läufen** immer an derselben Stelle: beim Warten auf zwei sichtbare Mützen. Ursache war nicht rc.8, sondern der Test selbst. Er schaltet auf Grafik „Niedrig“, dort werden Wichtel ab 19 m Kameraabstand ohne Mütze gezeichnet, und der Gast startet zufällig auf dem Ring um den Baum bis zu ca. 25 m entfernt. Eine Simulation mit der echten Startfunktion ergibt rund 41 % Fehlschläge. Die Mützenprüfung läuft jetzt auf „Mittel“ (32 m) und schaltet danach zurück; die Bedingung selbst ist unverändert. **Danach 6 von 6 Läufen bestanden**, jeweils inklusive Mausprüfung („drag turns camera, click captures the mouse“), 7–8 FPS im Software-Rendering. Ein neuer Unit-Test hält die Annahme fest.
 - `voice_browser.py`: bestanden (Mikrofon-Worklet, 57 weitergeleitete Frames, Einzel- und Gesamt-Stummschaltung).
-- `sfx_browser.py`: alle 16 synthetischen Effekte in Chromium berechnet, nicht still, endlich, Stereo und Headroom korrekt.
-- `python -m compileall`, `node --check` aller Client-Module (jetzt inklusive `atmosphere.js`, `krampus.js`, `music.js`), `validate_template.py`: bestanden.
+- `sfx_browser.py`: alle **18** synthetischen Effekte (16 bisherige plus `treat` und `bell`) in Chromium berechnet, nicht still, endlich, Stereo und Headroom korrekt.
+- `python -m compileall`, `node --check` aller Client-Module (jetzt inklusive `input.js` und `market.js`), `validate_template.py`: bestanden.
 
-## GitHub Actions nach dem Merge (03.12.2026)
+## Echte Maus- und Spielprüfung (neu in rc.8)
 
-Pull Request #1 (`rc7-claude` → `main`), Merge-Commit `c3c195a`, Lauf [46997167154](https://github.com/McHusky/nordpol-chaos/actions/runs/46997167154) auf Ubuntu 24.04: **komplett grün.**
-
-- Job `test`: Unit-, Netzwerk- und Lasttests sowie Syntax- und Template-Prüfung bestanden. Auf dem PR lief derselbe Job vorher ebenfalls grün.
-- Job `publish`: Linux-amd64-Image gebaut; `sfx_browser.py` bestanden (16 Effekte).
-- `load_test.py` gegen den Container, 30 s: min./Median 300/304 Snapshots je Client, 452,62 MB, Host-Intervall Median **100 ms**, max. 106 ms. Bestätigt, dass die lokal höheren Windows-Werte von der Plattform kommen.
-- `browser_smoke.py` mit echtem Babylon gegen das Image: im ersten Anlauf bestanden.
-- `voice_browser.py`: bestanden (56 weitergeleitete Frames, Stummschaltungen).
-- Veröffentlicht: `ghcr.io/mchusky/nordpol-chaos:latest` und `:sha-c3c195aef91419fe06dc7ba13af482ca51b3fda6`, Digest `sha256:8f68789b55bacb146c29c2646076f840f71e8ae31ab95f74b4066caa7bfa8ad6`. Rollback auf rc.6 über das Tag `sha-1104438…` des vorherigen Laufs.
-
-## Echte Grafik-, Audio- und Spielprüfung (neu in rc.7)
-
-Erstmals lief der echte Babylon-Renderer mit WebGL2 auf der Grafikkarte in einem Browser auf dem Entwicklungsrechner:
-
-- Tag, Dämmerung und Nacht sichtgeprüft: Schatten von Häusern, Baum und Wichteln sichtbar, rosa Abendhimmel, leuchtende Fenster und Lichterketten, Nordlicht, Fußspuren im Schnee. Keine Fehler in der Browser-Konsole.
-- 3D-Krampus ausgelöst und sichtgeprüft (Hörner, glühende Augen, Rute, Kette, Glocken, Schneewolke, Weglaufen).
-- **80 Wichtel gleichzeitig** (79 Bot-Verbindungen plus Host) im Dorf: Mittel 240 FPS, Hoch mit 2048er-Schatten 239–240 FPS bei ca. 1 ms Bildzeit. Das ist ein starker Desktop-Rechner mit Bildraten-Obergrenze, keine Aussage über Laptops oder schwache Grafikchips.
-- Quizrunde mit „Eigene Auswahl: nur Quiz“: Fragen erscheinen mit gemischter Antwortreihenfolge, nach Frage 1 kam die Einblendung „Lösung 1: C · Österreich“. Wettkampfmusik wurde gestreamt (HTTP 206), das Krampus-Gebrüll geladen. Gefunden und behoben: Das Gebrüll wurde bei jedem Einschalten des Tons erneut heruntergeladen.
+- **Ursache des Mausfang-Fehlers gefunden:** Babylon hängt beim Erzeugen der Szene eigene Eingabe-Handler an und bricht `pointerdown` ab. Dadurch kamen `mousedown`, `mouseup` und Mausbewegungen mit gedrückter Taste nie beim Spiel an: kein Mausfang per Klick, kein Wurf per Klick, kein Drehen per Ziehen. Seit rc.8 ist die Babylon-Szeneneingabe abgeschaltet. Nachgewiesen mit echten Playwright-Mausereignissen in Chromium: Beide Ereignisse kommen an, Ziehen mit gedrückter linker Taste dreht die Kamera, ein Klick fängt die Maus. Diese Prüfung ist jetzt fester Teil von `browser_smoke.py` und damit der CI.
+- Im Browser-Bereich der Claude-Desktop-App verweigert die Umgebung den Mausfang grundsätzlich (`WrongDocumentError`). Dort erscheint wie vorgesehen der Hinweis, dass Ziehen die Kamera dreht. Der Fehler liegt an dieser Vorschau, nicht am Spiel; in Playwright-Chromium klappt der Mausfang.
+- Im Browser-Bereich mit dem echten Babylon-Renderer geprüft: Marktstände mit Waren und Leckereien (Hinweis, Abklingzeit, Symbol am Namen), Sprung auf und über eine Bank, ein Glöckchen mit Hinweis „0/8“ angesteuert, Atemwölkchen als Instanzen in der Szene, Dorfmusik gestreamt (HTTP 206). Dass alle acht Glöckchen von einem begehbaren Platz erreichbar sind (das hohe nur mit Sprung oder von der Bank), sichern die Unit-Tests. Der Geschenkeregen wurde über die Servertests und die Fallanimation in `breath.test.js` geprüft, nicht live abgewartet.
 
 ## Offen und Freigabegrenzen
 
-- **Kein menschlicher Hörtest.** Musik und Gebrüll wurden geladen und abgespielt, aber niemand hat die Mischung angehört. Lautstärkeverhältnis von Musik, Effekten und Voice bitte auf dem Zielgerät beurteilen.
-- Kein Unraid-Test von rc.7. Docker-Build und GitHub Actions sind grün (siehe oben).
-- Keine Messung auf schwachen Laptops oder integrierter Grafik. Schatten kosten GPU-Zeit; bei Ruckeln Mittel oder Niedrig wählen.
-- Für Lobby/Dorf gibt es noch keine Musik, nur die Winter-Ambience.
+- **GitHub Actions, Docker-Image und Unraid für rc.8 sind noch nicht gelaufen.** Bitte vor dem Unraid-Update den Lauf auf `main` abwarten.
+- **Kein menschlicher Hörtest.** Dorfmusik, `treat`- und `bell`-Sound wurden berechnet bzw. geladen, aber niemand hat die Mischung angehört.
+- **Kein Test mit TeamViewer.** Die Überbrückung von Sofort-Tipps ist mit Unit-Tests abgesichert, nicht mit einer echten Fernsteuerung.
+- Keine Messung auf schwachen Laptops oder integrierter Grafik. Die Atemwölkchen sind auf Niedrig abgeschaltet.
 - 100 echte Spieler, 100 echte 3D-Browser, Internet-Latenz und eine vierstündige Echtzeitpartie bleiben ungeprüft. Empfohlene Reihenfolge wie bisher: 8–12 reale Spieler in 30 Minuten, dann 24–50, dann 100.
 - `ui_isolated.py` wurde nicht ausgeführt (fester Linux-Pfad zu Chromium im Skript); er ist auch nicht Teil der CI.
+
+## Frühere Freigabe: rc.7 (03.12.2026)
+
+Lokal unter Windows 11: Python 68/68, JavaScript 38/38, alle Netzwerk-, Last- und Browsertests bestanden (`browser_smoke.py` 6 von 7 Läufen, siehe rc.7-Handover). Echte Babylon-Darstellung mit GPU sichtgeprüft, 80 Wichtel bei 240 FPS auf einem starken Desktop.
+
+GitHub Actions nach dem Merge von Pull Request #1 (Merge-Commit `c3c195a`, Lauf [46997167154](https://github.com/McHusky/nordpol-chaos/actions/runs/46997167154), Ubuntu 24.04): komplett grün. `load_test.py` gegen den Container: Host-Intervall Median 100 ms, max. 106 ms. Veröffentlicht als `ghcr.io/mchusky/nordpol-chaos:latest` und `:sha-c3c195aef91419fe06dc7ba13af482ca51b3fda6`, Digest `sha256:8f68789b55bacb146c29c2646076f840f71e8ae31ab95f74b4066caa7bfa8ad6`. Das ist das Rollback-Ziel für rc.8.

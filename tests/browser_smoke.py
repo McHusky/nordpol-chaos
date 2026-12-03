@@ -60,7 +60,15 @@ def main(url, fallback=False, executable=None):
         host.bring_to_front()
         host.wait_for_function("document.querySelector('#population').textContent.includes('2 / 100')")
         if not fallback:
+            # On "low", elves more than 19 m from the camera use the hatless far model by design.
+            # Both elves spawn at random on the ring around the tree and the camera starts behind
+            # the host, so the guest is out of that range in about 40 % of runs (up to ~25 m).
+            # "medium" (32 m) always covers the ring, so the hat check no longer depends on luck.
+            host.locator('#hud .quality').select_option('medium')
+            expect(host.locator('body')).to_have_attribute('data-quality', 'medium')
             host.wait_for_function("BABYLON.EngineStore.LastCreatedScene.meshes.filter(m=>m.name.startsWith('elf:hat:')&&m.isVisible).reduce((n,m)=>n+m.thinInstanceCount,0)>=2", timeout=20000)
+            host.locator('#hud .quality').select_option('low')
+            expect(host.locator('body')).to_have_attribute('data-quality', 'low')
         # Verify room chat and the individual/all mute controls in the actual UI.
         host.locator('#openChat').click();host.locator('#chatInput').fill('Hallo Nordpol!');host.locator('#chatForm button').click()
         guest.locator('#openChat').click();expect(guest.locator('#chatLog')).to_contain_text('Hallo Nordpol!',timeout=15000)
@@ -86,6 +94,20 @@ def main(url, fallback=False, executable=None):
             assert any(e[1]==kind and e[4]==s['host'] for s in snapshots for e in s.get('sfx',[])), f'Missing {kind} sound event'
         if not fallback:
             host.wait_for_function("BABYLON.EngineStore.LastCreatedScene.getMeshByName('bouncepad')?.thinInstanceCount===4")
+        # rc.8: real mouse input reaches the game. Babylon's scene input used to cancel pointerdown,
+        # which swallowed mousedown/mouseup: no click-to-capture, no click throw, no drag turn.
+        host.evaluate("window.__mouse=[];for(const t of ['mousedown','mouseup'])window.addEventListener(t,e=>window.__mouse.push(t))")
+        box = host.locator('#game').bounding_box(); cx, cy = box['x'] + box['width'] * .5, box['y'] + box['height'] * .42
+        camera = None if fallback else "(()=>{const c=BABYLON.EngineStore.LastCreatedScene.activeCamera;return [c.position.x,c.position.z];})()"
+        cam_before = host.evaluate(camera) if camera else None
+        host.mouse.move(cx, cy); host.mouse.down(); host.mouse.move(cx + 160, cy, steps=10); host.mouse.up(); host.wait_for_timeout(300)
+        assert host.evaluate('window.__mouse') == ['mousedown', 'mouseup'], host.evaluate('window.__mouse')
+        if camera: assert host.evaluate(camera) != cam_before, 'Dragging with the left button did not turn the camera'
+        host.mouse.click(cx, cy); host.wait_for_timeout(700)
+        locked = host.evaluate("document.pointerLockElement?.id==='game'")
+        assert locked or host.locator('#toast').is_visible(), 'A click neither captured the mouse nor explained why'
+        if locked: host.evaluate('document.exitPointerLock()'); host.wait_for_timeout(300)
+        print('Mouse PASS: drag turns camera, click', 'captures the mouse' if locked else 'shows the capture hint', flush=True)
 
         host.locator('#hostMode').select_option('custom')
         expect(host.locator('#playlist')).to_be_visible()

@@ -1,3 +1,17 @@
+# 1.0.0-rc.8 - Dorfleben
+
+- Maus: Babylons Szene hing sich beim Erzeugen selbst an die Eingaben und brach `pointerdown` ab. Dadurch kamen `mousedown`/`mouseup` und `mousemove` bei gedrückter Taste nie an: kein Mausfang per Klick, kein Klick-Werfen, kein Ziehen. Die Szene-Eingabe ist jetzt abgekoppelt. Klick ins Bild fängt die Maus. Ziehen mit linker oder mittlerer Taste dreht die Kamera auch ohne Mausfang. Ausreißer in `movementX/Y` werden gefiltert. Ein Fehlschlag wird nur gemeldet, wenn die Maus nach dem Ersatzversuch wirklich frei ist.
+- Tastatur über Fernwartung (`input.js`): Sofort-Tipps (keydown und keyup in derselben Millisekunde, Wiederholung alle 15–35 ms) gelten beim Laufen als gehalten. Echte Loslasser wirken sofort.
+- Boxen: Laufzeitausgleich über eine kurze Positionsspur je Spieler (Treffer auch dort, wo der Gegner vor 0,1–0,2 s stand), Reichweite 2,6 m, breiterer Kegel, Drehung zum Getroffenen, Rückstoß vom Angreifer weg. Der eigene Schlag wird sofort animiert. Hinweis, wenn Q während einer Disziplin nichts tut.
+- Marktstände (`market.js`): Kakao (+20 % Tempo), Lebkuchen (+30 % Sprungkraft), Überraschungsgeschenk. Je 12 s, 25 s Wartezeit, nur Lobby und Vorbereitung, endet beim Disziplinstart. Waren auf den Theken, Standschilder, Hinweis und Toast, eigener Ton. Die Vorhersage berücksichtigt das Kakao-Tempo.
+- Niedrige Hindernisse: Bänke lassen sich überspringen und betreten, Zäune nur mit hohem Sprung. Gleiche Regel in Server und Client-Vorhersage; Wände, Fließbänder und Stände bleiben fest.
+- Acht versteckte goldene Glöckchen (`world-layout`: `bells`). Eines hängt nur per Sprung oder von der Bank erreichbar. Fundzähler, Ankündigung und 🔔 vor dem Namen bei allen acht.
+- Geschenkeregen: alle 2,5–4 Minuten in Lobby und Vorbereitung bis zu zehn Geschenke auf dem Dorfplatz, die sichtbar vom Himmel fallen. Die 40-Geschenke-Grenze bleibt.
+- Dorfmusik: zwei ruhige, eigens erzeugte Stücke für Lobby und Vorbereitung, leiser als die Wettkampfmusik. Atemwölkchen vor den Gesichtern (Mittel und Hoch).
+- Spielerdaten im Snapshot um vier Felder erweitert (Leckerei, Restdauer, Stand-Wartezeit, Glöckchen-Maske). Ältere Clients ignorieren sie.
+- `scripts/make_world.py` schreibt immer UTF-8 (unter Windows entstand sonst cp1252).
+- Neue Tests: 24 Python (`tests/test_rc8.py`), 16 JavaScript (`tests/input.test.js`, `tests/market.test.js`, `tests/breath.test.js`). Der Browser-Rauchtest prüft echte Maus-Ereignisse (Ziehen dreht die Kamera, Klick fängt die Maus oder erklärt den Fehlschlag). Er prüft die Mützen beider Wichtel jetzt auf Grafik „Mittel“: Auf „Niedrig“ lag der zufällig gesetzte Gast in etwa 40 % der Läufe außerhalb der Detailreichweite und der Test scheiterte. Vermutlich war das auch der nicht näher protokollierte Ausreißer im rc.7-Protokoll. CI prüft zusätzlich die Syntax von `input.js` und `market.js`. Gleiches Image, gleiche Ports, kein neues Unraid-Template.
+
 # 1.0.0-rc.7 - Winterzauber
 
 - Babylon-Atmosphäre (`atmosphere.js`): Farbverlauf-Himmelskuppel je Tageszeit mit Sonnenschein, neu abgestimmte Licht-Paletten (Licht-Budget verhindert überstrahlten Schnee), Echtzeitschatten per PCF auf Mittel (1024) und Hoch (2048) mit kamerafolgendem, texelgerastertem Schattenausschnitt, Vignette und Kontrast. Niedrig bleibt ohne Schatten und Glow.

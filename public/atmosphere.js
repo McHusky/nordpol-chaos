@@ -96,3 +96,40 @@ export class Footprints{
  each(t,fn){for(const f of this.prints){const k=1-clamp((t-f.t)/this.lifetime,0,1);fn(f.x,f.z,f.a,.35+.65*k);}}
  clear(){this.prints=[];this.last.clear();}
 }
+
+// Breath clouds (rc.8): every elf near the camera exhales a small puff now and then,
+// faster while running. Purely visual; returns at most `limit` puffs.
+export const BREATH_PERIOD=2.8, BREATH_RUN_PERIOD=1.5, BREATH_LIFE=1.1, BREATH_RANGE=18;
+const offset=id=>{let h=0;for(const c of String(id??''))h=(h*31+c.charCodeAt(0))>>>0;return (h%997)/997*BREATH_PERIOD;};
+export function breathPuffs(actors,t,eye,limit=60){
+ const out=[];
+ for(const p of actors){
+  if(!p||p.knock||p.seat||out.length>=limit||!(Math.hypot(p.x-eye[0],p.z-eye[2])<=BREATH_RANGE))continue;
+  const period=p.running&&p.moving?BREATH_RUN_PERIOD:BREATH_PERIOD,phase=(t+offset(p.id))%period;
+  if(phase>BREATH_LIFE)continue;
+  const k=phase/BREATH_LIFE,fx=Math.sin(p.a||0),fz=Math.cos(p.a||0),mouth=(p.y||0)+1.42;
+  for(let i=0;i<3&&out.length<limit;i++){
+   const q=k-i*.13;if(q<0)continue;const d=.45+q*.6+i*.04;
+   out.push({x:p.x+fx*d,y:mouth+q*.2+i*.02,z:p.z+fz*d,scale:(.3+q*.95)*(1-q*.6)});
+  }
+ }
+ return out;
+}
+
+// Gift rain (rc.8): props that appear several at once fall from the sky for a moment.
+// Single gifts (dropped by a player) and the props present when joining appear instantly.
+export const GIFT_FALL_SECONDS=.9, GIFT_FALL_HEIGHT=9;
+export class FallingGifts{
+ constructor(){this.seen=new Map();this.maxSeq=-1;}
+ update(props,t){
+  const fresh=props.filter(([seq])=>seq>this.maxSeq);
+  const animate=this.maxSeq>=0&&fresh.length>=3;
+  for(const [seq] of props)if(!this.seen.has(seq))this.seen.set(seq,animate?t:-1e9);
+  for(const [seq] of props)this.maxSeq=Math.max(this.maxSeq,seq);
+  if(this.maxSeq<0)this.maxSeq=0;
+  if(this.seen.size>props.length+64){const keep=new Set(props.map(p=>p[0]));for(const k of this.seen.keys())if(!keep.has(k))this.seen.delete(k);}
+ }
+ // Height above the resting position and a spin angle while falling.
+ offset(seq,t){const age=t-(this.seen.get(seq)??-1e9);if(!(age<GIFT_FALL_SECONDS))return [0,0];const k=1-Math.max(0,age)/GIFT_FALL_SECONDS;return [GIFT_FALL_HEIGHT*k*k,k*6+seq*1.7];}
+ clear(){this.seen.clear();this.maxSeq=-1;}
+}

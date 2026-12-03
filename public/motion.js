@@ -1,22 +1,34 @@
 // Continuous-input prediction mirrors server.py's axis collision and speed rules.
 // The server remains authoritative; this module never sends positions or scores.
-import {OBSTACLES,BOUNDS} from './world-layout.js';
+import {OBSTACLES,BOUNDS,WORLD} from './world-layout.js';
 export {OBSTACLES};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const angleDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
-export function blocked(x,z,margin=.45){return OBSTACLES.some(([ox,oz,hx,hz])=>Math.abs(x-ox)<hx+margin&&Math.abs(z-oz)<hz+margin);}
-export function clearLine(x,z,tx,tz,margin=.03){
+// Low obstacles (rc.8), same rule as server.py: benches and fences can be jumped over and
+// stood on once the feet reach their top; fences need a high jump (extra clearance).
+export const JUMPABLE=Object.freeze({bench:0,fence:.1});
+export const OBSTACLE_TOPS=Object.freeze(OBSTACLES.map(([ox,oz,hx,hz])=>{const q=WORLD.props.find(q=>q[6] in JUMPABLE&&Math.abs(q[0]-ox)<1e-6&&Math.abs(q[1]-oz)<1e-6&&Math.abs(q[2]/2-hx)<1e-6&&Math.abs(q[3]/2-hz)<1e-6);return q?q[4]+JUMPABLE[q[6]]:Infinity;}));
+const LOWEST_TOP=Math.min(...OBSTACLE_TOPS);
+export function solid(y=0){return y<LOWEST_TOP?OBSTACLES:OBSTACLES.filter((o,i)=>y<OBSTACLE_TOPS[i]);}
+export function groundHeight(x,z,y,margin=.45){
+ if(!(y>=LOWEST_TOP))return 0;let best=0;
+ OBSTACLES.forEach(([ox,oz,hx,hz],i)=>{const top=OBSTACLE_TOPS[i];if(top<=y+1e-6&&top>best&&Math.abs(x-ox)<hx+margin&&Math.abs(z-oz)<hz+margin)best=top;});
+ return best;
+}
+export function blocked(x,z,margin=.45,y=0){return solid(y).some(([ox,oz,hx,hz])=>Math.abs(x-ox)<hx+margin&&Math.abs(z-oz)<hz+margin);}
+export function clearLine(x,z,tx,tz,margin=.03,obstacles=OBSTACLES){
  const minx=Math.min(x,tx),maxx=Math.max(x,tx),minz=Math.min(z,tz),maxz=Math.max(z,tz);
- for(const [ox,oz,hx,hz] of OBSTACLES){if(maxx<ox-hx-margin||minx>ox+hx+margin||maxz<oz-hz-margin||minz>oz+hz+margin)continue;let lo=0,hi=1;
+ for(const [ox,oz,hx,hz] of obstacles){if(maxx<ox-hx-margin||minx>ox+hx+margin||maxz<oz-hz-margin||minz>oz+hz+margin)continue;let lo=0,hi=1;
   for(const [a,d,mn,mx] of [[x,tx-x,ox-hx-margin,ox+hx+margin],[z,tz-z,oz-hz-margin,oz+hz+margin]]){
    if(Math.abs(d)<1e-10){if(a<=mn||a>=mx){lo=2;break;}}
    else{let u=(mn-a)/d,v=(mx-a)/d;lo=Math.max(lo,Math.min(u,v));hi=Math.min(hi,Math.max(u,v));if(lo>hi)break;}
   }if(lo<=hi)return false;
  }return true;
 }
-export function move(x,z,dx,dz){
- const nx=clamp(x+dx,BOUNDS[0],BOUNDS[1]);if(!blocked(nx,z)&&clearLine(x,z,nx,z,.45))x=nx;
- const nz=clamp(z+dz,BOUNDS[2],BOUNDS[3]);if(!blocked(x,nz)&&clearLine(x,z,x,nz,.45))z=nz;
+export function move(x,z,dx,dz,y=0){
+ const walls=solid(y);
+ const nx=clamp(x+dx,BOUNDS[0],BOUNDS[1]);if(!blocked(nx,z,.45,y)&&clearLine(x,z,nx,z,.45,walls))x=nx;
+ const nz=clamp(z+dz,BOUNDS[2],BOUNDS[3]);if(!blocked(x,nz,.45,y)&&clearLine(x,z,x,nz,.45,walls))z=nz;
  return [x,z];
 }
 export function inputVector(keys,yaw,lastAim,aim=false){
@@ -32,11 +44,13 @@ export function predict(p,input,dt,now,rtt,speedScale=1,ice=false){
  if(ice){const a=1-Math.exp(-dt*2.7);p.slideX=(p.slideX||0)+(vx-(p.slideX||0))*a;p.slideZ=(p.slideZ||0)+(vz-(p.slideZ||0))*a;vx=p.slideX;vz=p.slideZ;}else{p.slideX=vx;p.slideZ=vz;}
  // Advance the local avatar immediately, then gently correct toward a bounded
  // estimate of server position. This is continuous-input prediction, not exact replay.
- const [nx,nz]=move(p.x,p.z,vx*dt,vz*dt);if(Math.abs(nx-p.x)<1e-8&&Math.abs(vx)>.1)p.slideX=0;if(Math.abs(nz-p.z)<1e-8&&Math.abs(vz)>.1)p.slideZ=0;p.x=nx;p.z=nz;
+ // Feet height for low obstacles: the higher of the smoothed and the latest server height.
+ const feet=Math.max(p.y||0,p.ty||0);
+ const [nx,nz]=move(p.x,p.z,vx*dt,vz*dt,feet);if(Math.abs(nx-p.x)<1e-8&&Math.abs(vx)>.1)p.slideX=0;if(Math.abs(nz-p.z)<1e-8&&Math.abs(vz)>.1)p.slideZ=0;p.x=nx;p.z=nz;
  const age=clamp((now-p.received+(rtt||0)*.5)/1000,0,.18);
- const [tx,tz]=move(p.tx,p.tz,vx*age,vz*age);
+ const [tx,tz]=move(p.tx,p.tz,vx*age,vz*age,p.ty||0);
  const err=Math.hypot(tx-p.x,tz-p.z),ease=1-Math.exp(-dt*8);
- if(err>3.5){p.x=p.tx;p.z=p.tz;p.slideX=p.slideZ=0;}else [p.x,p.z]=move(p.x,p.z,(tx-p.x)*ease,(tz-p.z)*ease);
+ if(err>3.5){p.x=p.tx;p.z=p.tz;p.slideX=p.slideZ=0;}else [p.x,p.z]=move(p.x,p.z,(tx-p.x)*ease,(tz-p.z)*ease,feet);
  p.y+=(p.ty-p.y)*(1-Math.exp(-dt*18));p.a+=angleDelta(p.a,input.a)*(1-Math.exp(-dt*18));p.moving=Math.hypot(vx,vz)>.25;
 }
 export function sample(history,t){
