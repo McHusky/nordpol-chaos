@@ -60,7 +60,15 @@ def main(url, fallback=False, executable=None):
         host.bring_to_front()
         host.wait_for_function("document.querySelector('#population').textContent.includes('2 / 100')")
         if not fallback:
+            # On "low", elves more than 19 m from the camera use the hatless far model by design.
+            # Both elves spawn at random on the ring around the tree and the camera starts behind
+            # the host, so the guest is out of that range in about 40 % of runs (up to ~25 m).
+            # "medium" (32 m) always covers the ring, so the hat check no longer depends on luck.
+            host.locator('#hud .quality').select_option('medium')
+            expect(host.locator('body')).to_have_attribute('data-quality', 'medium')
             host.wait_for_function("BABYLON.EngineStore.LastCreatedScene.meshes.filter(m=>m.name.startsWith('elf:hat:')&&m.isVisible).reduce((n,m)=>n+m.thinInstanceCount,0)>=2", timeout=20000)
+            host.locator('#hud .quality').select_option('low')
+            expect(host.locator('body')).to_have_attribute('data-quality', 'low')
         # Verify room chat and the individual/all mute controls in the actual UI.
         host.locator('#openChat').click();host.locator('#chatInput').fill('Hallo Nordpol!');host.locator('#chatForm button').click()
         guest.locator('#openChat').click();expect(guest.locator('#chatLog')).to_contain_text('Hallo Nordpol!',timeout=15000)

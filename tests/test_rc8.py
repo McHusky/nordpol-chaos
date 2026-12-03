@@ -216,5 +216,18 @@ class GiftRain(unittest.TestCase):
         self.assertGreaterEqual(r.next_gift_rain - s.now(), s.GIFT_RAIN_FIRST[0] - 1)
 
 
+class SmokeTestAssumptions(unittest.TestCase):
+    def test_medium_detail_range_covers_the_spawn_ring(self):
+        # browser_smoke.py checks both elves' hats on "medium": the detailed-model range must
+        # reach any second spawn, even with the camera fully zoomed out behind the first elf.
+        src = (pathlib.Path(__file__).resolve().parent.parent / 'public' / 'babylon-renderer.js').read_text(encoding='utf-8')
+        lod = float(re.search(r'medium:\{[^}]*\blod:([\d.]+)', src).group(1))
+        cam = (pathlib.Path(__file__).resolve().parent.parent / 'public' / 'camera.js').read_text(encoding='utf-8')
+        max_zoom = float(re.search(r'clamp\(zoom,[\d.]+,([\d.]+)\)', cam).group(1))
+        ring = max(math.hypot(*s.spawn()) for _ in range(400))
+        self.assertLessEqual(ring, 9.0)
+        self.assertLess(2 * 9.0 + max_zoom, lod)
+
+
 if __name__ == '__main__':
     unittest.main()
