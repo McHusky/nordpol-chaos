@@ -1,9 +1,9 @@
 # Update auf Nordpol Chaos 1.0.0-rc.7 – Winterzauber
 
-Das Update baut auf rc.6 auf und liegt im Repository auf dem Zweig `rc7-claude`. Bei einem älteren Stand zuerst rc.6 einspielen oder direkt den vollständigen Zweig übernehmen.
+Das Update baut auf rc.6 auf. Es wurde über Pull Request #1 (Zweig `rc7-claude`) nach `main` gemergt; GitHub Actions hat das Image getestet und als `latest` veröffentlicht. Die Schritte 1 und 2 sind damit bereits erledigt.
 
-1. Zweig `rc7-claude` prüfen und nach `main` mergen (oder als Pull Request). Neue Dateien: `public/atmosphere.js`, `public/krampus.js`, `public/music.js`, `public/audio/` (zwei Musikstücke, Krampus-Gebrüll, Herkunftsnachweis), `tests/test_winter.py`, `tests/winter.test.js`. Der Workflow `.github/workflows/docker.yml` prüft zusätzlich die Syntax der drei neuen Module.
-2. Auf `main` pushen und GitHub Actions abwarten. Alle bisherigen und neuen Tests müssen grün sein, bevor das Image veröffentlicht wird.
+1. ✓ Zweig `rc7-claude` nach `main` gemergt (PR #1). Neue Dateien: `public/atmosphere.js`, `public/krampus.js`, `public/music.js`, `public/audio/` (zwei Musikstücke, Krampus-Gebrüll, Herkunftsnachweis), `tests/test_winter.py`, `tests/winter.test.js`. Der Workflow `.github/workflows/docker.yml` prüft zusätzlich die Syntax der drei neuen Module.
+2. ✓ GitHub Actions auf `main` grün, Image veröffentlicht. Alle bisherigen und neuen Tests müssen grün sein, bevor ein Image veröffentlicht wird.
 3. Laufende Partien beenden, den Unraid-Container aktualisieren, Browser vollständig neu laden. Im Startmenü steht `v1.0.0-rc.7`. Gleiches Image (`ghcr.io/mchusky/nordpol-chaos:latest`), gleiche Ports, gleiches Template, keine neuen Umgebungsvariablen. Ein Neustart beendet laufende Partien. Das Image wird durch die Musik um etwa 3,2 MB größer.
 
 ## Was du direkt ausprobieren kannst

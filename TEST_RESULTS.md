@@ -1,6 +1,6 @@
 # Testprotokoll – 1.0.0-rc.7 Winterzauber
 
-Alle Ergebnisse stammen aus einem lokalen Lauf am 03.12.2026 unter Windows 11 (Python 3.13, Node 24, Playwright 1.57.0 mit dem mitgelieferten Chromium, Babylon.js 9.38.0 lokal vendort). Kein Docker, kein Unraid, kein GitHub-Actions-Lauf.
+Die Abschnitte „Lokale Ergebnisse“ und „Echte Grafik-, Audio- und Spielprüfung“ stammen aus einem lokalen Lauf am 03.12.2026 unter Windows 11 (Python 3.13, Node 24, Playwright 1.57.0 mit dem mitgelieferten Chromium, Babylon.js 9.38.0 lokal vendort). Der GitHub-Actions-Lauf nach dem Merge mit dem fertigen Docker-Image steht im eigenen Abschnitt unten. Unraid ist ungeprüft.
 
 ## Lokale Ergebnisse
 
@@ -18,6 +18,17 @@ Alle Ergebnisse stammen aus einem lokalen Lauf am 03.12.2026 unter Windows 11 (P
 - `sfx_browser.py`: alle 16 synthetischen Effekte in Chromium berechnet, nicht still, endlich, Stereo und Headroom korrekt.
 - `python -m compileall`, `node --check` aller Client-Module (jetzt inklusive `atmosphere.js`, `krampus.js`, `music.js`), `validate_template.py`: bestanden.
 
+## GitHub Actions nach dem Merge (03.12.2026)
+
+Pull Request #1 (`rc7-claude` → `main`), Merge-Commit `c3c195a`, Lauf [46997167154](https://github.com/McHusky/nordpol-chaos/actions/runs/46997167154) auf Ubuntu 24.04: **komplett grün.**
+
+- Job `test`: Unit-, Netzwerk- und Lasttests sowie Syntax- und Template-Prüfung bestanden. Auf dem PR lief derselbe Job vorher ebenfalls grün.
+- Job `publish`: Linux-amd64-Image gebaut; `sfx_browser.py` bestanden (16 Effekte).
+- `load_test.py` gegen den Container, 30 s: min./Median 300/304 Snapshots je Client, 452,62 MB, Host-Intervall Median **100 ms**, max. 106 ms. Bestätigt, dass die lokal höheren Windows-Werte von der Plattform kommen.
+- `browser_smoke.py` mit echtem Babylon gegen das Image: im ersten Anlauf bestanden.
+- `voice_browser.py`: bestanden (56 weitergeleitete Frames, Stummschaltungen).
+- Veröffentlicht: `ghcr.io/mchusky/nordpol-chaos:latest` und `:sha-c3c195aef91419fe06dc7ba13af482ca51b3fda6`, Digest `sha256:8f68789b55bacb146c29c2646076f840f71e8ae31ab95f74b4066caa7bfa8ad6`. Rollback auf rc.6 über das Tag `sha-1104438…` des vorherigen Laufs.
+
 ## Echte Grafik-, Audio- und Spielprüfung (neu in rc.7)
 
 Erstmals lief der echte Babylon-Renderer mit WebGL2 auf der Grafikkarte in einem Browser auf dem Entwicklungsrechner:
@@ -30,7 +41,7 @@ Erstmals lief der echte Babylon-Renderer mit WebGL2 auf der Grafikkarte in einem
 ## Offen und Freigabegrenzen
 
 - **Kein menschlicher Hörtest.** Musik und Gebrüll wurden geladen und abgespielt, aber niemand hat die Mischung angehört. Lautstärkeverhältnis von Musik, Effekten und Voice bitte auf dem Zielgerät beurteilen.
-- Kein Docker-Build, kein GitHub-Actions-Lauf, kein Unraid-Test von rc.7. Die Pipeline prüft das exakte Image vor der Veröffentlichung.
+- Kein Unraid-Test von rc.7. Docker-Build und GitHub Actions sind grün (siehe oben).
 - Keine Messung auf schwachen Laptops oder integrierter Grafik. Schatten kosten GPU-Zeit; bei Ruckeln Mittel oder Niedrig wählen.
 - Für Lobby/Dorf gibt es noch keine Musik, nur die Winter-Ambience.
 - 100 echte Spieler, 100 echte 3D-Browser, Internet-Latenz und eine vierstündige Echtzeitpartie bleiben ungeprüft. Empfohlene Reihenfolge wie bisher: 8–12 reale Spieler in 30 Minuten, dann 24–50, dann 100.
