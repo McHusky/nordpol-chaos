@@ -1,3 +1,34 @@
+# 1.0.0-rc.9 - Teamgeist
+
+- **Teams:** Der Gastgeber wählt in der Lobby zwischen Automatisch, Aus, 2 und 4 Teams.
+  - Automatisch ist der Standard: unter 4 Wichteln keine Teams, unter 12 Wichteln zwei Teams, sonst vier Teams.
+  - Es gibt nie mehr Teams als Spieler online. Bleiben weniger als zwei Teams übrig, ist die Teamwertung aus.
+  - Verteilung beim Start: gemischt und ausgeglichen (Rote Zipfel, Grüne Tannen, Blaue Eiszapfen, Goldene Sterne).
+  - Nachzügler kommen ins kleinste Team, bei Gleichstand ins Team mit weniger Punkten. Ein Reconnect behält das Team.
+  - Teamwertung je Runde: Durchschnitt der Rundenpunkte (100–1000) der Mitglieder. So zählt die Teamgröße nicht. Die Einzelwertung bleibt unverändert.
+  - Anzeige: Teamleiste über der Gesamtwertung, Abzeichen in Rangliste und Namensschildern, farbiger Ring unter den Füßen, Minimap in Teamfarben.
+  - Rundenergebnis mit Teamzeilen. Im Finale wird der Teamsieg verkündet, auch ein geteilter. Er steht auch im JSON-Export (`teams`, `team` je Ergebnis).
+  - Schneeballtreffer auf das eigene Team zählen nicht.
+- **Streunender Krampus:** Er erscheint in Lobby und Vorbereitung, das erste Mal nach 70–130 s, danach alle 160–260 s.
+  - Er steigt an einem der vier Waldrand-Verstecke in der Nähe eines zufälligen Wichtels aus dem Schnee und brüllt (räumlicher Ton).
+  - 50 s lang jagt er den nächsten Wichtel in 26 m Sichtweite. Die Wegfindung führt um Häuser und Zäune (Rastersuche mit 1,5 m Zellen).
+  - Tempo 6,8: Wer sprintet (9), entkommt; wer geht (6), wird erwischt.
+  - Wer erwischt wird, fällt 1,3 s um, lässt Gehaltenes fallen und ist danach 5 s geschützt. Es gibt keinen Punktabzug.
+  - Sicher sind Häuser, Bänke und alle, die den Krampus abgeschaltet haben.
+  - Schneebälle vertreiben ihn (Treffer im Radius 1,25 m). Nötig sind 5 Treffer plus 1 je 8 Wichtel. Dann flieht er, verliert fünf Geschenke, und wer am meisten getroffen hat, wird angekündigt.
+  - Beim Start einer Disziplin verschwindet er.
+  - Anzeige: Statusleiste mit Trefferzähler, roter Punkt auf der Minimap, Warnhinweis bei Verfolgung, eigener Fang-Sound. In Babylon läuft der vorhandene 3D-Krampus mit Lauf- und Rutenanimation durchs Dorf.
+- **Krampus-Abschaltung:** Die persönliche Einstellung „Krampus-Überraschungen deaktivieren“ geht jetzt auch an den Server (`prefs`). Wer sie gewählt hat, wird weder gejagt noch privat erschreckt. Der streunende Krampus ist dann unsichtbar und stumm. Nur die Statuszeile meldet ihn mit „(für dich ausgeblendet)“, und Stürze anderer Wichtel bleiben sichtbar.
+- **Schlussspurt:** Die letzten 30 s jeder Disziplin zählen doppelt. Alle Disziplinpunkte laufen dafür über `Room.gain`. Dazu kommen ein Banner, ein Hinweis im Phasentext und ein Ton.
+- **Skalierung:** Die Zahl der Sterne in der Eis-Arena (24–48) und der Schatzsuche (32–64) wächst mit der Spielerzahl.
+- **Snapshot:** Die Spielerdaten haben ein Feld mehr (Index 27: Team). Neue Raumfelder: `teamMode`, `teams`, `teamRound`, `finalTeams`, `krampus`, `stretch`. Ältere Clients ignorieren sie.
+- **Tests:**
+  - 18 Python-Tests (`tests/test_rc9.py`) und 5 JavaScript-Tests (`tests/teams.test.js`).
+  - Neuer Netzwerktest `tests/team_network.py`, auch in der CI.
+  - Der Browser-Rauchtest spielt mit zwei Teams. Er prüft Teamleiste, eigenes Team, Ringe und dass die Teamleiste auch bei fünfstelligen Punkten nicht überläuft.
+  - CI prüft zusätzlich die Syntax von `teams.js`.
+  - Gleiches Image, gleiche Ports, kein neues Unraid-Template.
+
 # 1.0.0-rc.8 - Dorfleben
 
 - Maus: Babylons Szene hing sich beim Erzeugen selbst an die Eingaben und brach `pointerdown` ab. Dadurch kamen `mousedown`/`mouseup` und `mousemove` bei gedrückter Taste nie an: kein Mausfang per Klick, kein Klick-Werfen, kein Ziehen. Die Szene-Eingabe ist jetzt abgekoppelt. Klick ins Bild fängt die Maus. Ziehen mit linker oder mittlerer Taste dreht die Kamera auch ohne Mausfang. Ausreißer in `movementX/Y` werden gefiltert. Ein Fehlschlag wird nur gemeldet, wenn die Maus nach dem Ersatzversuch wirklich frei ist.

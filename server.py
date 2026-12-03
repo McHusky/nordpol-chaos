@@ -1,5 +1,5 @@
 """Christmas Chaos: server-authoritative, in-memory multiplayer game."""
-import asyncio, gzip, json, math, os, random, secrets, time, logging
+import asyncio, collections, functools, gzip, json, math, os, random, secrets, time, logging
 from pathlib import Path
 from aiohttp import web, WSMsgType
 import voice
@@ -17,6 +17,8 @@ CLOCK_SCALE = 1_000_000
 ROUND_US = round(ROUND*CLOCK_SCALE)
 FREE_US = (ROUND_US+5)//10
 CONTEST_END_US = (14*ROUND_US+7)//15
+# Final stretch (rc.9): the last 30 s of every discipline (scaled with ROUND_SECONDS) count double.
+STRETCH_US = (ROUND_US+5)//10
 DURATIONS = (30,60,120,240)
 GAMES = ['tree','cookies','gifts','snowballs','snowman','ice','race','hunt','quiz']
 # First six are familiar; later cycles rotate through the additional games.
@@ -179,6 +181,29 @@ BELL_REACH=1.5
 GIFT_RAIN_FIRST=(60.,120.)
 GIFT_RAIN_EVERY=(150.,240.)
 GIFT_RAIN_COUNT=10
+# Teams (rc.9): with many players every round also counts for a team. A team's round
+# score is the average round points of its members, so team size never decides.
+TEAMS=(('red','Rote Zipfel'),('green','Grüne Tannen'),('blue','Blaue Eiszapfen'),('gold','Goldene Sterne'))
+TEAM_NAMES=dict(TEAMS)
+TEAM_MODES=('auto','off','2','4')
+# Roaming Krampus (rc.9): in the lobby and preparation he sometimes stalks through the
+# village, visible to everyone. Walking elves get caught, sprinting ones escape; houses
+# and benches are safe and snowballs drive him away. Players who switched the Krampus
+# off are never chased.
+KRAMPUS_FIRST=(70.,130.)
+KRAMPUS_EVERY=(160.,260.)
+KRAMPUS_ROAM_SECONDS=50.
+KRAMPUS_SPEED=6.8
+KRAMPUS_FLEE_SPEED=9.5
+KRAMPUS_SIGHT=26.
+KRAMPUS_CATCH=1.15
+KRAMPUS_HIT_RADIUS=1.25
+KRAMPUS_DENS=((-64,-48),(64,-48),(-64,48),(64,48))
+def team_count(mode,n):
+ count=0 if mode=='off' else 2 if mode=='2' else 4 if mode=='4' else 0 if n<4 else 2 if n<12 else 4
+ count=min(count,n)
+ return count if count>=2 else 0
+def krampus_hits_needed(n): return 5+math.ceil(max(1,n)/8)
 STALLS=[(x,z,w,d,STALL_TREATS[i%len(STALL_TREATS)]) for i,(x,z,w,d,*_) in enumerate(q for q in WORLD['props'] if q[6]=='stall')]
 # Clear, walkable locations away from existing competition stations.
 BOUNCE_PADS=((-53,-40),(50,21),(-22,38),(20,-10))
@@ -228,6 +253,37 @@ def clear_line(x,z,tx,tz,margin=.03,ignore_end=False,obstacles=None):
 def indoors(x,z):
  return any(opened and abs(x-bx)<w/2 and abs(z-bz)<d/2 for _,bx,bz,w,d,_,_,opened in BUILDINGS)
 def factory_inside(p): return abs(p.x-34)<11.6 and abs(p.z+25)<11.6
+# Coarse walkability grid for the roaming Krampus (built on first use, ~6k cells).
+NAV_STEP=1.5
+NAV_MARGIN=.65
+@functools.cache
+def nav_grid():
+ cols=int((BOUNDS[1]-BOUNDS[0])/NAV_STEP)+1; rows=int((BOUNDS[3]-BOUNDS[2])/NAV_STEP)+1
+ return frozenset((i,j) for i in range(cols) for j in range(rows) if not blocked(BOUNDS[0]+i*NAV_STEP,BOUNDS[2]+j*NAV_STEP,NAV_MARGIN))
+def nav_point(c): return (BOUNDS[0]+c[0]*NAV_STEP,BOUNDS[2]+c[1]*NAV_STEP)
+def nav_cell(x,z):
+ grid=nav_grid(); i,j=round((x-BOUNDS[0])/NAV_STEP),round((z-BOUNDS[2])/NAV_STEP)
+ if (i,j) in grid: return (i,j)
+ near=[(i+a,j+b) for r in (1,2,3) for a in range(-r,r+1) for b in range(-r,r+1) if (i+a,j+b) in grid]
+ return min(near,key=lambda c:(c[0]-i)**2+(c[1]-j)**2,default=None)
+def nav_path(x,z,tx,tz):
+ # Breadth-first search over the grid (8 directions, no corner cutting). Returns the
+ # waypoints after the start cell, or [] when the goal cannot be reached.
+ grid=nav_grid(); start,goal=nav_cell(x,z),nav_cell(tx,tz)
+ if start is None or goal is None: return []
+ if start==goal: return [nav_point(goal)]
+ parent={start:None}; queue=collections.deque([start])
+ while queue:
+  c=queue.popleft()
+  if c==goal: break
+  for a,b in ((1,0),(-1,0),(0,1),(0,-1),(1,1),(1,-1),(-1,1),(-1,-1)):
+   n=(c[0]+a,c[1]+b)
+   if n in parent or n not in grid or (a and b and ((c[0]+a,c[1]) not in grid or (c[0],c[1]+b) not in grid)): continue
+   parent[n]=c; queue.append(n)
+ if goal not in parent: return []
+ path=[]; c=goal
+ while c!=start: path.append(nav_point(c)); c=parent[c]
+ return path[::-1]
 
 
 def clean_name(value):
@@ -253,7 +309,7 @@ class Player:
   self.item=''; self.work=0.; self.work_station=''; self.raw=self.total=0; self.last_action=self.last_shot=self.last_push=0.
   self.hat=cosmetic(hat,HATS); self.skin=cosmetic(skin,SKINS)
   self.emote=''; self.emote_at=-100.; self.last_emote=-100.
-  self.buff=''; self.buff_until=0.; self.last_stall=-100.; self.bells=0
+  self.buff=''; self.buff_until=0.; self.last_stall=-100.; self.bells=0; self.team=''; self.scare_off=False
   self.trail=[]; self.punch_until=self.knock_until=self.protect_until=0.; self.last_punch=self.last_horn=self.last_surprise=self.last_bounce=-100.; self.pad_inside=False; self.outfit='classic'; self.seat=''; self.toy=''; self.ammo=0; self.last_chat=-100.; self.chat_times=[]; self.scare_pending=False; self.last_scare=-1000.; self.last_seat=-100.; self.joined=now(); self.last_report=-100.; self.checkpoint=0; self.answered=-1; self.answer=-1
  @property
  def online(self): return self.ws is not None and not self.ws.closed
@@ -264,7 +320,7 @@ class Player:
  def data(self,t=None):
   t=now() if t is None else t; age=max(0,t-self.emote_at)
   active=self.emote if age<EMOTE_SECONDS else ''
-  return [self.id,self.name,self.color,round(self.x,2),round(self.z,2),round(self.y,2),round(self.a,2),self.item,self.raw,self.total,int(self.online),self.hat,self.skin,active,round(age,2) if active else 0,int(self.run),round(self.work,2),self.seat,self.toy,self.ammo,self.outfit,round(max(0,self.punch_until-t),3),round(max(0,self.knock_until-t),3),self.buff if t<self.buff_until else '',round(max(0,self.buff_until-t),1),round(max(0,self.last_stall+STALL_COOLDOWN-t),1),self.bells]
+  return [self.id,self.name,self.color,round(self.x,2),round(self.z,2),round(self.y,2),round(self.a,2),self.item,self.raw,self.total,int(self.online),self.hat,self.skin,active,round(age,2) if active else 0,int(self.run),round(self.work,2),self.seat,self.toy,self.ammo,self.outfit,round(max(0,self.punch_until-t),3),round(max(0,self.knock_until-t),3),self.buff if t<self.buff_until else '',round(max(0,self.buff_until-t),1),round(max(0,self.last_stall+STALL_COOLDOWN-t),1),self.bells,self.team]
 
 class Room:
  def __init__(self,code,p,duration):
@@ -272,6 +328,8 @@ class Room:
   self._started_us=None; self.phase='lobby'; self.round=-1; self.game='tree'; self.projectiles=[]; self.stars=[]
   self.last_active=now(); self._round_end_us=0; self.events=[]; self.shots=0; self.last_awarded=-1
   self.last_result=[]; self.paused_at=None; self.locked=False; self.mode='classic'; self.playlist=list(GAMES); self.schedule=[]; self.quiz_order=[]; self.quiz_index=-1; self.quiz_seen=set(); self.quiz_perm={}; self.event_seq=0; self.weather='twilight'; self.modifier='normal'; self.history=[]; self.final_results=[]; self.props=[]; self.prop_seq=0; self.ornaments=[]; self.belt_items=[]; self.belt_seq=0; self.tree_count=0; self.tree_decorations=[]; self.seed_props(); self.voice_peers={}; self.chat=[]; self.chat_seq=0; self.last_chat_sent=0; self.toys=[]; self.toy_seq=0; self.next_scare=now()+random.uniform(45,100); self.next_gift_rain=now()+random.uniform(*GIFT_RAIN_FIRST); self.effects=[]; self.sfx=[]; self.sfx_seq=0; self.last_sfx_sent=0; self.seed_toys()
+  self.stretch=False; self.team_mode='auto'; self.teams=[]; self.team_points={}; self.team_round=[]; self.final_teams=[]
+  self.krampus=None; self.next_krampus=now()+random.uniform(*KRAMPUS_FIRST); self.last_krampus_emit=-100.
  @property
  def started(self):
   return None if self._started_us is None else self._started_us/CLOCK_SCALE
@@ -386,18 +444,99 @@ class Room:
    if not indoors(x,z) and self.add_prop(x,z): placed+=1
   if placed: self.emit(f'🎁 Geschenkeregen! {placed} Geschenke sind auf dem Dorfplatz gelandet.'); self.sound('surpriseConfetti',0,8,t)
   return placed
+ def krampus_data(self,t):
+  k=self.krampus
+  if not k: return None
+  return [round(k['x'],2),round(k['z'],2),round(k['a'],2),int(k['flee']),k['hits'],k['need'],round(max(0.,t-k['born']),2),k['target']]
+ def krampus_prey(self,p,t):
+  # Benches and houses are safe; switched-off, knocked-down and just-caught elves too.
+  return p.online and not p.scare_off and not p.seat and p.y<.9 and not indoors(p.x,p.z) and t>=p.protect_until and t>=p.knock_until
+ def krampus_tick(self,t,dt):
+  k=self.krampus
+  if not self.chaos_allowed():
+   self.krampus=None; return
+  if k is None:
+   if t<self.next_krampus: return
+   self.next_krampus=t+random.uniform(*KRAMPUS_EVERY)
+   prey=[p for p in self.players.values() if p.online and not p.scare_off]
+   if not prey: return
+   q=random.choice(prey); x,z=min(KRAMPUS_DENS,key=lambda d:(d[0]-q.x)**2+(d[1]-q.z)**2)
+   self.krampus={'x':float(x),'z':float(z),'a':math.atan2(-x,-z)%math.tau,'born':t,'until':t+KRAMPUS_ROAM_SECONDS,'hits':0,'need':krampus_hits_needed(len(prey)),'hitters':{},'flee':False,'target':'','path':[],'goal':None,'replan':0.,'caught':0,'stuck':0.}
+   self.emit('👹 Der Krampus ist im Dorf! Renn mit Shift, flüchte ins Haus oder auf eine Bank – Schneebälle (F) vertreiben ihn.')
+   self.sound('krampusRoar',x,z,t)
+   return
+  if t-k['born']<1.2: return  # still climbing out of the snow
+  if not k['flee'] and t>=k['until']:
+   k['flee']=True; k['path']=[]; k['target']=''; self.emit('👹 Der Krampus zieht weiter.')
+  if k['flee']:
+   gx,gz=min(KRAMPUS_DENS,key=lambda d:(d[0]-k['x'])**2+(d[1]-k['z'])**2)
+   if (k['x']-gx)**2+(k['z']-gz)**2<1.5**2 or t>k['until']+20: self.krampus=None; return
+   self.krampus_step(k,gx,gz,KRAMPUS_FLEE_SPEED,t,dt); return
+  q=self.players.get(k['target'])
+  if not q or not self.krampus_prey(q,t) or (q.x-k['x'])**2+(q.z-k['z'])**2>(KRAMPUS_SIGHT+6)**2:
+   k['target']=''; options=[p for p in self.players.values() if self.krampus_prey(p,t) and (p.x-k['x'])**2+(p.z-k['z'])**2<KRAMPUS_SIGHT**2]
+   q=min(options,key=lambda p:(p.x-k['x'])**2+(p.z-k['z'])**2,default=None)
+   if q: k['target']=q.id; k['path']=[]
+  if q:
+   if (q.x-k['x'])**2+(q.z-k['z'])**2<KRAMPUS_CATCH**2: self.krampus_catch(k,q,t); return
+   self.krampus_step(k,q.x,q.z,KRAMPUS_SPEED,t,dt); return
+  # Nobody in sight: stroll towards a random elf.
+  if k['goal'] is None or (k['goal'][0]-k['x'])**2+(k['goal'][1]-k['z'])**2<2**2:
+   others=[p for p in self.players.values() if p.online and not p.scare_off]
+   r=random.choice(others) if others else None
+   k['goal']=(r.x+random.uniform(-5,5),r.z+random.uniform(-5,5)) if r else (random.uniform(-40,40),random.uniform(-35,35)); k['path']=[]
+  self.krampus_step(k,*k['goal'],KRAMPUS_SPEED*.9,t,dt)
+ def krampus_step(self,k,tx,tz,speed,t,dt):
+  # Straight towards the goal when the way is free, otherwise along a grid path.
+  if clear_line(k['x'],k['z'],tx,tz,NAV_MARGIN): wx,wz=tx,tz; k['path']=[]
+  else:
+   if not k['path'] or t>=k['replan']:
+    k['path']=nav_path(k['x'],k['z'],tx,tz); k['replan']=t+.7
+    if not k['path']: k['target']=''; k['goal']=None; return
+   path=k['path']
+   while len(path)>1 and ((path[0][0]-k['x'])**2+(path[0][1]-k['z'])**2<.7**2 or clear_line(k['x'],k['z'],path[1][0],path[1][1],NAV_MARGIN)): path.pop(0)
+   wx,wz=path[0]
+  dx,dz=wx-k['x'],wz-k['z']; d=math.hypot(dx,dz)
+  if d<1e-6: return
+  step=min(d,speed*dt); ux,uz=dx/d,dz/d; k['a']=math.atan2(ux,uz)%math.tau; ox,oz=k['x'],k['z']
+  nx=clamp(k['x']+ux*step,BOUNDS[0],BOUNDS[1])
+  if not blocked(nx,k['z'],NAV_MARGIN-.1): k['x']=nx
+  nz=clamp(k['z']+uz*step,BOUNDS[2],BOUNDS[3])
+  if not blocked(k['x'],nz,NAV_MARGIN-.1): k['z']=nz
+  k['stuck']=k['stuck']+dt if (k['x']-ox)**2+(k['z']-oz)**2<(step*.25)**2 else 0.
+  if k['stuck']>.8: k['stuck']=0.; k['path']=[]; k['replan']=0.; k['goal']=None
+ def krampus_catch(self,k,q,t):
+  dx,dz=q.x-k['x'],q.z-k['z']; d=math.hypot(dx,dz) or 1.
+  q.knock_until=t+1.3; q.protect_until=t+5.; q.punch_until=0.; q.emote=''; q.work=0.; q.work_station=''
+  q.kx=clamp(q.kx+dx/d*9,-12,12); q.kz=clamp(q.kz+dz/d*9,-12,12)
+  if q.item=='gift': self.add_prop(q.x,q.z)
+  q.item=''; k['target']=''; k['path']=[]; k['caught']+=1
+  self.sound('krampusCatch',q.x,q.z,t,'',q.id)
+  if t-self.last_krampus_emit>4: self.last_krampus_emit=t; self.emit(f'👹 Der Krampus hat {q.name} erwischt!')
+ def krampus_hit(self,k,s,t):
+  k['hits']+=1; k['hitters'][s[1]]=k['hitters'].get(s[1],0)+1
+  self.sound('snowhit' if s[8]!='gift' else 'giftpop',s[2],s[3],t,s[1])
+  if k['hits']<k['need']: return
+  # Driven off: he flees and loses his sack of gifts.
+  k['flee']=True; k['until']=t; k['path']=[]; k['target']=''
+  best=max(k['hitters'].items(),key=lambda kv:kv[1],default=None); hero=self.players.get(best[0]) if best else None
+  self.emit('🎉 Krampus vertrieben! '+(f'Meiste Treffer: {hero.name} ({best[1]}). ' if hero else '')+'Er hat seinen Geschenkesack verloren!')
+  self.burst(k['x'],k['z'],t,self.sound('surpriseConfetti',k['x'],k['z'],t,s[1]))
+  for i in range(5):
+   a=i*math.tau/5; x,z=k['x']+math.sin(a)*1.6,k['z']+math.cos(a)*1.6
+   if not indoors(x,z): self.add_prop(x,z)
  def scare_tick(self,t):
   if self.phase not in ('lobby','free','contest') or self.paused_at is not None or t<self.next_scare: return
   self.next_scare=t+random.uniform(50,110)
-  candidates=[p for p in self.players.values() if p.online and t-p.last_scare>240 and not p.scare_pending]
+  candidates=[p for p in self.players.values() if p.online and t-p.last_scare>240 and not p.scare_pending and not p.scare_off]
   if candidates:
    p=random.choice(candidates); p.last_scare=t; p.scare_pending=True
  def reset(self):
   self._started_us=None; self.phase='lobby'; self.round=-1; self.last_awarded=-1; self.game='tree'; self.projectiles=[]; self.stars=[]; self.last_result=[]; self.paused_at=None; self.quiz_index=-1; self.history=[]; self.final_results=[]; self.schedule=[]; self.quiz_seen=set(); self.quiz_perm={}; self.weather='twilight'; self.modifier='normal'; self.ornaments=[]; self.belt_items=[]; self.tree_count=0; self.tree_decorations=[]; self.seed_props()
   self.players={k:p for k,p in self.players.items() if p.online}
-  self.seed_toys(); self.clear_chaos()
+  self.seed_toys(); self.clear_chaos(); self.stretch=False; self.teams=[]; self.team_points={}; self.team_round=[]; self.final_teams=[]
   for p in self.players.values():
-   p.seat=p.toy=''; p.ammo=0; p.emote=''; p.total=p.raw=0; p.item=''; p.work=0.; p.work_station=''; p.x,p.z=spawn(); p.kx=p.kz=p.mx=p.mz=p.slide_x=p.slide_z=p.y=p.vy=0; p.run=False; p.checkpoint=0; p.answered=-1; p.answer=-1
+   p.seat=p.toy=''; p.ammo=0; p.emote=''; p.total=p.raw=0; p.item=''; p.work=0.; p.work_station=''; p.x,p.z=spawn(); p.kx=p.kz=p.mx=p.mz=p.slide_x=p.slide_z=p.y=p.vy=0; p.run=False; p.checkpoint=0; p.answered=-1; p.answer=-1; p.team=''
  def start(self,d):
   if d not in DURATIONS: return
   self.reset(); self.duration=d; self._started_us=clock_us(now())
@@ -409,7 +548,24 @@ class Room:
     cycle=random.sample(GAMES,len(GAMES))
     if cycle[0]==self.schedule[-1]: cycle.append(cycle.pop(0))
     self.schedule.extend(cycle)
-  self.schedule=self.schedule[:d//5]; self.emit('Die Weihnachtsolympiade beginnt!')
+  self.schedule=self.schedule[:d//5]; self.emit('Die Weihnachtsolympiade beginnt!'); self.assign_teams()
+ def assign_teams(self):
+  # Shuffled round robin: team sizes differ by at most one.
+  online=[p for p in self.players.values() if p.online]; n=team_count(self.team_mode,len(online))
+  self.teams=[k for k,_ in TEAMS[:n]]; self.team_points={k:0 for k in self.teams}; self.team_round=[]
+  for p in self.players.values(): p.team=''
+  random.shuffle(online)
+  for i,p in enumerate(online): p.team=self.teams[i%n] if n else ''
+  if n: self.emit(f'{n} Teams: '+' · '.join(TEAM_NAMES[k] for k in self.teams)+'. Jede Runde zählt auch für dein Team!')
+ def join_team(self,p):
+  # Late joiners go to the smallest team; ties go to the team that is behind.
+  if not self.teams or p.team in self.teams: return
+  size={k:0 for k in self.teams}
+  for q in self.players.values():
+   if q.online and q is not p and q.team in size: size[q.team]+=1
+  p.team=min(self.teams,key=lambda k:(size[k],self.team_points.get(k,0),self.teams.index(k)))
+ def team_rows(self):
+  return [[k,self.team_points.get(k,0),sum(1 for q in self.players.values() if q.online and q.team==k)] for k in self.teams]
  def pause(self,t):
   if self._started_us is None or self.phase in ('lobby','final') or self.paused_at is not None: return False
   self.paused_at=t; self.clear_chaos()
@@ -421,9 +577,14 @@ class Room:
   self.emit('Weiter geht es!'); return True
  def stop(self,t):
   if self.phase in ('lobby','final'): return
-  self.award(); self.capture_final(); self.phase='final'; self.paused_at=None; self.clear_chaos(); self._started_us=clock_us(t)-(self.duration//5)*ROUND_US; self.projectiles=[]; self.stars=[]; self.ornaments=[]; self.belt_items=[]; self.emit('Partie beendet!')
+  self.award(); self.capture_final(); self.phase='final'; self.paused_at=None; self.clear_chaos(); self._started_us=clock_us(t)-(self.duration//5)*ROUND_US; self.projectiles=[]; self.stars=[]; self.ornaments=[]; self.belt_items=[]; self.stretch=False; self.emit('Partie beendet!'); self.announce_team_winner()
  def capture_final(self):
-  self.final_results=[{'name':q.name,'points':q.total,'id':q.id} for q in sorted(self.players.values(),key=lambda q:(-q.total,q.name,q.id))]
+  self.final_results=[{'name':q.name,'points':q.total,'id':q.id,'team':q.team} for q in sorted(self.players.values(),key=lambda q:(-q.total,q.name,q.id))]
+  self.final_teams=[{'team':k,'name':TEAM_NAMES[k],'points':pts,'members':n} for k,pts,n in sorted(self.team_rows(),key=lambda r:(-r[1],self.teams.index(r[0])))]
+ def announce_team_winner(self):
+  if not self.final_teams or self.final_teams[0]['points']<=0: return
+  best=[r['name'] for r in self.final_teams if r['points']==self.final_teams[0]['points']]
+  self.emit(('🏆 Teamsieg: ' if len(best)==1 else '🏆 Geteilter Teamsieg: ')+' & '.join(best)+'!')
  def remove(self,p):
   self.players.pop(p.id,None)
   peer=self.voice_peers.pop(p.id,None)
@@ -436,20 +597,30 @@ class Room:
   if self.round<0 or self.last_awarded==self.round: return
   self.last_awarded=self.round
   ranked=sorted((p for p in self.players.values() if p.online or p.raw>0),key=lambda p:-p.raw)
-  n=len(ranked); prev=None; rank=0; result=[]
+  n=len(ranked); prev=None; rank=0; result=[]; earned={}
   for i,p in enumerate(ranked):
    if p.raw!=prev: rank=i; prev=p.raw
    points=0 if p.raw<=0 else max(100,round(1000*(1-rank/max(n,1))))
-   p.total+=points
+   p.total+=points; earned[p.id]=points
    if p.raw>0: result.append([p.name,p.raw,points])
   self.last_result=result[:8]; self.history.append({'round':self.round+1,'game':self.game,'results':result})
-  self.emit('Runde beendet! '+(result[0][0]+' liegt vorn.' if result else 'Keine Punkte in dieser Runde.'))
+  winners=''
+  if self.teams:
+   rows=[]
+   for k in self.teams:
+    members=[p for p in ranked if p.team==k]
+    score=round(sum(earned[p.id] for p in members)/len(members)) if members else 0
+    self.team_points[k]+=score; rows.append([k,score,len(members)])
+   self.team_round=sorted(rows,key=lambda r:(-r[1],self.teams.index(r[0]))); self.history[-1]['teams']=self.team_round
+   top=self.team_round[0][1]; best=[TEAM_NAMES[r[0]] for r in self.team_round if r[1]==top]
+   if top>0: winners=('Rundensieg: ' if len(best)==1 else 'Gleichstand: ')+' & '.join(best)+'. '
+  self.emit('Runde beendet! '+winners+(result[0][0]+' liegt vorn.' if result else 'Keine Punkte in dieser Runde.'))
  def update_phase(self,t):
   if self._started_us is None or self.paused_at is not None or self.phase=='final': return
   elapsed_us=max(0,clock_us(t)-self._started_us); rounds=self.duration//5
   if elapsed_us>=rounds*ROUND_US:
    if self.phase!='final':
-    self.award(); self.capture_final(); self.phase='final'; self.clear_chaos(); self.projectiles=[]; self.stars=[]; self.ornaments=[]; self.belt_items=[]; self.emit('Die Weihnachtsolympiade ist vorbei!')
+    self.award(); self.capture_final(); self.phase='final'; self.clear_chaos(); self.projectiles=[]; self.stars=[]; self.ornaments=[]; self.belt_items=[]; self.stretch=False; self.emit('Die Weihnachtsolympiade ist vorbei!'); self.announce_team_winner()
    return
   idx,inside_us=divmod(elapsed_us,ROUND_US)
   if idx!=self.round:
@@ -457,6 +628,9 @@ class Room:
    self.seed_props(); self.seed_toys(); self.ornaments=[]; self.belt_items=[]; self.tree_count=0; self.tree_decorations=[]; self.quiz_index=-1; self.quiz_order=[]; self.weather=['twilight','night','day'][idx%3]; self.modifier='normal' if idx<6 else ['turbo','normal','lowgravity'][idx%3]
    for p in self.players.values(): p.raw=0; p.item=''; p.work=0.; p.work_station=''; p.slide_x=p.slide_z=0.; p.checkpoint=0; p.answered=-1; p.answer=-1
   phase='free' if inside_us<FREE_US else 'contest' if inside_us<CONTEST_END_US else 'results'
+  stretch=phase=='contest' and inside_us>=CONTEST_END_US-STRETCH_US
+  if stretch and not self.stretch: self.emit('🔥 Schlussspurt! Die letzten 30 Sekunden zählen doppelt.')
+  self.stretch=stretch
   if phase!=self.phase:
    self.phase=phase
    if phase=='contest':
@@ -467,8 +641,9 @@ class Room:
     self.projectiles=[]
     if self.game=='tree': self.seed_ornaments()
     if self.game=='gifts': self.seed_belts()
-    if self.game=='ice': self.stars=[self.new_star(i) for i in range(24)]
-    if self.game=='hunt': self.stars=[self.new_hunt(i) for i in range(32)]
+    online=sum(p.online for p in self.players.values())
+    if self.game=='ice': self.stars=[self.new_star(i) for i in range(clamp(online//2,24,48))]
+    if self.game=='hunt': self.stars=[self.new_hunt(i) for i in range(clamp(online*2//3,32,64))]
     if self.game=='race': self.stars=[[i,x,z] for i,(x,z) in enumerate(RACE)]
     if self.game=='quiz': self.pick_quiz()
     self.emit('Disziplin gestartet!')
@@ -594,18 +769,18 @@ class Room:
   g=self.game
   if g=='tree':
    if p.item.startswith('ornament-') and near(p,'tree'):
-    color=p.item.split('-')[1]; p.raw+=ORNAMENT_VALUES[color]; p.item=''; self.tree_count+=1
+    color=p.item.split('-')[1]; self.gain(p,ORNAMENT_VALUES[color]); p.item=''; self.tree_count+=1
     if len(self.tree_decorations)<72: self.tree_decorations.append(color)
    elif not p.item:
     q=min((q for q in self.ornaments if (p.x-q[1])**2+(p.z-q[2])**2<=2.2**2 and clear_line(p.x,p.z,q[1],q[2])),key=lambda q:(p.x-q[1])**2+(p.z-q[2])**2,default=None)
     if q is not None: p.item='ornament-'+q[3]; self.ornaments[self.ornaments.index(q)]=self.new_ornament(q[0],previous=q[1:3])
   elif g=='cookies':
-   if p.item=='cookie' and near(p,'cookies'): p.raw+=15; p.item=''
+   if p.item=='cookie' and near(p,'cookies'): self.gain(p,15); p.item=''
    elif p.item=='dough' and near(p,'oven') and not p.work: p.work=2.; p.work_station='oven'
    elif not p.item and near(p,'flour'): p.item='dough'
   elif g=='gifts':
    if not factory_inside(p): return
-   if p.item.startswith('gift-') and near(p,'delivery_'+p.item.split('-')[1]): p.raw+=25; p.item=''
+   if p.item.startswith('gift-') and near(p,'delivery_'+p.item.split('-')[1]): self.gain(p,25); p.item=''
    elif p.item.startswith('toy-') and not p.work:
     for station in ('wrap','wrap2'):
      if near(p,station): p.work=1.5; p.work_station=station; break
@@ -615,7 +790,7 @@ class Room:
     q=min((q for q in self.belt_items if (p.x-q[2])**2+(p.z-q[3])**2<=2.35**2),key=lambda q:(p.x-q[2])**2+(p.z-q[3])**2,default=None)
     if q is not None: p.item='toy-'+q[4]; self.belt_items.remove(q)
   elif g=='snowman':
-   if p.item=='snow' and near(p,'snowman'): p.raw+=10; p.item=''
+   if p.item=='snow' and near(p,'snowman'): self.gain(p,10); p.item=''
    elif not p.item and near(p,'snowpile'): p.item='snow'
   elif g=='race': self.race_checkpoint(p)
   elif g=='quiz' and 0<=self.quiz_index<len(self.quiz_order):
@@ -623,12 +798,14 @@ class Room:
    for i,station in enumerate(QUIZ_STATIONS):
     if near(p,station):
      p.answered=self.quiz_index; p.answer=i
-     if i==self.quiz_correct(self.quiz_order[self.quiz_index]): p.raw+=20
+     if i==self.quiz_correct(self.quiz_order[self.quiz_index]): self.gain(p,20)
      break
   elif g in ('ice','hunt'):
    for i,s in enumerate(self.stars):
     if (p.x-s[1])**2+(p.z-s[2])**2<2.2**2 and clear_line(p.x,p.z,s[1],s[2]):
-     p.raw+=5 if g=='ice' else 10; self.stars[i]=self.new_star(s[0]) if g=='ice' else self.new_hunt(s[0]); break
+     self.gain(p,5 if g=='ice' else 10); self.stars[i]=self.new_star(s[0]) if g=='ice' else self.new_hunt(s[0]); break
+ def gain(self,p,points):
+  p.raw+=points*(2 if self.stretch else 1)
  def buffed(self,p,kind,t): return p.buff==kind and t<p.buff_until and self.chaos_allowed()
  def ring_bell(self,p,t):
   if not self.chaos_allowed(): return False
@@ -652,7 +829,7 @@ class Room:
  def race_checkpoint(self,p):
   x,z=RACE[p.checkpoint%len(RACE)]
   if (p.x-x)**2+(p.z-z)**2<3.2**2 and clear_line(p.x,p.z,x,z):
-   p.checkpoint+=1; p.raw+=5+(20 if p.checkpoint%len(RACE)==0 else 0)
+   p.checkpoint+=1; self.gain(p,5+(20 if p.checkpoint%len(RACE)==0 else 0))
    return True
   return False
  def move_axis(self,p,x,z):
@@ -695,7 +872,7 @@ class Room:
    if online: self.host=min(online,key=lambda p:p.joined).id; self.emit('Neuer Gastgeber: '+self.players[self.host].name)
   if any(p.online for p in self.players.values()): self.last_active=t
   if self.paused_at is not None: return
-  self.scare_tick(t); self.gift_rain_tick(t); self.effects=[e for e in self.effects if t-e[3]<.8]; self.sfx=[e for e in self.sfx if t-e[6]<SFX_LIFETIME]
+  self.scare_tick(t); self.gift_rain_tick(t); self.krampus_tick(t,dt); self.effects=[e for e in self.effects if t-e[3]<.8]; self.sfx=[e for e in self.sfx if t-e[6]<SFX_LIFETIME]
   if self.phase=='contest' and self.game=='gifts': self.tick_belts(dt)
   # Spatial hash reduces projectile hit checks from all players to nearby cells.
   cells={}
@@ -709,6 +886,9 @@ class Room:
     h=dt/2; oldx,oldz=s[2],s[3]; s[2]+=s[5]*h; s[3]+=s[6]*h; s[7]-=h; s[9]+=h; s[4]=max(.3,s[4]-.5*h)
     if not (BOUNDS[0]<=s[2]<=BOUNDS[1] and BOUNDS[2]<=s[3]<=BOUNDS[3]) or s[7]<=0: hit=True; break
     if not clear_line(oldx,oldz,s[2],s[3]): hit=True; break
+    k=self.krampus
+    if k and not k['flee'] and t-k['born']>=.6 and (k['x']-s[2])**2+(k['z']-s[3])**2<KRAMPUS_HIT_RADIUS**2 and s[4]<3.4:
+     hit=True; self.krampus_hit(k,s,t); break
     cx,cz=math.floor(s[2]/3),math.floor(s[3]/3)
     candidates=(p for dx in (-1,0,1) for dz in (-1,0,1) for p in cells.get((cx+dx,cz+dz),()))
     for p in candidates:
@@ -717,7 +897,8 @@ class Room:
       p.kx=clamp(p.kx+s[5]*.28,-18,18); p.kz=clamp(p.kz+s[6]*.28,-18,18); hit=True
       self.sound('snowhit' if s[8]!='gift' else 'giftpop',s[2],s[3],t,s[1],p.id)
       shooter=self.players.get(s[1]);
-      if shooter and self.phase=='contest' and self.game=='snowballs': shooter.raw+=10
+      # Team mode: hitting a team mate still pushes but never scores.
+      if shooter and self.phase=='contest' and self.game=='snowballs' and not (shooter.team and shooter.team==p.team): self.gain(shooter,10)
       break
     if hit: break
    if not hit: keep.append(s)
@@ -737,7 +918,7 @@ class Room:
   reveal=None
   if self.game=='quiz' and self.quiz_order and (self.phase=='contest' and self.quiz_index>0 or self.phase=='results'):
    i=min(4,self.quiz_index-1 if self.phase=='contest' else 4); q=self.quiz_order[i]; c=self.quiz_correct(q); reveal={'index':i,'choice':c,'answer':self.quiz_answers(q)[c]}
-  return {'t':'state','room':self.code,'host':self.host,'duration':self.duration,'phase':self.phase,'game':self.game,'round':self.round+1,'rounds':self.duration//5,'remaining':seconds_left(end_us,t_us),'phaseRemaining':seconds_left(self._round_end_us,t_us) if self.phase not in ('lobby','final') else 0,'p':[p.data(t) for p in self.players.values()],'shots':[[s[0],round(s[2],2),round(s[3],2),round(s[4],2),s[8]] for s in self.projectiles],'stars':self.stars,'result':self.last_result,'events':self.events,'eventSeq':self.event_seq,'paused':self.paused_at is not None,'locked':self.locked,'mode':self.mode,'playlist':self.playlist,'weather':self.weather,'modifier':self.modifier,'quiz':question,'quizReveal':reveal,'props':self.props if self.phase in ('lobby','free') else [],'finalResults':self.final_results if self.phase=='final' else [],'ornaments':self.ornaments if self.phase=='contest' and self.game=='tree' else [],'belt':[[q[0],q[1],round(q[2],2),q[3],q[4]] for q in self.belt_items] if self.phase=='contest' and self.game=='gifts' else [],'treeDecorations':self.tree_decorations if self.game=='tree' and self.phase in ('contest','results') else [],'treeProgress':min(72,self.tree_count) if self.game=='tree' and self.phase in ('contest','results') else 0,'confetti':[[eid,x,z,round(max(0,t-born),2)] for eid,x,z,born in self.effects if t-born<.8],'toyLoot':self.toys if self.toy_allowed() else [],'pads':BOUNCE_PADS if self.chaos_allowed() else [],'sfx':[e[:6] for e in self.sfx if 0<=t-e[6]<SFX_LIFETIME],'chat':self.chat[-60:],'voiceActive':[q.player.id for q in self.voice_peers.values() if q.player.online and now()-q.last<.5],'progress':{p.id:[p.checkpoint,p.answered,p.answer] for p in self.players.values()} if self.game in ('race','quiz') else {}}
+  return {'t':'state','room':self.code,'host':self.host,'duration':self.duration,'phase':self.phase,'game':self.game,'round':self.round+1,'rounds':self.duration//5,'remaining':seconds_left(end_us,t_us),'phaseRemaining':seconds_left(self._round_end_us,t_us) if self.phase not in ('lobby','final') else 0,'p':[p.data(t) for p in self.players.values()],'shots':[[s[0],round(s[2],2),round(s[3],2),round(s[4],2),s[8]] for s in self.projectiles],'stars':self.stars,'result':self.last_result,'events':self.events,'eventSeq':self.event_seq,'paused':self.paused_at is not None,'locked':self.locked,'mode':self.mode,'playlist':self.playlist,'weather':self.weather,'modifier':self.modifier,'quiz':question,'quizReveal':reveal,'props':self.props if self.phase in ('lobby','free') else [],'finalResults':self.final_results if self.phase=='final' else [],'ornaments':self.ornaments if self.phase=='contest' and self.game=='tree' else [],'belt':[[q[0],q[1],round(q[2],2),q[3],q[4]] for q in self.belt_items] if self.phase=='contest' and self.game=='gifts' else [],'treeDecorations':self.tree_decorations if self.game=='tree' and self.phase in ('contest','results') else [],'treeProgress':min(72,self.tree_count) if self.game=='tree' and self.phase in ('contest','results') else 0,'confetti':[[eid,x,z,round(max(0,t-born),2)] for eid,x,z,born in self.effects if t-born<.8],'toyLoot':self.toys if self.toy_allowed() else [],'pads':BOUNCE_PADS if self.chaos_allowed() else [],'sfx':[e[:6] for e in self.sfx if 0<=t-e[6]<SFX_LIFETIME],'chat':self.chat[-60:],'voiceActive':[q.player.id for q in self.voice_peers.values() if q.player.online and now()-q.last<.5],'progress':{p.id:[p.checkpoint,p.answered,p.answer] for p in self.players.values()} if self.game in ('race','quiz') else {},'teamMode':self.team_mode,'teams':self.team_rows(),'teamRound':self.team_round if self.phase in ('results','final') else [],'finalTeams':self.final_teams if self.phase=='final' else [],'krampus':self.krampus_data(t),'stretch':self.stretch}
 
 async def send(ws,obj):
  if not ws.closed: await ws.send_str(json.dumps(obj,separators=(',',':'),ensure_ascii=False))
@@ -788,7 +969,7 @@ async def socket(request):
       if room.locked: await error(ws,'Der Gastgeber hat den Raum gesperrt.'); continue
       if room.phase=='final': await error(ws,'Partie beendet. Warte auf eine neue Runde.'); continue
       if len(room.players)>=MAX_PLAYERS: await error(ws,'Dieser Raum ist voll (100 Plätze).'); continue
-      p=Player(m.get('name'),None,ws); room.random_player(p); room.players[p.id]=p; room.emit(p.name+' ist dabei!')
+      p=Player(m.get('name'),None,ws); room.random_player(p); room.players[p.id]=p; room.join_team(p); room.emit(p.name+' ist dabei!'+(' · Team '+TEAM_NAMES[p.team] if p.team else ''))
     timeout_task.cancel()
     await send(ws,{'t':'welcome','id':p.id,'token':p.token,'room':room.code,'host':room.host,'duration':room.duration,'chat':room.chat[-60:]})
     continue
@@ -809,9 +990,13 @@ async def socket(request):
    elif cmd=='action': room.action(p,m.get('kind'))
    elif cmd=='emote' and room.paused_at is None: p.set_emote(m.get('kind'),t)
    elif cmd=='ping': await send(ws,{'t':'pong','id':m.get('id')})
+   elif cmd=='prefs':
+    # Personal Krampus switch: never chased by the roaming Krampus, never jump-scared.
+    p.scare_off=m.get('scareOff') is True
+    if p.scare_off and room.krampus and room.krampus['target']==p.id: room.krampus['target']=''; room.krampus['path']=[]
    elif cmd=='report' and room.phase=='final' and t-p.last_report>=1:
     p.last_report=t
-    await send(ws,{'t':'report','room':room.code,'durationMinutes':room.duration,'rounds':room.history,'results':[{k:v for k,v in q.items() if k!='id'} for q in room.final_results]})
+    await send(ws,{'t':'report','room':room.code,'durationMinutes':room.duration,'rounds':room.history,'results':[{k:v for k,v in q.items() if k!='id'} for q in room.final_results],'teams':room.final_teams})
    elif p.id==room.host:
     if cmd=='duration' and room.phase=='lobby' and type(m.get('value'))==int and m['value'] in DURATIONS: room.duration=m['value']
     elif cmd=='start' and room.phase=='lobby': room.start(room.duration)
@@ -821,6 +1006,7 @@ async def socket(request):
     elif cmd=='unpause': room.resume(t)
     elif cmd=='lock' and type(m.get('value')) is bool: room.locked=m['value']; room.emit('Raum gesperrt.' if room.locked else 'Raum geöffnet.')
     elif cmd=='mode' and room.phase=='lobby' and m.get('value') in ('classic','shuffle','custom'): room.mode=m['value']
+    elif cmd=='teams' and room.phase=='lobby' and m.get('value') in TEAM_MODES: room.team_mode=m['value']
     elif cmd=='playlist' and room.phase=='lobby':
      value=m.get('value')
      if isinstance(value,list) and 1<=len(value)<=len(GAMES) and all(isinstance(v,str) and v in GAMES for v in value) and len(set(value))==len(value): room.playlist=value

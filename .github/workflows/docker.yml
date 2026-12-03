@@ -31,6 +31,7 @@ jobs:
       - run: python tests/world_network.py
       - run: python tests/social_network.py
       - run: python tests/chaos_network.py
+      - run: python tests/team_network.py
       - run: python tests/chaos_load.py
       - run: python tests/compression_load.py --seconds 10
       - run: python tests/voice_load.py
@@ -56,6 +57,7 @@ jobs:
           node --check public/music.js
           node --check public/input.js
           node --check public/market.js
+          node --check public/teams.js
           node --check scripts/vendor.mjs
           python scripts/validate_template.py
 

@@ -3,9 +3,10 @@ import {Mesh as Geometry,gift,star,ornament,cargo,worldRoofs,toyMesh,bouncePad,e
 import {WORLD,inside} from './world-layout.js';
 import {avatarMeshes,avatarParts,COLORS,HATS,SKINS} from './avatar.js';
 import {GLOW_COLORS,splitByColors,palette,skyDome,skyColor,snowField,Footprints,breathPuffs,FallingGifts} from './atmosphere.js';
-import {krampusMeshes,krampusParts,KRAMPUS_SECONDS} from './krampus.js';
+import {krampusMeshes,krampusParts,krampusRoamParts,KRAMPUS_SECONDS} from './krampus.js';
+import {TEAMS,teamRing} from './teams.js';
 const ITEMS=['gift','toy','ornament','cookie','dough','snow',...['red','green','blue'].flatMap(c=>['toy-'+c,'gift-'+c]),...['red','blue','gold'].map(c=>'ornament-'+c)];
-const capacity=key=>key.startsWith('elf:')?256:key.startsWith('far:')?128:key==='shot'||key==='present'?512:key.startsWith('confetti:')?256:key==='flake'||key==='footprint'?440:key.startsWith('krampus:')?4:key==='halo'?64:key==='breath'?90:160;
+const capacity=key=>key.startsWith('elf:')?256:key.startsWith('far:')?128:key==='shot'||key==='present'?512:key.startsWith('confetti:')?256:key==='flake'||key==='footprint'?440:key.startsWith('krampus:')?4:key==='halo'?64:key==='breath'?90:key.startsWith('team:')?128:160;
 // Shadows: map size and the world-space square around the player they cover.
 const QUALITY={low:{scale:1.65,snow:50,lod:19,fx:50,shadow:0,shadowSize:0,glow:false,prints:0,breath:0},medium:{scale:1.15,snow:170,lod:32,fx:100,shadow:1024,shadowSize:56,glow:true,prints:260,breath:45},high:{scale:1,snow:320,lod:42,fx:140,shadow:2048,shadowSize:74,glow:true,prints:440,breath:90}};
 const C3=(B,c)=>{const n=parseInt(c.replace('#',''),16);return new B.Color3((n>>16&255)/255,(n>>8&255)/255,(n&255)/255);};
@@ -80,6 +81,9 @@ export class BabylonRenderer {
   // Breath clouds: soft, slightly see-through white puffs (rc.8).
   const breath=new Geometry();breath.smoothSphere(0,0,0,.16,.13,.16,'#ffffff',8,5);this.batch('breath',breath);
   const bm=new B.StandardMaterial('breath',this.scene);bm.diffuseColor=new B.Color3(.84,.89,.97);bm.emissiveColor=new B.Color3(.32,.36,.43);bm.specularColor=new B.Color3(0,0,0);bm.alpha=.55;bm.disableDepthWrite=true;this.groups.get('breath').mesh.material=bm;
+  // rc.9: team rings under the elves' feet, lit by their own colour so they read at night.
+  for(const [key,team] of Object.entries(TEAMS)){const g=new Geometry();teamRing(g,team.color);this.batch('team:'+key,g);const c=B.Color3.FromHexString(team.color),m=new B.StandardMaterial('team '+key,this.scene);m.diffuseColor=c;m.emissiveColor=c.scale(.85);m.specularColor=new B.Color3(0,0,0);this.groups.get('team:'+key).mesh.material=m;}
+  this.roaming=null;
   for(const [key,g] of krampusMeshes())this.batch(key,g);
   const km=new B.StandardMaterial('krampus eyes',this.scene);km.disableLighting=true;km.emissiveColor=new B.Color3(1,.9,.7);this.groups.get('krampus:eyes').mesh.material=km;
   const ks=this.groups.get('krampus:shadow').mesh;ks.material=sm;ks.hasVertexAlpha=true;const kc=ks.getVerticesData(B.VertexBuffer.ColorKind);for(let i=3;i<kc.length;i+=4)kc[i]=.38;ks.setVerticesData(B.VertexBuffer.ColorKind,kc);
@@ -143,10 +147,12 @@ export class BabylonRenderer {
  }
  // Private jump-scare: the Krampus appears for this client only.
  scare(k){this.krampus=k?{...k,start:null}:null;}
+ // rc.9: the roaming Krampus from the server snapshot (null = none or switched off).
+ roam(k){this.roaming=k||null;}
  drawScene(actors,shots,stars,eye,at,t,menu,props=[],treeProgress=0,loot=[],belt=[],own=null,paused=false,decorations=[],toys=[],confetti=[],pads=[],events=[]){
   for(const g of this.groups.values())g.count=0;
   const list=[...actors];
-  for(const p of list){const distance=Math.hypot(p.x-eye[0],p.z-eye[2]);if(distance>85||(p===own&&distance<1.1))continue;if(p===own||distance<this.quality.lod||p.knock||p.seat||p.toy)this.actor(p,t);else this.add('far:'+p.color,p.x,p.y+(p.moving?Math.abs(Math.sin(t*9+p.x))*.06:0),p.z,p.a);if(p.moving&&p.y<.15&&distance<19&&Math.sin(t*10+p.x)>.25)this.add('powder',p.x-Math.sin(p.a)*.6,.19,p.z-Math.cos(p.a)*.6,t,1.2);}
+  for(const p of list){const distance=Math.hypot(p.x-eye[0],p.z-eye[2]);if(distance>85||(p===own&&distance<1.1))continue;if(p.team&&Object.hasOwn(TEAMS,p.team)&&!p.seat)this.add('team:'+p.team,p.x,p.y,p.z,0);if(p===own||distance<this.quality.lod||p.knock||p.seat||p.toy)this.actor(p,t);else this.add('far:'+p.color,p.x,p.y+(p.moving?Math.abs(Math.sin(t*9+p.x))*.06:0),p.z,p.a);if(p.moving&&p.y<.15&&distance<19&&Math.sin(t*10+p.x)>.25)this.add('powder',p.x-Math.sin(p.a)*.6,.19,p.z-Math.cos(p.a)*.6,t,1.2);}
   if(this.quality.prints){this.footprints.limit=this.quality.prints;this.footprints.update(list,t,eye,this.iceActive);this.footprints.each(t,(x,z,a,s)=>this.add('footprint',x,.07,z,a,s));}
   if(this.quality.breath)for(const b of breathPuffs(list,t,eye,this.quality.breath))this.add('breath',b.x,b.y,b.z,0,b.scale);
   for(const e of burstParticles(events.filter(e=>Math.hypot(e.x-eye[0],e.z-eye[2])<40),this.quality.fx))this.add(e.key,e.x,e.y,e.z,e.angle,e.scale);
@@ -163,6 +169,7 @@ export class BabylonRenderer {
   for(const s of shots)this.add(s[4]==='gift'?'present':'shot',s[1],s[3],s[2],t*6);
   for(const s of stars)this.add('star',s[1],Math.sin(t*3+s[1])*.13,s[2],t);
   if(menu)for(let i=0;i<8;i++){const a=i*Math.PI/4+t*.12;const p=this.demo[i];Object.assign(p,{x:Math.cos(a)*8,z:Math.sin(a)*8,y:0,a:-a});this.actor(p,t);}
+  if(this.roaming)krampusRoamParts(this.roaming,t,(key,m)=>this.addMatrix(key,m));
   if(this.krampus){const k=this.krampus;if(k.start===null)k.start=t;k.age=t-k.start;if(k.age>=KRAMPUS_SECONDS)this.krampus=null;else{krampusParts(k,t,(key,m)=>this.addMatrix(key,m));if(k.age<.8)for(const e of burstParticles([0,1,2].map(i=>({kind:'bonk',x:k.x,z:k.z,age:k.age/.8,seq:31+i*7})),30))this.add(e.key,e.x,e.y*.8,e.z,e.angle,e.scale*1.8);}}
   // Snowfall: three depth layers with drift and flutter, wrapped around the camera.
   const wind=Math.sin(t*.13)*.6;

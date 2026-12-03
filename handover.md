@@ -1,7 +1,7 @@
 # Nordpol Chaos — Developer Handover
 
-**Stand:** 03.12.2026 · letzter erstellter Build: `1.0.0-rc.7` (Winterzauber), über PR #1 nach `main` gemergt (`c3c195a`), GitHub Actions grün, Image `latest` veröffentlicht  
-**Nächster sinnvoller Schritt:** rc.7 auf dem Unraid-Server bestätigen (CI ist grün), dann Spieltiefe der Disziplinen (Abschnitt 10, P1) mit echten Spielern priorisieren; keine vorschnelle Umbenennung in 1.0 final.  
+**Stand:** 03.12.2026 · letzter erstellter Build: `1.0.0-rc.9` (Teamgeist) auf Zweig `rc9-claude` mit Pull Request; auf `main` liegt rc.8 (Merge-Commit `1da10e0`, GitHub Actions grün, Image `latest`)  
+**Nächster sinnvoller Schritt:** rc.9 mergen, auf Unraid mit 8–12 echten Spielern eine 30-Minuten-Partie mit Teams spielen und beobachten, ob Krampus-Jagd und Schlussspurt Spaß machen; dann Spieltiefe der Disziplinen (Abschnitt 10, P1). Keine vorschnelle Umbenennung in 1.0 final.  
 **Sprache:** Deutsch für Kommunikation, Oberfläche und Anwenderdokumentation; bestehende englische Codebezeichner und Commit-Konventionen beibehalten.
 
 > Diese Datei ist der zentrale Einstieg für einen neuen Entwicklungs-Chat. Sie dokumentiert Projektziele, Entscheidungen, technische Ausgangslage, bereits implementierte Funktionen, bekannte Grenzen und Prioritäten. Sie ersetzt nicht den Quellcode. Den tatsächlichen Repository-Stand vor Änderungen immer mit dem letzten Paket abgleichen. Nach jedem Update diese Datei fortschreiben.
@@ -46,7 +46,7 @@ Leitidee: Die Leute sollen nach den Wettbewerben freiwillig noch im Weihnachtsdo
 |---|---|
 | Letztes vollständiges geliefertes Archiv | `Nordpol-Chaos-v1.0.0-rc.6-GitHub-Unraid.zip` |
 | Letztes Delta | `Nordpol-Chaos-v1.0.0-rc.6-Update.zip` (nur für rc.5 als Ausgangspunkt); rc.7 wird als Git-Zweig statt als ZIP geliefert |
-| Version im Paket | `1.0.0-rc.8` auf Zweig `rc8-claude` (Pull Request nach `main`, Merge durch den Nutzer). Auf `main` liegt rc.7 (Merge-Commit `c3c195a`, Doku-Nachtrag `7f55794`, Image `latest`) |
+| Version im Paket | `1.0.0-rc.9` auf Zweig `rc9-claude` (Pull Request nach `main`, Merge nur auf ausdrückliche Ansage des Nutzers). Auf `main` liegt rc.8 (PR #3, Merge-Commit `1da10e0`, Actions-Lauf 47064377113 grün, Image `latest`) |
 | Öffentlicher Repository-Link des Nutzers | https://github.com/McHusky/nordpol-chaos |
 | GitHub Actions | https://github.com/McHusky/nordpol-chaos/actions |
 | Image | `ghcr.io/mchusky/nordpol-chaos:latest` |
@@ -57,6 +57,8 @@ Leitidee: Die Leute sollen nach den Wettbewerben freiwillig noch im Weihnachtsdo
 **rc.7 (03.12.2026):** In einer neuen Umgebung mit lokal geklontem Repository entwickelt (Windows 11, Python 3.13, Node 24, Babylon lokal vendort). Erstmals lief der echte Babylon-Renderer im Browser, inklusive Screenshots aller Tageszeiten, Krampus, Quizrunde und 80 gleichzeitiger Wichtel. Ein Git-Zweig ersetzt hier das ZIP-Paket. Auf Wunsch des Nutzers wurde er als PR #1 nach `main` gemergt; GitHub Actions lief grün und hat das Image veröffentlicht. Die GitHub CLI (`gh`) ist auf dem Entwicklungsrechner installiert und angemeldet. Das Unraid-Update übernimmt der Nutzer.
 
 **rc.8 (03.12.2026, nachts):** Der Nutzer bat vor dem Schlafengehen, ohne Rückfragen selbständig weiterzumachen: Maussteuerung und Mausfang per Klick, Boxen, eine interaktivere Welt und die übrigen Punkte dieser Datei. Er arbeitet per TeamViewer: Buchstabentasten kommen dort als Sofort-Tipps an. rc.8 liegt auf Zweig `rc8-claude` mit eigenem Pull Request; das Mergen bleibt dem Nutzer überlassen. Wichtigster Fund: Babylons Szene hängte sich beim Erzeugen selbst an die Eingaben (`attachControl` im `Scene`-Konstruktor) und brach `pointerdown` ab. Dadurch kamen `mousedown`/`mouseup` und `mousemove` bei gedrückter Taste nie im Spiel an. Das erklärt den nicht funktionierenden Klick-Mausfang. Behoben über `scene.detachControl()`, abgesichert durch einen Browser-Test mit echten Mausereignissen.
+
+**rc.9 (03.12.2026):** Der Nutzer hat rc.8 gemergt, bestätigt „Hat funktioniert“ und schreibt, dass noch einiges passieren muss, damit 100 Leute Spaß haben. Er bat, ohne Rückfragen weiterzumachen. Schwerpunkt deshalb auf Mechaniken, die große Gruppen verbinden: Teams mit fairer Durchschnittswertung, ein streunender Krampus, den man nur gemeinsam vertreibt, und ein Schlussspurt mit doppelten Punkten. Zweig `rc9-claude`, Pull Request nach `main`. Gemergt wird nur, wenn der Nutzer es ausdrücklich sagt.
 
 **Archiv-Identifikation (SHA-256, lokal geprüft):**
 
@@ -148,7 +150,7 @@ nordpol-chaos/
   handover.md                     diese Datei, neu hinzuzufügen
 ```
 
-## 5. Aktuelles Gameplay und Regeln (rc.8)
+## 5. Aktuelles Gameplay und Regeln (rc.9)
 
 ### Ablauf und Gastgeber
 
@@ -159,9 +161,9 @@ nordpol-chaos/
 | 2 Stunden | 24 |
 | 4 Stunden | 48 |
 
-Je Runde 300 s: 30 s Vorbereitung/freies Chaos, 250 s Wettbewerb, 20 s Auswertung. Lobby und vom Host ausgelöste Pausen zählen nicht zur aktiven Spielzeit. Spieler sammeln Disziplinpunkte; daraus platzierungsabhängig 100–1000 Gesamtpunkte für positive Ergebnisse, Gleichstände gleich behandeln. Am Ende Gesamtwertung und Sieger, keine Eliminierung. Klassischer Ablauf, gemischter Ablauf oder eigene Auswahl; längere Partien mit Turbo (+25 % Bewegung) und Mondschwerkraft. Tag/Dämmerung/Nacht wechseln nach Runden.
+Je Runde 300 s: 30 s Vorbereitung/freies Chaos, 250 s Wettbewerb, 20 s Auswertung. Lobby und vom Host ausgelöste Pausen zählen nicht zur aktiven Spielzeit. Spieler sammeln Disziplinpunkte; daraus platzierungsabhängig 100–1000 Gesamtpunkte für positive Ergebnisse, Gleichstände gleich behandeln. Am Ende Gesamtwertung und Sieger, keine Eliminierung. Seit rc.9 zählen die letzten 30 s jeder Disziplin doppelt (`STRETCH_US`, alle Disziplinpunkte laufen über `Room.gain`; Snapshot-Feld `stretch`). Klassischer Ablauf, gemischter Ablauf oder eigene Auswahl; längere Partien mit Turbo (+25 % Bewegung) und Mondschwerkraft. Tag/Dämmerung/Nacht wechseln nach Runden.
 
-Host kann Start, Pause, Fortsetzen, vorzeitiges Ende, Raumsperre und Entfernen von Spielern steuern. Bekannte Reconnect-Tokens können trotz Raumsperre weiter verbinden. Hostwechsel bei längerer Trennung; JSON-Ergebnisexport inkl. Rundenhistorie. Entfernen eines Spielers widerruft seine Sitzung, ist aber keine dauerhafte IP-Sperre. Spielstände nur im RAM.
+Host kann Start, Pause, Fortsetzen, vorzeitiges Ende, Raumsperre, Entfernen von Spielern und seit rc.9 den Teammodus (nur in der Lobby) steuern. Bekannte Reconnect-Tokens können trotz Raumsperre weiter verbinden. Hostwechsel bei längerer Trennung; JSON-Ergebnisexport inkl. Rundenhistorie. Entfernen eines Spielers widerruft seine Sitzung, ist aber keine dauerhafte IP-Sperre. Spielstände nur im RAM.
 
 ### Welt und neun Disziplinen
 
@@ -172,6 +174,24 @@ Karte 136 × 106 Spieleinheiten (ca. 2,5-fache nominelle Fläche der ersten Kart
 - **Acht goldene Glöckchen** (`world-layout` `bells`, Bitmaske je Spieler). Eines hängt über einer Bank: Die Hände reichen 1,2 m über die Füße.
 - **Geschenkeregen** alle 150–240 s in Lobby/Vorbereitung, bis zu zehn Geschenke im 40er-Budget.
 - Spielerdaten (`Player.data`) haben vier neue Felder am Ende (Index 23–26: Leckerei, Restdauer, Stand-Wartezeit, Glöckchen-Maske).
+
+**Teams (rc.9, `public/teams.js` und `TEAMS` im Server, gleiche Reihenfolge):**
+- Modus `auto` (Standard), `off`, `2`, `4`; Host-Befehl `{t:'teams'}` nur in der Lobby. `team_count()`: auto = 0 unter 4 Spielern, 2 unter 12, sonst 4; nie mehr Teams als Spieler online, weniger als 2 heißt aus.
+- `assign_teams()` beim Start: gemischt, reihum, also höchstens ein Spieler Unterschied. `join_team()` für Nachzügler: kleinstes Team, bei Gleichstand weniger Teampunkte. Reconnect behält das Team. Bei `reset()` werden Teams gelöscht.
+- Teamrundenwertung in `award()`: Durchschnitt der Rundenpunkte (100–1000) aller gewerteten Mitglieder (online oder mit Punkten), gerundet. Damit haben große Teams keinen Vorteil. Einzelwertung unverändert.
+- Snapshot: Spielerfeld 27 `team`, Raumfelder `teamMode`, `teams` (`[key, Punkte, Mitglieder online]`), `teamRound` (Auswertung/Finale), `finalTeams` (Finale). Export: `teams` und `team` je Ergebnis.
+- Schneeballschlacht: Treffer auf das eigene Team zählen nicht (Treffer und Rückstoß bleiben).
+- Client: Teamleiste (2×2) über der Gesamtwertung, Abzeichen an Namen und in der Rangliste, instanzierte Ringe `team:<key>` unter den Füßen (nicht im Sitzen), Minimap in Teamfarben, Teamzeilen in Rundenergebnis und Finale.
+
+**Streunender Krampus (rc.9, Server `krampus_tick`, Client `krampusRoamParts` in `krampus.js`):**
+- Nur bei `chaos_allowed()` (Lobby, Vorbereitung, ohne Pause); beim Disziplinstart verschwindet er sofort. Erstes Erscheinen nach 70–130 s, dann alle 160–260 s. Er steigt am Versteck (`KRAMPUS_DENS`, ±64/±48) nahe einem zufälligen Wichtel auf, 1,2 s Aufstehen, 50 s Jagd, danach Flucht zum nächsten Versteck.
+- Jagt den nächsten Wichtel in 26 m (`KRAMPUS_SIGHT`). Tempo 6,8 (Sprint 9 entkommt, Gehen 6 nicht), Flucht 9,5. Wegfindung: Gerade bei freier Linie (`clear_line`), sonst Breitensuche auf einem 1,5-m-Raster (`nav_grid`, 8 Richtungen ohne Eckenschneiden, Neuplanung alle 0,7 s, Entklemmen nach 0,8 s).
+- Fang im Radius 1,15 m: 1,3 s umgefallen, Gehaltenes fällt (Geschenk wird Requisite), 5 s Schutz. Kein Punktverlust. Nicht gejagt werden Sitzende, Leute in Innenräumen, Umgefallene, Geschützte und alle mit `scare_off`.
+- Schneebälle im Radius 1,25 m zählen als Treffer. Nötig sind `5 + ceil(n/8)` (n = jagbare Spieler beim Erscheinen). Dann Flucht, fünf Geschenke fallen, die meisten Treffer werden angekündigt.
+- Snapshot `krampus`: `[x, z, Winkel, flieht, Treffer, nötig, Alter, Ziel-ID]`. Sounds `krampusRoar` (räumlich) und `krampusCatch`.
+- Die persönliche Abschaltung (`chaosScareOff` in localStorage) wird seit rc.9 per `{t:'prefs', scareOff}` an den Server geschickt. Wer abgeschaltet hat, wird weder gejagt noch privat erschreckt. Im Client sind für ihn Modell, Minimap-Punkt, Gebrüll und Fang-Sound ausgeblendet (`updateRoam`, `roarAt`). Nur die Statuszeile zeigt „(für dich ausgeblendet)“.
+
+**Skalierung (rc.9):** Sterne in Eis-Arena `clamp(online//2, 24, 48)` und Schatzsuche `clamp(online*2//3, 32, 64)`.
 
 | Spiel-ID | Disziplin | Derzeitiger Mechanismus |
 |---|---|---|
@@ -185,7 +205,7 @@ Karte 136 × 106 Spieleinheiten (ca. 2,5-fache nominelle Fläche der ersten Kart
 | `hunt` | Sternenschatzsuche | Im Dorf verteilte Sterne finden und einsammeln, 10 Punkte |
 | `quiz` | Weihnachtsquiz | Fünf Fragen je Runde, Feld A/B/C und E; einmal antworten, 20 Punkte für richtige Antwort. Seit rc.7: 113 Fragen, keine Wiederholung je Partie (`quiz_seen`), gemischte Antworten (`quiz_perm`), Lösung der Vorfrage im Snapshot (`quizReveal`) |
 
-Keine separaten Instanzen oder Teams, keine echte Schlittenphysik, keine tiefen Rezeptketten oder arbeitenden NPCs. Bei 100 Teilnehmern können Bäckerei/Fabrik und ähnliche Stationen zu Engpässen führen. Das ist eine prioritäre Designaufgabe, nicht nur eine Lasttestfrage.
+Keine separaten Instanzen; Teams seit rc.9 nur als gemeinsame Wertung, nicht als getrennte Spielfelder. Keine echte Schlittenphysik, keine tiefen Rezeptketten oder arbeitenden NPCs. Bei 100 Teilnehmern können Bäckerei/Fabrik und ähnliche Stationen zu Engpässen führen. Das ist eine prioritäre Designaufgabe, nicht nur eine Lasttestfrage.
 
 ### Social & Chaos
 
@@ -196,7 +216,7 @@ Keine separaten Instanzen oder Teams, keine echte Schlittenphysik, keine tiefen 
 - **Drei Spielzeuge** mit zufälligen Pickups: Schneeball-Minigun (48 Schuss, etwa 7–8/s), Geschenkewerfer (6 Geschenke, Konfetti), Dreifach-Blaster (18 Salven). Munition, Treffer, Cooldowns und Phasenbeschränkung serverseitig. Lobby/Vorbereitung und Schneeballschlacht; nicht in anderen Wettbewerben.
 - **Boxen:** Q, Schlag, kurzer Rückstoß, Umfallen ca. 1 s, Sterne, Wiederaufstehen, Schutz vor Dauerschlägen. Sichtlinie und Reichweite beachten. Seit rc.8 mit Laufzeitausgleich: Eine 0,45-s-Positionsspur je Spieler (`trail`) lässt Treffer auch dort zählen, wo das Ziel vor 0,1–0,2 s stand. Dazu Reichweite 2,6 m, Kegel 0,45, Drehung zum Getroffenen und sofortige eigene Schlaganimation. Weiterhin nur in Lobby/Vorbereitung; ein Hinweis erklärt das während Disziplinen. Rechtsklick bleibt Schubsen. Cartoon-Sturzpose, keine echte Ragdoll. Chaosaktionen in dafür vorgesehenen freien Phasen, keine unfaire Störung von Aufgaben.
 - **Geschenke:** frei liegende gemeinsam nutzbare Gegenstände. Aufheben/ablegen/werfen. Öffnen mit H: Konfetti, Sprungfeder oder Spielzeugbonus. Vier Sprungbretter, Partyhupe (3 s Cooldown).
-- **Krampus:** privates Ereignis an eine zufällige Person, ungefähr alle 50–110 s je Raum nach Anfangswarten, mindestens 4 min je Spieler. Kein Punkt-/Steuerungsverlust, abschaltbar. rc.6 ergänzt tieferes Knurren/Rasseln, animierte Annäherung; kein Sound bei ausgeblendetem Tab. Seit rc.7 im Babylon-Renderer ein prozeduraler 3D-Krampus nur beim betroffenen Client (steigt vor der Kamera aus dem Schnee, brüllt, läuft weg, 2,7 s), aufgenommenes Gebrüll mit Synth-Fallback, Musik-Ducking. Weiterhin kein streunendes Monster, keine KI-Verfolgung; Server-Nachricht und Opt-out unverändert. Der Nutzer hatte zuvor ausdrücklich fehlenden Sound bemängelt; tatsächlichen Hörtest auf Zielbrowser nach Update noch durchführen.
+- **Krampus:** privates Ereignis an eine zufällige Person, ungefähr alle 50–110 s je Raum nach Anfangswarten, mindestens 4 min je Spieler. Kein Punkt-/Steuerungsverlust, abschaltbar. rc.6 ergänzt tieferes Knurren/Rasseln, animierte Annäherung; kein Sound bei ausgeblendetem Tab. Seit rc.7 im Babylon-Renderer ein prozeduraler 3D-Krampus nur beim betroffenen Client (steigt vor der Kamera aus dem Schnee, brüllt, läuft weg, 2,7 s), aufgenommenes Gebrüll mit Synth-Fallback, Musik-Ducking. Seit rc.9 zusätzlich ein streunender Krampus für alle (siehe oben); die private Überraschung läuft unverändert weiter. Der Nutzer hatte zuvor ausdrücklich fehlenden Sound bemängelt; tatsächlichen Hörtest auf Zielbrowser nach Update noch durchführen.
 
 ### Steuerung (letzter implementierter Stand)
 
@@ -293,13 +313,15 @@ Datei `.github/workflows/docker.yml`:
 
 ### Aktuell nachgewiesen
 
+**rc.9, 03.12.2026, lokal unter Windows 11:** Python **110/110**, `npm test` **59/59**, neuer `team_network.py` und alle bisherigen `*_network.py`, alle vier Lasttests, `load_test.py` (Median 137 ms, wie rc.8), `voice_browser.py`, `sfx_browser.py` (19 Effekte), Syntax-/Template-Prüfungen bestanden. Ein abwechselnder Vergleich rc.8/rc.9 auf demselben Rechner zeigt keine Verlangsamung, die Snapshots sind etwa 5–7 % größer. `browser_smoke.py` mit zwei Teams: **4 von 4 Läufen bestanden**. Live mit Babylon und Bots geprüft: Krampus-Jagd und Vertreiben, vier Teams mit 26 Wichteln, Schlussspurt-Banner, Teamergebnisse je Runde, Teamsieg im Finale. Dabei die überlaufende Teamleiste gefunden und behoben. **GitHub Actions, Docker-Image und Unraid für rc.9: noch offen**, siehe Pull Request. Details in `TEST_RESULTS.md`.
+
 **rc.8, 03.12.2026, lokal unter Windows 11:** Python **92/92**, `npm test` **54/54**, alle vier `*_network.py`, alle vier Lasttests, `load_test.py` (Median 137 ms, wie rc.7 auf diesem Rechner), `voice_browser.py`, `sfx_browser.py` (18 Effekte), Syntax-/Template-Prüfungen bestanden. `browser_smoke.py` mit echtem Babylon und neuem Mausblock: vor der Korrektur 3 von 6 Läufen an der Mützenprüfung gescheitert (zufälliger Startplatz außerhalb der „Niedrig“-Detailreichweite, Testfehler, nicht rc.8), danach **6 von 6 bestanden**. Echte Mausereignisse in Chromium nachgewiesen: Ziehen dreht die Kamera, Klick fängt die Maus. Im Browser-Bereich der Desktop-App ist Mausfang grundsätzlich gesperrt (`WrongDocumentError`), dort greift der Hinweis. **GitHub Actions, Docker-Image und Unraid für rc.8: noch offen**, siehe Pull Request. Details in `TEST_RESULTS.md`.
 
 **rc.7, 03.12.2026, lokal unter Windows 11:** Python **68/68**, `npm test` **38/38**, alle vier `*_network.py`, alle vier Lasttests, `load_test.py`, `voice_browser.py`, `sfx_browser.py`, Syntax-/Template-Prüfungen bestanden. `browser_smoke.py` mit echtem Babylon 6 von 7 Läufen bestanden (erster Lauf nach Chromium-Installation mit 20-s-Timeout gescheitert, danach sechs Erfolge ohne Codeänderung; in CI im ersten Anlauf grün). Echte Babylon-Darstellung mit GPU sichtgeprüft, 80 Wichtel bei 240 FPS auf Mittel und Hoch (starker Desktop). Snapshot-Intervalle unter Windows 110–137 ms statt 100 ms; derselbe Test mit rc.6 auf demselben Rechner zeigt 111–125 ms, also Plattform, nicht rc.7. **GitHub Actions nach dem Merge** ([Lauf 46997167154](https://github.com/McHusky/nordpol-chaos/actions/runs/46997167154)): komplett grün, Image-Test mit 100 Clients Median 100 ms / max. 106 ms, Babylon- und Mikrofon-Browsertest bestanden, `latest` veröffentlicht. Details in `TEST_RESULTS.md`.
 
 Früher (rc.6-Handover): `python -m unittest discover -s tests -q` 64/64, `npm test` 31/31, Unraid-Template/Paketreferenzen bestanden, vollständiges rc.6-ZIP ohne Archivfehler.
 
-Die folgenden Ergebnisse stammen aus dem dokumentierten rc.6-Entwicklungslauf (Linux-Sandbox); die aktuellen rc.8-Werte stehen in `TEST_RESULTS.md`:
+Die folgenden Ergebnisse stammen aus dem dokumentierten rc.6-Entwicklungslauf (Linux-Sandbox); die aktuellen rc.9-Werte stehen in `TEST_RESULTS.md`:
 
 | Prüfung | Dokumentiertes Ergebnis / Aussagegrenze |
 |---|---|
@@ -333,6 +355,7 @@ npm test
 python scripts/validate_template.py
 python -m compileall -q server.py voice.py tests scripts
 python tests/release_network.py
+python tests/team_network.py
 python tests/world_network.py
 python tests/social_network.py
 python tests/chaos_network.py
@@ -367,6 +390,9 @@ python tests/voice_browser.py --url http://127.0.0.1:8080
 - Kamerafokus, Pointer Lock, Chat und Menüs dürfen nicht hängende Bewegungs-/Schusstasten verursachen. Soundeffekte deduplizieren, keine Lautstärkesprünge oder Stille durch fehlende Nutzerinteraktion verschweigen.
 - rc.8: Die Babylon-Szene hängt beim Erzeugen eigene Eingabe an und bricht `pointerdown` ab; dann kommen `mousedown`/`mouseup` nie an (kein Mausfang, kein Klickwurf, kein Ziehen). `scene.detachControl()` in `babylon-renderer.js` nie entfernen und nirgends `attachControl()` aufrufen. Abgesichert durch `tests/input.test.js` und den Mausblock in `browser_smoke.py`.
 - rc.8: Neue Sounds dürfen höchstens 0,5 s lang sein (`sfx`-Test); lieber den Sound kürzen als den Test lockern. `make_world.py` schreibt UTF-8 – unter Windows ohne `encoding='utf-8'` entstehen sonst cp1252-Dateien.
+- rc.9: Alle Disziplinpunkte laufen über `Room.gain()`, sonst verdoppelt der Schlussspurt sie nicht. Neue Punktequellen nie direkt auf `p.raw` addieren (`test_rc9` prüft, dass kein direktes `raw+=` mehr im Server steht).
+- rc.9: Der Krampus darf nur in `chaos_allowed()` existieren, niemanden mit `scare_off`, auf Bänken oder in Innenräumen jagen und keine Punkte nehmen. Beim Ändern von Häusern, Zäunen oder Bänken die Navigation mitprüfen (`nav_grid` ist gecacht, `test_rc9` prüft Wege von allen Verstecken).
+- rc.9: Die Teamleiste ist ein 2×2-Raster in einer 180 px schmalen Spalte. `minmax(0,1fr)` und das Kürzen des Namens nicht entfernen, sonst laufen vierstellige Punktzahlen aus dem Kasten (in rc.9 live gefunden; `browser_smoke.py` prüft das mit „48.000“).
 - rc.8: `browser_smoke.py` scheiterte zufällig in etwa 40 % der Läufe beim Warten auf zwei Mützen: Auf Grafik „Niedrig“ zeichnet der Renderer Wichtel ab 19 m Kameraabstand ohne Mütze, und der Gast startet zufällig auf dem Ring um den Baum bis zu ca. 25 m entfernt. Die Mützenprüfung läuft deshalb auf „Mittel“ (32 m). `SmokeTestAssumptions` in `tests/test_rc8.py` schlägt an, wenn jemand die Detailreichweite auf „Mittel“, den Startring oder den maximalen Kamerazoom so ändert, dass das nicht mehr reicht.
 
 ## 9. Versionsgeschichte
@@ -385,7 +411,8 @@ python tests/voice_browser.py --url http://127.0.0.1:8080
 | v1.0.0-rc.6 | Quality & Feel: Pointer Lock/Zoom/Kamera-Kollision, Grafikdetails, Animationen, Krampus-Sound, bessere Eisphysik, automatische Checkpoints, Gzip-Snapshots |
 | v1.0.0-rc.7 | Winterzauber: Himmel, Echtzeitschatten, leuchtende Fenster/Lichter, Schneedecke, Fußspuren, 3D-Krampus mit Gebrüll, Wettkampfmusik, Quiz mit 113 Fragen und Lösungseinblendung |
 | v1.0.0-rc.8 | Dorfleben: Maus repariert (Babylon-Eingabe abgekoppelt, Klick-Mausfang, Ziehen ohne Mausfang), Fernwartungs-Tasten, Boxen mit Laufzeitausgleich, Marktstände mit Leckereien, Bänke/Zäune überspringbar, goldene Glöckchen, Geschenkeregen, Dorfmusik, Atemwölkchen |
-| v1.0.0-rc.9+ | Noch nicht implementiert; Vorschläge/Prioritäten in Abschnitt 10 |
+| v1.0.0-rc.9 | Teamgeist: Teams (auto/aus/2/4) mit Durchschnittswertung, Teamleiste, Ringe und Teamsieg; streunender Krampus mit Wegfindung, den man gemeinsam per Schneeball vertreibt; Schlussspurt mit doppelten Punkten; Sterne skalieren mit der Spielerzahl |
+| v1.0.0-rc.10+ | Noch nicht implementiert; Vorschläge/Prioritäten in Abschnitt 10 |
 
 Die ursprüngliche 0.1–1.0-Roadmap ist als erste Feature-Umsetzung weitgehend abgedeckt, aber der aktuelle RC ist **keine** final freigegebene v1.0. Ein höherer Versionsname macht das Spiel nicht ausgereift.
 
@@ -412,13 +439,13 @@ Die folgenden Punkte sind Arbeitsaufträge/Vorschläge, **keine bereits implemen
 - [ ] Baum: unterschiedlich schwierige Sammelorte, sichtbare Dekoration, sinnvolle Anreize für seltene Kugeln, Bonusaufgaben/Serien, mehrere Abgabezugänge statt eines Staus. Bei 100 Spielern Verfügbarkeit und Wege messen. Kein Zurück zum direkt daneben stehenden Abholtisch.
 - [ ] Fabrik: wechselnde Bestellungen, unterschiedliche Spielzeugtypen, arbeitende NPC-Wichtel, mehrere parallele Arbeitsstationen, sinnvolle Produktionskette/Fehlersituationen; Team- oder Gruppenwettbewerb optional. Bäckerei: echte Rezepte, verschiedene Zutaten, Backzeiten, Qualität/Bestellungen statt einfacher Lieferung. Verständliche kurze Tutorial-Aufgaben.
 - [ ] Schneeballschlacht: abwechslungsreiche Ziele, Deckung, Trefferfeedback, faire Power-ups, mehrere Spielvarianten. Eis-Arena: mehr spielerische Entscheidungen, Hindernisse, rutschende Bewegung. Schneemannbau: unterschiedliche Teile/Größen/Zubehör statt derselben Sammelschleife. Schatzsuche: wechselnde Fundorte und Hinweise. Rundlauf: Hindernisparcours und ggf. eigene Schlitten-Disziplin. Quiz: deutlich größerer, variabler Fragenpool — *rc.7 erledigt: 113 Fragen, keine Wiederholung je Partie, gemischte Antworten, Lösungseinblendung.* Nächster Schritt: Fragekategorien, Bild-/Schätzfragen oder Tempo-Bonus.
-- [ ] Für 24/50/100 Teilnehmer skalierende Ressourcen, parallele Bereiche/Teams oder instanzierte Wettbewerbe konzipieren, ohne das gemeinsame Dorf aufzugeben. Balancing und faire Wertung bei unterschiedlichen Gruppengrößen. Alle vier Dauern und Host-Auswahl beibehalten.
-- [ ] 30-Minuten-Partie darf nicht nur ein Vorgeschmack auf dieselben 48 Fünf-Minuten-Runden sein: variable Herausforderungen, Teamwechsel, Bonusereignisse, freie Phasen und Pausen, keine Langeweile durch acht Wiederholungen.
+- [ ] *(rc.9 teilweise: Teams mit Durchschnittswertung und Teamsieg, Sterne in Eis-Arena und Schatzsuche skalieren mit der Spielerzahl. Offen: Engpässe in Bäckerei/Fabrik bei 100 Spielern, teambasierte Disziplinvarianten.)* Für 24/50/100 Teilnehmer skalierende Ressourcen, parallele Bereiche/Teams oder instanzierte Wettbewerbe konzipieren, ohne das gemeinsame Dorf aufzugeben. Balancing und faire Wertung bei unterschiedlichen Gruppengrößen. Alle vier Dauern und Host-Auswahl beibehalten.
+- [ ] *(rc.9 teilweise: Schlussspurt mit doppelten Punkten in jeder Disziplin, Teamwertung über die ganze Partie, Krampus-Jagd in den freien Phasen.)* 30-Minuten-Partie darf nicht nur ein Vorgeschmack auf dieselben 48 Fünf-Minuten-Runden sein: variable Herausforderungen, Teamwechsel, Bonusereignisse, freie Phasen und Pausen, keine Langeweile durch acht Wiederholungen.
 
 ### P2 — Soziale Sandbox und bewusst albernes Chaos
 
 - [ ] *(rc.8 teilweise: Geschenkeregen in Lobby/Vorbereitung.)* Fahrbare Schlitten (ggf. gemeinsam nutzbar), Schneeballkanonen, Bananenschalen/Ausrutschen, Rentier-Ereignisse, Geschenkeregen, Schneestürme, spontane Bonusaufgaben. Neue Gegenstände mit eigenen Sounds und gutem physischem Feedback, immer servervalidiert und begrenzt. Keine wiederholten unfairen Störungen oder blockierten Wege.
-- [ ] *(rc.7 teilweise: 3D-Krampus erscheint beim Erschrecken vor der eigenen Kamera; kein Streunen, keine KI, für andere unsichtbar.)* Krampus als tatsächliches stylisiertes 3D-Monster, das durchs Dorf streunt bzw. einzelne Spieler überrascht, mit räumlichem Geräusch und sinnvoller KI/Wegfindung. Nicht alle gleichzeitig erschrecken; persönliche Abschaltung konsequent respektieren. Derzeit nur Overlay.
+- [x] *(rc.9: streunender 3D-Krampus für alle mit Wegfindung, räumlichem Gebrüll, Fang mit Umfallen, gemeinsamem Vertreiben per Schneeball und serverseitig beachteter Abschaltung. Die private Überraschung aus rc.7 bleibt. Offen: Hörtest, Feinabstimmung mit echten Spielern.)* Krampus als tatsächliches stylisiertes 3D-Monster, das durchs Dorf streunt bzw. einzelne Spieler überrascht, mit räumlichem Geräusch und sinnvoller KI/Wegfindung. Nicht alle gleichzeitig erschrecken; persönliche Abschaltung konsequent respektieren. Derzeit nur Overlay.
 - [ ] Ragdoll-ähnliche Animationen verbessern; volle Physik nur mit kontrolliertem Performance-/Synchronisierungsaufwand. Mehr Interaktionen, gemeinsames Sitzen, Tanzen, Gruppenemotes, kleine versteckte Gags, soziale Treffpunkte.
 - [ ] Voice-Komfort verbessern (Sprechindikator, Regelung, Stummschaltungen, ggf. Proximity-Modus als Option); moderations- und barrierefreundlich. Keine Aufnahme ohne explizites Ziel und Zustimmung.
 
@@ -503,6 +530,38 @@ Nach jeder nächsten Version hier einen datierten Eintrag ergänzen und Abschnit
   - Spieltiefe der Disziplinen, streunender Krampus, Schlitten.
   - Reale Spielertests.
 - **Nächste Aufgaben:** Pull Request prüfen und mergen; mit 2–4 echten Browsern Maus, Boxen, Stände und Glöckchen spielen; dann P1-Spieltiefe.
+
+### 03.12.2026 — rc.9 Teamgeist
+
+- **Basis:** `main` mit `1da10e0` (rc.8, PR #3, Actions-Lauf 47064377113 grün). Arbeit auf Zweig `rc9-claude`, Pull Request nach `main`. Gemergt wird nur auf ausdrückliche Ansage des Nutzers.
+- **Auftrag:** „Hat funktioniert. Aber da muss noch einiges passieren um ein spaßiges Spiel für 100 Leute zu haben.“ Ohne Rückfragen weiterarbeiten.
+- **Implementiert:**
+  - Teams: Modus auto/aus/2/4, ausgeglichene Verteilung, Nachzügler ins kleinste Team, Durchschnittswertung je Runde, Teamleiste, Abzeichen, Ringe, Minimap-Farben, Teamzeilen im Rundenergebnis, Teamsieg im Finale und im Export, kein Punkt für Schneebälle auf das eigene Team.
+  - Streunender Krampus mit Rasternavigation, Jagd, Fang (umfallen, fallen lassen, Schutz), Vertreiben per Schneeball mit Geschenkesack, Statusleiste, Minimap-Punkt, Warnhinweis, Fang-Sound und Laufanimation des vorhandenen 3D-Modells.
+  - Die Krampus-Abschaltung gilt jetzt auch auf dem Server.
+  - Schlussspurt mit doppelten Punkten in den letzten 30 s jeder Disziplin.
+  - Sterne in Eis-Arena und Schatzsuche skalieren mit der Spielerzahl.
+- **Dateien:**
+  - Neu: `public/teams.js`, `tests/test_rc9.py`, `tests/teams.test.js`, `tests/team_network.py`.
+  - Geändert: `server.py`, `public/game.js`, `public/babylon-renderer.js`, `public/krampus.js`, `public/sfx.js`, `public/index.html`, `public/style.css`, `tests/browser_smoke.py` (zwei Teams, Teamleiste, Ringe, Überlauf), `.github/workflows/docker.yml`, `VERSION`, `package.json`, Doku.
+  - Keine Datenmigration. Die Spielerdaten im Snapshot haben ein Feld mehr, der Raum sechs neue Felder.
+- **Entscheidungen:**
+  - Teamwertung als Durchschnitt statt Summe, damit ungleiche Teamgrößen (Nachzügler, Abgänge) fair bleiben.
+  - Automatische Teams erst ab 4 Wichteln. Bei kleinen Runden stört die Teamwertung eher, als dass sie verbindet.
+  - Der Krampus streunt nur in Lobby und Vorbereitung. Während der Disziplinen würde er die Wertung verfälschen.
+  - Er nimmt keine Punkte, und Sprinten entkommt ihm. Er soll Gruppenaktionen auslösen, nicht bestrafen.
+  - Die nötigen Treffer wachsen mit der Spielerzahl, damit 100 Leute ihn nicht in einer Sekunde vertreiben.
+  - Schlussspurt verdoppelt statt Bonuspunkte zu verteilen. So bleiben die Disziplinregeln unverändert und das Ende wird spannend.
+  - Keine neuen Audiodateien. Der Fang-Sound ist synthetisch (`krampusCatch`, unter 0,5 s), das Gebrüll ist die vorhandene Aufnahme.
+- **Tests:** siehe Abschnitt 8 und `TEST_RESULTS.md`.
+- **GitHub-/Unraid-Status:** Zweig gepusht, Pull Request offen; CI-Ergebnis siehe Pull Request. Unraid unbekannt.
+- **Offen:**
+  - Ob Krampus-Häufigkeit, Tempo und Trefferzahl mit echten Menschen Spaß machen, ist nicht belegt. Die Werte stammen aus Simulationen und Bot-Läufen.
+  - Hörtest von Fang-Sound und Schlussspurt-Ton.
+  - Engpässe in Bäckerei und Fabrik bei 100 Spielern.
+  - Teambasierte Disziplinvarianten, zum Beispiel Team-Staffel.
+  - Reale Spielertests.
+- **Nächste Aufgaben:** Pull Request prüfen und mergen; 8–12 echte Spieler, 30 Minuten mit Teams; Rückmeldung zu Krampus und Schlussspurt einholen; dann P1-Spieltiefe (Bäckerei, Fabrik) für große Gruppen.
 
 ### Vorlage für den nächsten Eintrag
 
