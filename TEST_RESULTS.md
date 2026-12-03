@@ -1,52 +1,49 @@
-# Testprotokoll – 1.0.0-rc.10 Look & Feel
+# Testprotokoll – 1.0.0-rc.11 Nordwiese
 
-Lokaler Lauf am 03.12.2026 unter Windows 11 (Python 3.13, Node 24, Playwright 1.57.0 mit dem mitgelieferten Chromium, Babylon.js 9.38.0 und die Schriften lokal vendort). Netzwerk-, Last- und Browsertests liefen wie in der CI gegen frisch gestartete Server (`MAX_ROOMS=1`). GitHub Actions für den rc.10-Pull-Request, das Docker-Image und Unraid sind zum Zeitpunkt dieses Protokolls nicht geprüft.
+Lokaler Lauf am 03.12.2026 unter Windows 11 (Python 3.13, Node 24, Playwright 1.57.0 mit dem mitgelieferten Chromium, Babylon.js 9.38.0 lokal vendort). Netzwerk-, Last- und Browsertests liefen wie in der CI gegen frisch gestartete Server (`MAX_ROOMS=1`). GitHub Actions für den rc.11-Pull-Request, das Docker-Image und Unraid sind zum Zeitpunkt dieses Protokolls nicht geprüft.
 
 ## Lokale Ergebnisse
 
-- Python: **115/115**, `tests/clock_boundaries.py` bestanden (115 Tests bei 46 ungünstigen Uhrwerten). rc.10 ändert den Server nicht.
-- JavaScript: **66/66** (59 bisherige plus 7 neue in `tests/look.test.js`):
-  - Pflaster flach, auf dem Platz und unter Kontaktschatten (7,5 cm) und Fußspuren (7 cm); die alten Fliesenfarben kommen auf dem Platz nicht mehr vor.
-  - Baumhülle passt zu den Kugelplätzen aller fünf Bänder; 50 Astspitzen; Stern als Leuchtgeometrie.
-  - `vivid()` sättigt kräftige Farben, lässt Warmweiß, Schwarz und alle Positionen unverändert; der Baum trägt Lampen in mindestens sechs Farben.
-  - Dämmerungspalette gesättigt, Lichtbudget und Belichtung aller Tageszeiten im Rahmen.
-  - Haare am Hinterkopf für alle sechs Hauttöne; Beine, Mantel, Umhang und Schürze ohne Kastenformen. Gegenprobe mit den rc.9-Modellen: 36 %, 28 %, 22 % und 100 % flache Kastenflächen, der Test schlägt dort an.
-  - Schriften fest versioniert, `vendor.mjs` kopiert Schrift und Lizenz, `@font-face` lokal mit `font-display:swap` und Systemschrift als Rückfall, keine externen Hosts, Glasunschärfe nur auf „Hoch“.
-  - HUD: alle Bedienelemente der Tests, beide Grafik- und Tonregler, vier Emote-Knöpfe, alle 19 Tastenbelegungen, Einklappen per Klasse und Speicherung.
+- Python: **137/137** (115 bisherige plus 22 neue in `tests/test_rc11.py`), `tests/clock_boundaries.py` bestanden (137 Tests bei 46 ungünstigen Uhrwerten). Neu geprüft:
+  - Rundenplan: beide neuen Disziplinen in der klassischen 30-Minuten-Partie, ab einer Stunde alle elf, alle vier Spieldauern.
+  - Bahn: Referenzpunkte (identisch zu `nordwiese.test.js`), Hin- und Rückrechnung der Bahnkoordinaten, nichts Festes auf der Bahn, Startaufstellung, Torfenster.
+  - Schlittenrennen: Aufstellung und Countdown, Pause hält den Countdown an, Tiefschnee und Turbo, Tore nur der Reihe nach, Runden, Ziel und Platzierung, doppelte Punkte im Schlussspurt über `gain()`, kein Springen und Schubsen, Zurücksetzen zur nächsten Runde.
+  - Weitwurf: Aufstellung hinter der Linie, Tanne nur am Stapel und nur im Wettbewerb, Kraftkurve, Landung zählt genau einmal, Übertreten, Aus, Aufladen nur mit Tanne, Höchstzahl gleichzeitiger Würfe.
+  - Weihnachtsmann: Geschenk mit Abklingzeit, Flug vor dem Geschenkeregen, geparkter Schlitten ist fest.
+- JavaScript: **74/74** (66 bisherige plus 8 neue in `tests/nordwiese.test.js`): Bahnformeln wie auf dem Server, Tore nur in Reihenfolge, Rennreihenfolge, Nordwiese und neuer Nordzaun in der Welt, Teilmodelle endlich und vollständig (Sitzhöhe des Schlittens passt zur Sitzpose, ein Rudolph, sieben Rentiere bei Renn- und großem Schlitten), Flugbahn des Weihnachtsmanns, Wurfbogen der Tanne, Schlittenvorhersage wie auf dem Server, neue Sounds unter 0,5 s, alle 19 Tastenbelegungen und die Kraftanzeige im HUD.
+- `nordwiese_network.py` (neu, echte WebSockets): Startaufstellung, kein Bewegen im Countdown, Torpunkte, Turbo, Tanne holen und werfen (36 m), Geschenk und Flug des Weihnachtsmanns: bestanden.
 - `release_network.py`, `team_network.py`, `world_network.py`, `social_network.py`, `chaos_network.py`: bestanden.
-- `chaos_load.py`: 100 Clients, 6 s, min./Median 50/50 Snapshots, Median-Intervall 111 ms, 93,16 MB, alle erwarteten Soundereignisse.
-- `compression_load.py --seconds 20`: 99 Gzip- und 1 Legacy-Client, min./Median 165/165 Snapshots, Median 111 ms, p95 156 ms; 319,84 MB dekodiert gegenüber 95,31 MB übertragen (70,2 % weniger).
-- `voice_load.py`: 100 Spiel- und 100 Voice-Verbindungen, Audioframes min./Median 602/688, mindestens 36 Spiel-Snapshots, Median 112 ms.
-- `world_load.py`: Baum min./Median 65/66 Snapshots, Median 112 ms, max. 157 ms; Fabrik 65/65, Median 125 ms, max. 159 ms.
-- `load_test.py --seconds 30` gegen einen frisch gestarteten Server: bestanden; min./Median 241/244 Snapshots je Client, 410,88 MB, Host-Intervall Median 115 ms, max. 158 ms (rc.9: 137/163 ms).
-- `sfx_browser.py`: alle 19 Effekte bestanden.
-- `browser_smoke.py` (SwiftShader, 1280×800): **4 von 4** bestanden (ein Lauf in der Gesamtrunde, drei Wiederholungen auf frischen Servern), 7–8 FPS. Neu geprüft: beide Schriften geladen, Steuerungshilfe ein- und ausklappen samt Speicherung, Texturkoordinaten von Lichthof und Lichtkegel, Nordlicht-Verlauf, Tone-Mapping, Medaillen in der Gesamtwertung.
-- `voice_browser.py`: bestanden (Mikrofon-Worklet, 56 weitergeleitete Frames, Stummschalten einzeln und alle).
-- `python -m compileall`, `node --check` aller Client-Module, `validate_template.py`: bestanden.
+- `chaos_load.py`: 100 Clients, 6 s, min./Median 50/50 Snapshots, Median-Intervall 114 ms, 92,17 MB, alle erwarteten Soundereignisse.
+- `compression_load.py --seconds 10` (wie in der CI): 99 Gzip- und 1 Legacy-Client, min./Median 82/82 Snapshots, Median 115 ms, p95 153 ms; 167,96 MB dekodiert gegenüber 50,47 MB übertragen (70,0 % weniger).
+- `voice_load.py`: 100 Spiel- und 100 Voice-Verbindungen, Audioframes min./Median 582/665, mindestens 35 Spiel-Snapshots, Median 114 ms.
+- `world_load.py`: Baum min./Median 66/66 Snapshots, Median 117 ms, max. 159 ms; Fabrik 65/65, Median 117 ms, max. 159 ms.
+- `load_test.py --seconds 30` gegen einen frisch gestarteten Server: bestanden; min./Median 237/241 Snapshots je Client, 408,82 MB, Host-Intervall Median 136 ms, max. 160 ms. Das ist langsamer als im rc.10-Protokoll (115 ms). Gegenprobe auf derselben Maschine direkt danach, abwechselnd rc.10 (`02873a3`) und rc.11: rc.10 135 und 133 ms, rc.11 136 und 138 ms, Datenmenge 406–408 MB gegenüber 410–411 MB. Der Unterschied zu rc.10 liegt im Rauschen; die Maschine war bei diesem Lauf insgesamt langsamer.
+- `sfx_browser.py`: alle 24 Effekte bestanden (19 bisherige plus Schlittenglocken, Turbo, Wurf, Aufprall, Zielfanfare).
+- `browser_smoke.py` (SwiftShader): bestanden (1 von 1), 5 FPS.
+- `voice_browser.py`: bestanden (Mikrofon-Worklet, 57 weitergeleitete Frames, Stummschalten einzeln und alle).
+- `python -m compileall`, `node --check` aller Client-Module einschließlich `nordwiese.js` und `santa.js`, `validate_template.py`: bestanden.
 
-## Sichtprüfung und Leistung (neu in rc.10)
+## Sichtprüfung und Leistung (neu in rc.11)
 
-Grafikkarte über Playwright-Chromium (Direct3D 11), Fenster 1600×900:
+Babylon.js mit Grafikkarte im Browserfenster der Desktop-App, Grafik „Hoch“, 12 Bots über WebSockets:
 
-- **Sichtprüfung** in einer Lobby mit fünf Wichteln auf „Hoch“, Dämmerung, Nacht und Tag einzeln erzwungen. Lichterketten leuchten in ihren Farben, Lichtkegel unter Laternen und am Baum sind sichtbar, Pflaster, Baum und Wichtel bleiben in allen drei Paletten gut lesbar. Im Spiel 60 FPS (Bildwiederholrate). Vorher/Nachher: `preview/rc9-lobby-before.jpg` und `preview/rc10-lobby.jpg`, Dorf zur blauen Stunde: `preview/rc10-village.jpg`.
-- **Leistung:** Startmenü-Szene ohne Bildratenbremse, je Stufe der Median aus 6 Sekunden, zwei abwechselnde Runden gegen einen rc.9-Server aus `eb24f34`:
-
-| Stufe | rc.9 | rc.10 | Mehrkosten pro Bild |
-|---|---|---|---|
-| Niedrig | 4.168–4.197 FPS | 3.940–3.949 FPS | +0,014 ms (rund 6 % weniger FPS) |
-| Mittel | 2.816–2.831 FPS | 2.725–2.732 FPS | +0,012 ms (rund 3 %) |
-| Hoch | 2.681–2.683 FPS | 2.556–2.572 FPS | +0,017 ms (rund 4 %) |
-
-Die Werte sind nur im Vergleich aussagekräftig: starke Desktop-Grafikkarte, ohne sichtbares Fenster, nur die Menüszene. Ein Bild bei 60 Hz hat 16,7 ms; die Mehrkosten liegen darunter um den Faktor 1.000. Auf schwächeren Rechnern ist das nicht gemessen.
-- Bekannt, nicht neu: Stehen zwei Wichtel exakt übereinander (etwa direkt nach dem Beitritt), überlappen ihre Namensschilder. Die Platzierung der Schilder hat rc.10 nicht verändert.
+- **Nordwiese:** Torbogen, Bahn mit Randsteinen, Spurrillen und Schneewall, 16 Lichtertore, Turbo-Felder, Wurfplatz mit Weitenmarken und Tannenstapeln, umgeschaltete Minimap.
+- **Weihnachtsmann:** winkend am Eingang mit großem Schlitten, fünf Rentieren und leuchtender Rudolph-Nase; Flug über den Dorfplatz mit Sternenspur; Zielflagge im Countdown; Schiedsrichter an der Wurflinie mit Blick zu den Werfern.
+- **Rennen:** Startaufstellung mit 13 Schlitten, Countdown, sitzende Wichtel, Torhinweis, Platzierung im HUD. **240 FPS** (Bildratenbremse) während des Rennens.
+- **Weitwurf:** Kraftanzeige, Tannen im Flug und liegend, Weitenschilder, eigene Weite (36 m).
+- **Kompatibilitätsrenderer** (Chromium ohne WebGL, Raum auf der Nordwiese): startet als Software-Renderer, keine Fehler in der Konsole.
 
 ## Offen und Freigabegrenzen
 
-- **GitHub Actions, Docker-Image und Unraid für rc.10 sind noch nicht gelaufen.** Bitte vor dem Unraid-Update den Lauf auf `main` abwarten. Der Image-Test lädt dort zum ersten Mal die Schriften aus dem Container.
-- **Nur auf einem starken Desktop angesehen.** Wie die neue Optik auf schwächeren Laptops und integrierter Grafik wirkt und läuft, ist offen. „Niedrig“ verzichtet weiterhin auf Glow, Schatten und Glasunschärfe.
-- Firefox und Safari nicht geprüft. Das automatische Vergrößern des Gastgeber-Panels nach dem Einklappen nutzt `:has()` (Firefox ab 121); ältere Browser behalten die kleinere Höhe und scrollen.
-- Spielgefühl, Hörtest und 100 echte Spieler bleiben wie bei rc.9 offen.
+- **GitHub Actions, Docker-Image und Unraid für rc.11 sind noch nicht gelaufen.** Bitte vor dem Unraid-Update den Lauf auf `main` abwarten.
+- **Spielgefühl der neuen Disziplinen:** Lenkung, Tempo, Kraftkurve und Punkte sind nur mit Bots und kurzen eigenen Runden geprüft. Ob das Rennen über 8 Runden und der Weitwurf über 250 Sekunden Spaß machen, muss eine echte Runde zeigen.
+- **Nur auf einem starken Desktop angesehen.** Wie 100 Schlitten auf schwächeren Rechnern laufen, ist offen (weit entfernte Schlitten werden bereits vereinfacht gezeichnet).
+- Firefox und Safari nicht geprüft. Hörtest und 100 echte Spieler bleiben wie bei rc.10 offen.
 - `ui_isolated.py` wurde nicht ausgeführt (fester Linux-Pfad zu Chromium im Skript); er ist auch nicht Teil der CI.
+
+## Frühere Freigabe: rc.10 (03.12.2026)
+
+Lokal unter Windows 11: Python 115/115, JavaScript 66/66, alle Netzwerk-, Last- und Browsertests bestanden (`browser_smoke.py` 4 von 4). Sichtprüfung mit Grafikkarte in allen drei Tageszeiten, Menüszene 3–6 % weniger FPS als rc.9 bei über 2.500 FPS. GitHub Actions nach dem Merge von Pull Request #6 (Merge-Commit `02873a3`, Lauf [47100617833](https://github.com/McHusky/nordpol-chaos/actions/runs/47100617833)): grün, `latest` veröffentlicht. Rollback-Ziel für rc.11: `ghcr.io/mchusky/nordpol-chaos:sha-02873a33b530804a848fc7384b36053582eef0c9`.
 
 ## Frühere Freigabe: rc.9 (03.12.2026)
 

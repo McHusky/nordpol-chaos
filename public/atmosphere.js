@@ -75,8 +75,9 @@ export function snowShade(x,z){return noise(x*.07,z*.07)*.6+noise(x*.23+40,z*.23
 // A gently shaded snow cover above the flat base box. Inside the fence it stays
 // perfectly flat (y=0, collision is 2D); outside the fence it rises into drifts.
 export function snowField(step=2){
- const m=new Mesh(),[x0,x1,z0,z1]=[-71,71,-56,56],light=hex('#f4f9fd'),cool=hex('#cddff0'),warm=hex('#fbf7f2');
- const outside=(x,z)=>Math.max(Math.abs(x)-BOUNDS[1]-1.5,Math.abs(z)-BOUNDS[3]-1.5);
+ const m=new Mesh(),[x0,x1,z0,z1]=[BOUNDS[0]-3,BOUNDS[1]+3,BOUNDS[2]-3,BOUNDS[3]+3],light=hex('#f4f9fd'),cool=hex('#cddff0'),warm=hex('#fbf7f2');
+ // rc.11: the bounds are no longer symmetric (the Nordwiese lies north of the village).
+ const outside=(x,z)=>Math.max(BOUNDS[0]-x,x-BOUNDS[1],BOUNDS[2]-z,z-BOUNDS[3])-1.5;
  const height=(x,z)=>{const o=outside(x,z);return o<=0?0:Math.min(1.6,o*.45)*(.55+snowShade(x+9,z-4)*.9);};
  const color=(x,z)=>{const s=snowShade(x,z),c=mix(cool,light,clamp(s*1.35-.1,0,1));return mix(c,warm,clamp((s-.62)*2.5,0,.35));};
  const v=(x,z)=>[x,height(x,z),z];

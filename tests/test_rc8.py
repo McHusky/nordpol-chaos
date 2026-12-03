@@ -45,6 +45,9 @@ class LagCompensatedPunch(unittest.TestCase):
 class MarketStalls(unittest.TestCase):
     def setUp(self):
         self.p = s.Player('A', None, WS()); self.r = s.Room('ABCDE', self.p, 30); self.t = s.now()
+        # The 18 randomly placed gifts could lie right at a stall; E would then pick up the gift
+        # instead of using the stall (rc.11: seen reproducibly in clock_boundaries.py).
+        self.r.props = []
 
     def stand_at(self, treat):
         x, z, w, d, _ = next(st for st in s.STALLS if st[4] == treat)

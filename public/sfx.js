@@ -22,6 +22,12 @@ export const SFX_PRESETS=Object.freeze({
  bonus:[['sine',523,620,.13,.075,0],['sine',659,780,.14,.075,.11],['sine',880,1047,.23,.075,.22]],
  treat:[['triangle',392,523,.12,.07,0],['sine',784,1047,.16,.06,.09],['sine',1175,1568,.2,.045,.18]],
  bell:[['sine',1568,1560,.5,.07,0],['sine',2352,2340,.42,.04,0],['triangle',3136,3120,.3,.025,.01],['sine',1976,1970,.45,.03,.12]],
+ // rc.11 Nordwiese: sleigh bells (Santa), a turbo whoosh, a tree flying off and landing, the finish fanfare.
+ jingle:[['square',2093,2080,.12,.03,0],['square',2637,2620,.12,.025,.06],['triangle',3136,3100,.18,.03,.12],['square',2349,2330,.12,.025,.2],['sine',1568,1560,.3,.04,0]],
+ boost:[['sawtooth',220,880,.3,.06,0],['noise',800,3000,.25,.06,0],['sine',660,1320,.2,.05,.12]],
+ toss:[['noise',900,250,.3,.09,0],['triangle',260,140,.25,.07,0]],
+ thud:[['sine',120,45,.28,.15,0],['noise',500,120,.2,.1,0],['triangle',90,60,.2,.08,.02]],
+ finish:[['sine',784,790,.14,.07,0],['sine',988,990,.14,.07,.12],['sine',1175,1180,.14,.07,.24],['sine',1568,1570,.3,.07,.36]],
 });
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function spatialMix(x,z,listener,yaw=0){

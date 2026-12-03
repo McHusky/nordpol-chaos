@@ -13,7 +13,10 @@ sys.path.insert(0, str(ROOT))
 import server
 
 DURATIONS = sorted({.33, .35, .5, .6, .7, .8, .85, 1, 1.1, 1.2, 1.3, 2, 3, 4, 5, 10, 12, 20, 25, 45, 50, 90, 240, 300,
-                    server.STALL_COOLDOWN, server.SFX_LIFETIME, server.EMOTE_SECONDS, server.EMOTE_COOLDOWN})
+                    server.STALL_COOLDOWN, server.SFX_LIFETIME, server.EMOTE_SECONDS, server.EMOTE_COOLDOWN,
+                    # rc.11 Nordwiese: Santa's gift and flight, race countdown and boost, tree toss.
+                    server.SANTA_COOLDOWN, server.SANTA_LEAD, server.SANTA_FLIGHT_SECONDS, server.TRACK['countdown'],
+                    server.TRACK['boostSeconds'], server.TOSS_MAX_HOLD, server.TOSS_MARKER_SECONDS})
 
 
 def traps(d, low, limit):

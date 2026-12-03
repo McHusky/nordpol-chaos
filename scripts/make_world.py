@@ -2,7 +2,9 @@
 import json
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-layout={'bounds':[-68,68,-53,53], 'buildings':[], 'walls':[], 'props':[], 'stations':{}, 'belts':[], 'race':[[-18,10],[-52,-3],[-34,-42],[0,-43],[34,-42],[53,0],[36,39],[0,42]], 'trees':[], 'lamps':[]}
+# rc.11: the map reaches north beyond the village to the "Nordwiese" (sleigh track, tree toss
+# field and Santa's corner). The village itself keeps its old footprint (z -53..53).
+layout={'bounds':[-68,68,-53,118], 'buildings':[], 'walls':[], 'props':[], 'stations':{}, 'belts':[], 'race':[[-18,10],[-52,-3],[-34,-42],[0,-43],[34,-42],[53,0],[36,39],[0,42]], 'trees':[], 'lamps':[]}
 def wall(x,z,w,d,h=5.8,col='#b67857'):
  layout['walls'].append([x,z,w,d,h,col])
 def prop(x,z,w,d,h,col,kind='crate'):
@@ -42,6 +44,26 @@ for x,z in [(-10,11),(10,11),(-29,21),(29,13),(-24,-4),(24,-4)]:prop(x,z,2.2,.9,
 # Hidden golden bells (rc.8): small secrets behind houses, by the snowman and one high
 # above a bench (jump or stand on the bench). [x, z, height of the bell].
 layout['bells']=[[-52,32.2,1.05],[55,-47.3,1.05],[-15,-42.8,1.05],[34,-38.4,1.05],[-20,36.3,1.05],[-42,9.2,1.05],[52,45,1.05],[-24,-4,2.35]]
+# rc.11 Nordwiese. Sleigh track: a stadium oval (two straights, two half circles) around
+# center, driven counter-clockwise seen from above (south straight towards +x). Distances
+# along the centre line start at the west end of the south straight. Gate 0 is the
+# start/finish line; the start grid lies behind it. Nothing on the track is solid.
+layout['track']={'center':[0,85.5],'half':34,'radius':21,'width':6.5,'gates':16,'finish':44,'laps':8,
+ 'boosts':[[16,-2.6],[28,2.6],[150,2.6],[162,-2.6]],'grid':{'columns':7,'spacing':1.8,'rows':2.6},
+ # Sleigh handling: cruise/sprint speed (m/s), deep snow off the track, boost pads, grip
+ # (how fast the velocity follows the input) and the start countdown in seconds.
+ 'speed':13,'sprint':16,'offtrack':.55,'boost':1.4,'boostSeconds':1.4,'boostRadius':1.7,'grip':1.9,'countdown':3}
+# Tree toss: throw from behind the line towards +x across the track's infield; the
+# distance counts from the line, landing outside the field band counts nothing.
+# Power swings 0..1..0 while the throw button is held (cycle seconds); distance in metres
+# = base + reach*power^1.5, times runup when sprinting into the throw.
+layout['toss']={'line':-30,'field':[72,99],'markers':[10,20,30,40,50],'cycle':1.6,'base':8,'reach':34,'runup':1.12}
+for i,z in enumerate([79,85.5,92]):
+ prop(-42.8,z,1.6,3,1,'#7a5a43','firpile');station(f'firpile{i+1}',-40.6,z,2.2,'Tannenstapel')
+# Santa's corner beside the start/finish line: he hands out gifts in free phases.
+# He is not solid; his parked sleigh and reindeer are.
+layout['santa']=[10,55.8,3.1416]
+prop(19.5,55.4,3.4,1.9,1.3,'#b8333d','sleigh');prop(25.2,55.4,5,1.6,1.5,'#8b5a3c','reindeer')
 layout['obstacles']=[[x,z,w/2,d/2] for x,z,w,d,*_ in layout['walls']+layout['props']]
 text=json.dumps(layout,ensure_ascii=False,separators=(',',':'))
 (ROOT/'public/world-layout.json').write_text(text+'\n',encoding='utf-8')

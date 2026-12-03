@@ -14,7 +14,7 @@ class Rules(unittest.TestCase):
    self.r.update_phase(t+.1);self.assertEqual(self.r.phase,'free');self.assertEqual(self.r.round,0)
    self.r.update_phase(t+31);self.assertEqual(self.r.phase,'contest');self.assertEqual(self.r.game,'tree')
    self.r.update_phase(t+281);self.assertEqual(self.r.phase,'results')
-   self.r.update_phase(t+301);self.assertEqual(self.r.game,'cookies')
+   self.r.update_phase(t+301);self.assertEqual(self.r.game,s.GAMES[1])
    self.r.update_phase(t+d*60-.1);self.assertNotEqual(self.r.phase,'final');self.assertEqual(self.r.round,d//5-1)
    self.r.update_phase(t+d*60);self.assertEqual(self.r.phase,'final')
  def test_tree(self):

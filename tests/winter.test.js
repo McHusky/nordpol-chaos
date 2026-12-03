@@ -23,9 +23,12 @@ test('sky palettes are complete and the dome colors are finite',()=>{
  for(const [w,p] of Object.entries(SKY)){const cos=-p.sun[1]/Math.hypot(...p.sun);assert.ok(p.hemi+p.sunPower*cos<1.15,w);}
 });
 test('snow field stays flat on the playable area and only drifts beyond the fence',()=>{
- const m=snowField(),a=m.a;assert.ok(a.every(Number.isFinite));let drift=0;
- for(let i=0;i<a.length;i+=9){const x=a[i],y=a[i+1],z=a[i+2];if(Math.abs(x)<=BOUNDS[1]+1&&Math.abs(z)<=BOUNDS[3]+1)assert.equal(y,0);else if(y>0)drift++;}
+ // rc.11: the bounds are asymmetric (Nordwiese in the north), so each side is checked on its own.
+ const m=snowField(),a=m.a;assert.ok(a.every(Number.isFinite));let drift=0,north=0;
+ for(let i=0;i<a.length;i+=9){const x=a[i],y=a[i+1],z=a[i+2];if(x>=BOUNDS[0]-1&&x<=BOUNDS[1]+1&&z>=BOUNDS[2]-1&&z<=BOUNDS[3]+1)assert.equal(y,0);else if(y>0)drift++;}
  assert.ok(drift>0);
+ for(let i=0;i<a.length;i+=9)if(a[i+2]>BOUNDS[3]+2.5&&a[i+1]>0)north++;
+ assert.ok(north>0,'drifts also beyond the northern fence');
 });
 test('footprints follow moving elves, alternate feet, expire and respect the budget',()=>{
  const f=new Footprints(20,5),p={id:'a',x:0,z:20,y:0};
