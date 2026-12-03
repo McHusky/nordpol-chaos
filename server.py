@@ -154,7 +154,12 @@ SEATS=[(f'{i}:{j}',x+off,z,z+d/2+.65) for i,(x,z,w,d,h,c,k) in enumerate(WORLD['
 EMOTE_SECONDS = 3.0
 PUNCH_SECONDS=.38
 KNOCK_SECONDS=1.05
-PUNCH_REACH=2.35
+PUNCH_REACH=2.6
+PUNCH_CONE=.45
+# Lag compensation: clients render others ~125 ms in the past, so a punch also
+# counts against where the target stood 0.1 or 0.2 s ago (short trail per player).
+PUNCH_REWIND=(.1,.2)
+TRAIL_SECONDS=.45
 SFX_LIFETIME=1.0
 # Clear, walkable locations away from existing competition stations.
 BOUNCE_PADS=((-53,-40),(50,21),(-22,38),(20,-10))
@@ -212,7 +217,7 @@ class Player:
   self.item=''; self.work=0.; self.work_station=''; self.raw=self.total=0; self.last_action=self.last_shot=self.last_push=0.
   self.hat=cosmetic(hat,HATS); self.skin=cosmetic(skin,SKINS)
   self.emote=''; self.emote_at=-100.; self.last_emote=-100.
-  self.punch_until=self.knock_until=self.protect_until=0.; self.last_punch=self.last_horn=self.last_surprise=self.last_bounce=-100.; self.pad_inside=False; self.outfit='classic'; self.seat=''; self.toy=''; self.ammo=0; self.last_chat=-100.; self.chat_times=[]; self.scare_pending=False; self.last_scare=-1000.; self.last_seat=-100.; self.joined=now(); self.last_report=-100.; self.checkpoint=0; self.answered=-1; self.answer=-1
+  self.trail=[]; self.punch_until=self.knock_until=self.protect_until=0.; self.last_punch=self.last_horn=self.last_surprise=self.last_bounce=-100.; self.pad_inside=False; self.outfit='classic'; self.seat=''; self.toy=''; self.ammo=0; self.last_chat=-100.; self.chat_times=[]; self.scare_pending=False; self.last_scare=-1000.; self.last_seat=-100.; self.joined=now(); self.last_report=-100.; self.checkpoint=0; self.answered=-1; self.answer=-1
  @property
  def online(self): return self.ws is not None and not self.ws.closed
  def set_emote(self,kind,t):
@@ -248,17 +253,25 @@ class Room:
   for p in self.players.values():
    if p.knock_until: p.kx=p.kz=0.
    p.punch_until=p.knock_until=p.protect_until=0.; p.pad_inside=False
+ def rewound(self,q,when):
+  # Trail sample closest to `when`, or None when the trail has no sample near it.
+  best=min(q.trail,key=lambda e:abs(e[0]-when),default=None)
+  return (best[1],best[2],best[3]) if best and abs(best[0]-when)<=.08 else None
  def punch(self,p,t):
   if not self.chaos_allowed() or p.seat or p.y>.4 or t<p.knock_until or t-p.last_punch<.85: return
   p.last_punch=t; p.punch_until=t+PUNCH_SECONDS; p.emote=''; dx,dz=math.sin(p.a),math.cos(p.a)
   self.sound('punch',p.x,p.z,t,p.id)
   targets=[]
   for q in self.players.values():
-   if q is p or not q.online or q.seat or t<q.protect_until or abs(q.y-p.y)>.65: continue
-   x,z=q.x-p.x,q.z-p.z; d=math.hypot(x,z)
-   if .05<d<=PUNCH_REACH and x*dx+z*dz>=d*.55 and clear_line(p.x,p.z,q.x,q.z): targets.append((d,q.id,q))
+   if q is p or not q.online or q.seat or t<q.protect_until: continue
+   best=None
+   for qx,qz,qy in [(q.x,q.z,q.y)]+[pos for pos in (self.rewound(q,t-back) for back in PUNCH_REWIND) if pos]:
+    if abs(qy-p.y)>.65: continue
+    x,z=qx-p.x,qz-p.z; d=math.hypot(x,z)
+    if .05<d<=PUNCH_REACH and x*dx+z*dz>=d*PUNCH_CONE and clear_line(p.x,p.z,qx,qz) and (best is None or d<best[0]): best=(d,x,z)
+   if best: targets.append((best[0],q.id,q,best[1],best[2]))
   if not targets: return
-  d,_,q=min(targets,key=lambda v:(v[0],v[1])); q.knock_until=t+KNOCK_SECONDS; q.protect_until=t+2.0; q.punch_until=0.; q.emote=''; q.work=0.; q.work_station=''; q.kx=clamp(q.kx+dx*10,-12,12); q.kz=clamp(q.kz+dz*10,-12,12)
+  d,_,q,hx,hz=min(targets,key=lambda v:(v[0],v[1])); p.a=math.atan2(hx,hz)%math.tau; dx,dz=hx/d,hz/d; q.knock_until=t+KNOCK_SECONDS; q.protect_until=t+2.0; q.punch_until=0.; q.emote=''; q.work=0.; q.work_station=''; q.kx=clamp(q.kx+dx*10,-12,12); q.kz=clamp(q.kz+dz*10,-12,12)
   self.sound('bonk',q.x,q.z,t,p.id,q.id)
  def horn(self,p,t):
   if not self.chaos_allowed() or t-p.last_horn<3 or t<p.knock_until: return
@@ -597,6 +610,8 @@ class Room:
    dx=(vx+p.kx)*dt; dz=(vz+p.kz)*dt
    if not self.move_axis(p,p.x+dx,p.z): p.slide_x=0.
    if not self.move_axis(p,p.x,p.z+dz): p.slide_z=0.
+   p.trail.append((t,p.x,p.z,p.y))
+   while p.trail and t-p.trail[0][0]>TRAIL_SECONDS: p.trail.pop(0)
    if self.phase=='contest' and self.game=='race': self.race_checkpoint(p)
    self.advance_work(p,dt); self.bounce_tick(p,t)
    decay=math.exp(-dt*5); p.kx*=decay; p.kz*=decay

@@ -1,4 +1,5 @@
 import {orbitInput,orbitCamera,aimPoint} from './camera.js';
+import {HeldKeys,MOVE_KEYS,filterMouse,ClickOrDrag} from './input.js';
 import {decodeMessage,GZIP_PROTOCOL} from './wire.js';
 import {Renderer,SoftwareRenderer,Mesh,world,elf,star,gift,ornament,cargo,STATIONS,project,toyMesh,bouncePad} from './engine.js';
 import {appearance,drawAvatarFallback,COLORS,HATS,SKINS,EMOTES,EMOTE_SECONDS} from './avatar.js';
@@ -59,7 +60,7 @@ let shotHistory=new Map();
 function stats(t){if(t-lastStats>=1000){fps=Math.round(rendered*1000/(t-lastStats));rendered=0;lastStats=t;for(const e of document.querySelectorAll('.diagnostics'))e.textContent=`${renderer.mode} · ${fps} FPS · ${ping===null?'Ping –':Math.round(ping)+' ms'}`;}
 if(id&&ws?.readyState===WebSocket.OPEN&&t-lastPing>2000){lastPing=t;pings.clear();pings.set(++pingSeq,t);send({t:'ping',id:pingSeq});}}
 let ws=null, state=null, id='', token='', room='', pending=null, manual=false, reconnect=0, retry=null, lastEvent='', lastNotice=0;
-let actors=new Map(), labels=new Map(), stationLabels=new Map(), keys=new Set(), shots=[], stars=[], yaw=Math.PI,pitch=.30,drag=false,dragged=false,lastFrame=performance.now(), frameTime=0, cam=null, lastAim=0;
+let actors=new Map(), labels=new Map(), stationLabels=new Map(), keys=new HeldKeys(()=>sendInput(true)), shots=[], stars=[], yaw=Math.PI,pitch=.30,drag=false,dragged=false,lastFrame=performance.now(), frameTime=0, cam=null, lastAim=0;
 let own=null, lastInputAt=0, sessionKey='christmas-chaos-session-v1', lastName='';
 const urlRoom=new URLSearchParams(location.search).get('room');if(urlRoom)$('roomCode').value=urlRoom.toUpperCase().slice(0,5);
 try{lastName=localStorage.getItem('chaosName')||'';$('name').value=lastName;}catch{}
@@ -69,8 +70,14 @@ const settings=$('mouseSensitivity');settings.value=String(sensitivity);$('inver
 settings.oninput=()=>{sensitivity=Number(settings.value);try{localStorage.setItem('chaosMouseSensitivity',String(sensitivity));}catch{}};
 $('invertMouse').onchange=()=>{invert=$('invertMouse').checked;try{localStorage.setItem('chaosInvertY',String(invert));}catch{}};
 function menuOpen(){return ['chat','players','emotes'].some(k=>!$(k+'Drawer').hidden);}
-function releaseInput(){keys.clear();firing=drag=false;social.talk(false);sendInput(true);}
-function captureMouse(){if(!id||menuOpen())return;try{const result=cv.requestPointerLock?.();result?.catch?.(()=>toast('Mausfreigabe nicht möglich · mittlere Maustaste zum Drehen.'));}catch{toast('Mausfreigabe nicht möglich.');}}
+function releaseInput(){keys.clear();clickDrag.cancel();firing=drag=false;social.talk(false);sendInput(true);}
+// rc.8: raw (unaccelerated) mouse input where the browser supports it. Chrome blocks a
+// new capture for about a second after Esc; then a hint appears and dragging still works.
+let mousePrev=0,lastUnlock=-1e9;const clickDrag=new ClickOrDrag();
+function captureFailed(){toast(performance.now()-lastUnlock<1600?'Kurz warten, dann noch einmal klicken · Ziehen mit gedrückter Maustaste dreht die Kamera.':'Mausfang nicht möglich · Ziehen mit gedrückter Maustaste dreht die Kamera.');}
+function captureMouse(){if(!id||menuOpen()||document.pointerLockElement===cv)return;const lock=options=>cv.requestPointerLock?.(options);
+ try{const result=lock({unadjustedMovement:true});result?.catch?.(err=>{if(err?.name!=='NotSupportedError'){captureFailed();return;}try{lock()?.catch?.(captureFailed);}catch{captureFailed();}});}
+ catch{try{lock()?.catch?.(captureFailed);}catch{captureFailed();}}}
 $('captureMouse').onclick=captureMouse;
 
 const social=new SocialUI({send,emote,release:releaseInput,identity:()=>({id,room,token})});
@@ -132,7 +139,12 @@ function drawMap(){if(!state)return;const c=$('map'),g=c.getContext('2d'),scale=
 function sendInput(force=false,aim=false){if(!own||!id||state?.paused)return;let t=performance.now();if(!force&&t-lastInputAt<50)return;lastInputAt=t;const v=inputVector(keys,yaw,lastAim,aim);lastAim=v.a;send({t:'input',...v});}
 function emote(kind){if(!id||!own||state?.paused||own.knock>0||own.moving||own.y>.15||!EMOTES.includes(kind))return;send({t:'emote',kind});}
 for(const el of document.querySelectorAll('[data-emote]'))el.addEventListener('click',()=>{emote(el.dataset.emote);el.blur();});
-function action(kind){if(!id||!own||state?.paused||own.knock>0)return;sendInput(true,['throw','push','punch'].includes(kind));send({t:'action',kind});}
+// rc.8: the own punch animates at once (server still decides hits); outside the free
+// phases a short hint explains why Q does nothing instead of silently ignoring it.
+let localPunchAt=-1e9,punchHintAt=-1e9;
+function action(kind){if(!id||!own||state?.paused||own.knock>0)return;
+ if(kind==='punch'){const t=performance.now();if(!['lobby','free'].includes(state?.phase)){if(t-punchHintAt>5000){punchHintAt=t;toast('Boxen geht in der Lobby und in der Vorbereitung, nicht während einer Disziplin.');}return;}if(!own.seat&&own.y<.4&&t-localPunchAt>850)localPunchAt=t;}
+ sendInput(true,['throw','push','punch'].includes(kind));send({t:'action',kind});}
 window.addEventListener('keydown',e=>{
  if(!id)return;const code=e.code,typing=['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)||e.target.isContentEditable;
  if(code==='Escape'){if(document.pointerLockElement===cv)document.exitPointerLock();social.close();return;}
@@ -142,29 +154,32 @@ window.addEventListener('keydown',e=>{
  if(code==='KeyT'){e.preventDefault();if(!e.repeat)social.talk(true);return;}
  if(code==='KeyB'){e.preventDefault();if(!e.repeat)social.toggle('emotes');return;}
  if(state?.paused||menuOpen())return;
- if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD','KeyE','KeyQ','KeyF','KeyR','KeyV','KeyC','KeyG','KeyX','KeyH','KeyJ'].includes(code))e.preventDefault();keys.add(code);if(e.repeat)return;
+ if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD','KeyE','KeyQ','KeyF','KeyR','KeyV','KeyC','KeyG','KeyX','KeyH','KeyJ'].includes(code))e.preventDefault();const fresh=keys.press(code,e.timeStamp);if(e.repeat||!fresh)return;
  if(/^Digit[1-9]$/.test(code)){emote(EMOTES[Number(code.at(-1))-1]);return;}
  if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'].includes(code))sendInput(true);
  if(code==='Space')action('jump');if(code==='KeyE')action('interact');if(code==='KeyQ')action('punch');if(code==='KeyH')action('surprise');if(code==='KeyJ')action('horn');if(code==='KeyF'){action('throw');lastAutoShot=performance.now();}if(code==='KeyR')action('drop');if(code==='KeyC')action('sit');if(code==='KeyG')action('pickup');if(code==='KeyX')action('discardToy');if(code==='KeyV'){if(document.pointerLockElement===cv)document.exitPointerLock();else captureMouse();}
 });
-window.addEventListener('keyup',e=>{if(e.code==='KeyT')social.talk(false);keys.delete(e.code);sendInput(true)});
+window.addEventListener('keyup',e=>{if(e.code==='KeyT')social.talk(false);if(keys.release(e.code,e.timeStamp,MOVE_KEYS.includes(e.code)))sendInput(true);});
 window.addEventListener('blur',releaseInput);document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseInput();});
-// First click locks the mouse, never fires. Unlocked mode keeps UI accessible.
-// Middle-button drag is an alternative when pointer lock is unavailable.
+// A click on the world locks the mouse and never fires; dragging with the left or
+// middle button turns the camera without a lock (remote desktop, blocked capture).
 cv.addEventListener('mousedown',e=>{if(!id||menuOpen()||state?.paused)return;
  if(document.pointerLockElement===cv){if(e.button===0){firing=true;lastAutoShot=performance.now();action('throw');}else if(e.button===2)action('push');return;}
- if(e.button===1){e.preventDefault();drag=true;return;}if(e.button===0){captureMouse();return;}if(e.button===2)action('push');});
-window.addEventListener('mouseup',e=>{if(e.button===0)firing=false;if(e.button===1)drag=false;});
-document.addEventListener('mousemove',e=>{if(!id||menuOpen()||(!drag&&document.pointerLockElement!==cv))return;[yaw,pitch]=orbitInput(yaw,pitch,e.movementX||0,e.movementY||0,sensitivity,invert);});
+ if(e.button===1){e.preventDefault();drag=true;return;}if(e.button===0){clickDrag.down();return;}if(e.button===2)action('push');});
+window.addEventListener('mouseup',e=>{if(e.button===0){firing=false;if(clickDrag.up()==='click'&&id&&!menuOpen()&&!state?.paused)captureMouse();}if(e.button===1)drag=false;});
+document.addEventListener('mousemove',e=>{if(!id||menuOpen())return;let dx=e.movementX||0,dy=e.movementY||0;
+ if(document.pointerLockElement===cv){const f=filterMouse(mousePrev,dx,dy);mousePrev=f.previous;dx=f.dx;dy=f.dy;}
+ else if(!drag&&!clickDrag.move(dx,dy))return;
+ [yaw,pitch]=orbitInput(yaw,pitch,dx,dy,sensitivity,invert);});
 cv.addEventListener('wheel',e=>{if(!id||menuOpen())return;e.preventDefault();zoom=Math.max(3.8,Math.min(11,zoom+Math.sign(e.deltaY)*.6));},{passive:false});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
-document.addEventListener('pointerlockchange',()=>{const locked=document.pointerLockElement===cv;$('crosshair').hidden=!locked;$('captureMouse').hidden=locked;if(!locked)releaseInput();});
-document.addEventListener('pointerlockerror',()=>toast('Mausfang nicht verfügbar. Mittlere Maustaste zum Drehen.'));
+document.addEventListener('pointerlockchange',()=>{const locked=document.pointerLockElement===cv;$('crosshair').hidden=!locked;$('captureMouse').hidden=locked;mousePrev=0;clickDrag.cancel();if(!locked){lastUnlock=performance.now();releaseInput();}});
+document.addEventListener('pointerlockerror',captureFailed);
 function label(key,text,station=false){let map=station?stationLabels:labels;if(!map.has(key)){let l=element('div','world-label'+(station?' station':''));$('labels').append(l);map.set(key,l);}let l=map.get(key);if(l.textContent!==text)l.textContent=text;return l;}
 function posLabel(l,p){if(!p||p[0]<-70||p[0]>innerWidth+70||p[1]<-40||p[1]>innerHeight+40){l.hidden=true;return;}l.hidden=false;l.style.transform=`translate3d(${Math.round(p[0])}px,${Math.round(p[1])}px,0) translate(-50%,-100%)`;}
 function frame(t){let dt=Math.min(.1,(t-lastFrame)/1000);lastFrame=t;frameTime+=dt;let eye,at;const displayTime=t-125;
  if(own?.toy==='snowstorm'&&(keys.has('KeyF')||firing)&&!state?.paused&&t-lastAutoShot>=130){lastAutoShot=t;action('throw');}
- for(const p of actors.values()){const since=Math.max(0,(t-p.received)/1000);p.shotPose=Math.max(0,1-(t-(p.shotAt||-1e5))/230);p.punch=Math.max(0,(p.punchStart||0)-since);p.knock=Math.max(0,(p.knockStart||0)-since);p.emoteAge=Math.min(EMOTE_SECONDS,(p.emoteStartAge||0)+Math.max(0,(t-p.received)/1000));if(p.emoteAge>=EMOTE_SECONDS)p.emote='';if(p.seat){p.x=p.tx;p.z=p.tz;p.y=p.ty;p.a=p.ta;p.moving=false;}else if(p.id===id&&ws?.readyState===WebSocket.OPEN&&!state?.paused&&!p.knock){const input=inputVector(keys,yaw,lastAim);p.running=input.run;predict(p,input,dt,t,ping,state?.modifier==='turbo'?1.25:1,state?.phase==='contest'&&state?.game==='ice'&&Math.hypot(p.x-36,p.z-34)<12&&p.y<.15);if(p.moving)p.emote='';}else{let v=sample(p.history,displayTime);if(v){p.x=v.x;p.z=v.z;p.y=v.y;p.a=v.a;}}}
+ for(const p of actors.values()){const since=Math.max(0,(t-p.received)/1000);p.shotPose=Math.max(0,1-(t-(p.shotAt||-1e5))/230);p.punch=Math.max(0,(p.punchStart||0)-since);if(p.id===id)p.punch=Math.max(p.punch,.38-(t-localPunchAt)/1000);p.knock=Math.max(0,(p.knockStart||0)-since);p.emoteAge=Math.min(EMOTE_SECONDS,(p.emoteStartAge||0)+Math.max(0,(t-p.received)/1000));if(p.emoteAge>=EMOTE_SECONDS)p.emote='';if(p.seat){p.x=p.tx;p.z=p.tz;p.y=p.ty;p.a=p.ta;p.moving=false;}else if(p.id===id&&ws?.readyState===WebSocket.OPEN&&!state?.paused&&!p.knock){const input=inputVector(keys,yaw,lastAim);p.running=input.run;predict(p,input,dt,t,ping,state?.modifier==='turbo'?1.25:1,state?.phase==='contest'&&state?.game==='ice'&&Math.hypot(p.x-36,p.z-34)<12&&p.y<.15);if(p.moving)p.emote='';}else{let v=sample(p.history,displayTime);if(v){p.x=v.x;p.z=v.z;p.y=v.y;p.a=v.a;}}}
  const visibleShots=shots.map(s=>{let v=sample(shotHistory.get(s[0])||[],displayTime);return v?[s[0],v.x,v.z,v.y,s[4]]:s;});stats(t);
  const belt=(state?.belt||[]).map(q=>{const v=sample(beltHistory.get(q[0])||[],displayTime);return v?[q[0],q[1],v.x,v.z,q[4]]:q;});
  if(own&&id){sendInput();const indoor=WORLD.buildings.some(b=>b[7]&&inside(own.x,own.z,b,.8));cam=orbitCamera(cam,own,yaw,pitch,zoom,indoor,dt);eye=cam.eye;at=cam.at;if(scareUntil>t&&!reducedMotion){const k=(scareUntil-t)/1100*.11;eye=[eye[0]+Math.sin(t*.09)*k,eye[1]+Math.sin(t*.13)*k,eye[2]+Math.cos(t*.11)*k];}
