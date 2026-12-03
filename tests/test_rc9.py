@@ -302,5 +302,25 @@ class EmoteClockBoundaries(unittest.TestCase):
             self.assertTrue(p.set_emote('dance', t + s.EMOTE_COOLDOWN), t)
 
 
+class CooldownDeadlines(unittest.TestCase):
+    """The fix PR for the emote then failed in CI on the party horn (3 s cooldown, probed
+    at exactly t+3). All server cooldowns and lifetimes compare deadlines now."""
+
+    def test_horn_cooldown_ends_exactly(self):
+        traps = EmoteClockBoundaries.rounding_traps(3)
+        self.assertTrue(traps)
+        for t in traps:
+            p = s.Player('A', None, WS()); r = s.Room('ABCDE', p, 30)
+            r.horn(p, t); r.horn(p, t + 1); self.assertEqual(len(r.sfx), 1, t)
+            r.horn(p, t + 3); self.assertEqual(len(r.sfx), 2, t)
+
+    def test_no_elapsed_time_comparisons_in_server(self):
+        # "t-start<d" rounds differently from "start+d" at the boundary; use "t<start+d".
+        import re
+        code = [l for l in (pathlib.Path(s.__file__).read_text(encoding='utf-8')).splitlines() if not l.lstrip().startswith('#')]
+        elapsed = re.compile(r"(?<![A-Za-z_0-9.\]])(?:t|now\(\))\s*-\s*[A-Za-z_][A-Za-z_0-9.]*(?:\[[^\]]*\])?\s*(?:<=|>=|<|>)")
+        self.assertEqual([l.strip()[:80] for l in code if elapsed.search(l)], [])
+
+
 if __name__ == '__main__':
     unittest.main()

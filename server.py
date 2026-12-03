@@ -356,7 +356,7 @@ class Room:
   best=min(q.trail,key=lambda e:abs(e[0]-when),default=None)
   return (best[1],best[2],best[3]) if best and abs(best[0]-when)<=.08 else None
  def punch(self,p,t):
-  if not self.chaos_allowed() or p.seat or p.y>.4 or t<p.knock_until or t-p.last_punch<.85: return
+  if not self.chaos_allowed() or p.seat or p.y>.4 or t<p.knock_until or t<p.last_punch+.85: return
   p.last_punch=t; p.punch_until=t+PUNCH_SECONDS; p.emote=''; dx,dz=math.sin(p.a),math.cos(p.a)
   self.sound('punch',p.x,p.z,t,p.id)
   targets=[]
@@ -372,17 +372,17 @@ class Room:
   d,_,q,hx,hz=min(targets,key=lambda v:(v[0],v[1])); p.a=math.atan2(hx,hz)%math.tau; dx,dz=hx/d,hz/d; q.knock_until=t+KNOCK_SECONDS; q.protect_until=t+2.0; q.punch_until=0.; q.emote=''; q.work=0.; q.work_station=''; q.kx=clamp(q.kx+dx*10,-12,12); q.kz=clamp(q.kz+dz*10,-12,12)
   self.sound('bonk',q.x,q.z,t,p.id,q.id)
  def horn(self,p,t):
-  if not self.chaos_allowed() or t-p.last_horn<3 or t<p.knock_until: return
+  if not self.chaos_allowed() or t<p.last_horn+3 or t<p.knock_until: return
   p.last_horn=t; eid=self.sound('horn',p.x,p.z,t,p.id); self.burst(p.x,p.z,t,eid)
  def surprise(self,p,t):
-  if not self.chaos_allowed() or p.seat or p.item!='gift' or t-p.last_surprise<2 or t<p.knock_until: return
+  if not self.chaos_allowed() or p.seat or p.item!='gift' or t<p.last_surprise+2 or t<p.knock_until: return
   p.last_surprise=t; p.item=''; p.emote=''; kind=random.choice(('confetti','spring','bonus'))
   if kind=='spring': p.vy=max(p.vy,9.0)
   elif kind=='bonus': p.toy=random.choice(tuple(TOYS)); p.ammo=TOYS[p.toy][0]
   eid=self.sound('surpriseConfetti' if kind=='confetti' else kind,p.x,p.z,t,p.id); self.burst(p.x,p.z,t,eid)
  def bounce_tick(self,p,t):
   on=any((p.x-x)**2+(p.z-z)**2<1.35**2 for x,z in BOUNCE_PADS) if self.chaos_allowed() else False
-  if on and not p.pad_inside and not p.seat and t>=p.knock_until and p.y<=.08 and p.vy<=0 and t-p.last_bounce>=2:
+  if on and not p.pad_inside and not p.seat and t>=p.knock_until and p.y<=.08 and p.vy<=0 and t>=p.last_bounce+2:
    p.last_bounce=t; p.vy=10.4; p.emote=''; eid=self.sound('springpad',p.x,p.z,t,p.id); self.burst(p.x,p.z,t,eid)
   p.pad_inside=on
  def seed_props(self):
@@ -401,8 +401,8 @@ class Room:
  def chat_message(self,p,text,t):
   if not isinstance(text,str): return False
   text=''.join(c for c in text if c.isprintable()).strip()[:240]
-  p.chat_times=[a for a in p.chat_times if t-a<10]
-  if not text or len(p.chat_times)>=5 or t-p.last_chat<.7: return False
+  p.chat_times=[a for a in p.chat_times if t<a+10]
+  if not text or len(p.chat_times)>=5 or t<p.last_chat+.7: return False
   p.last_chat=t; p.chat_times.append(t); self.chat_seq+=1
   self.chat.append([self.chat_seq,p.id,p.name,text]); self.chat=self.chat[-200:]; return True
  def seed_toys(self):
@@ -415,7 +415,7 @@ class Room:
     self.toy_seq+=1; self.toys.append([self.toy_seq,x,z,kind]); return
  def toy_allowed(self): return self.phase in ('lobby','free') or (self.phase=='contest' and self.game=='snowballs')
  def pickup_toy(self,p,t):
-  if not self.toy_allowed() or p.seat or p.y>.15 or t-p.last_action<.33: return
+  if not self.toy_allowed() or p.seat or p.y>.15 or t<p.last_action+.33: return
   q=min((q for q in self.toys if (p.x-q[1])**2+(p.z-q[2])**2<2.2**2 and clear_line(p.x,p.z,q[1],q[2])),key=lambda q:(p.x-q[1])**2+(p.z-q[2])**2,default=None)
   if q is not None:
    self.toys.remove(q); p.toy=q[3]; p.ammo=TOYS[p.toy][0]; p.last_action=t; self.spawn_toy(q[3])
@@ -428,7 +428,7 @@ class Room:
     if not blocked(nx,nz): p.x,p.z=nx,nz; break
   p.kx=p.kz=p.mx=p.mz=0.
  def sit(self,p,t):
-  if t-p.last_seat<.35: return
+  if t<p.last_seat+.35: return
   p.last_seat=t
   if p.seat: self.stand(p); return
   if self.phase not in ('lobby','free') or p.y>.15 or p.item or p.work: return
@@ -468,7 +468,7 @@ class Room:
    self.emit('👹 Der Krampus ist im Dorf! Renn mit Shift, flüchte ins Haus oder auf eine Bank – Schneebälle (F) vertreiben ihn.')
    self.sound('krampusRoar',x,z,t)
    return
-  if t-k['born']<1.2: return  # still climbing out of the snow
+  if t<k['born']+1.2: return  # still climbing out of the snow
   if not k['flee'] and t>=k['until']:
    k['flee']=True; k['path']=[]; k['target']=''; self.emit('👹 Der Krampus zieht weiter.')
   if k['flee']:
@@ -515,7 +515,7 @@ class Room:
   if q.item=='gift': self.add_prop(q.x,q.z)
   q.item=''; k['target']=''; k['path']=[]; k['caught']+=1
   self.sound('krampusCatch',q.x,q.z,t,'',q.id)
-  if t-self.last_krampus_emit>4: self.last_krampus_emit=t; self.emit(f'👹 Der Krampus hat {q.name} erwischt!')
+  if t>self.last_krampus_emit+4: self.last_krampus_emit=t; self.emit(f'👹 Der Krampus hat {q.name} erwischt!')
  def krampus_hit(self,k,s,t):
   k['hits']+=1; k['hitters'][s[1]]=k['hitters'].get(s[1],0)+1
   self.sound('snowhit' if s[8]!='gift' else 'giftpop',s[2],s[3],t,s[1])
@@ -531,7 +531,7 @@ class Room:
  def scare_tick(self,t):
   if self.phase not in ('lobby','free','contest') or self.paused_at is not None or t<self.next_scare: return
   self.next_scare=t+random.uniform(50,110)
-  candidates=[p for p in self.players.values() if p.online and t-p.last_scare>240 and not p.scare_pending and not p.scare_off]
+  candidates=[p for p in self.players.values() if p.online and t>p.last_scare+240 and not p.scare_pending and not p.scare_off]
   if candidates:
    p=random.choice(candidates); p.last_scare=t; p.scare_pending=True
  def reset(self):
@@ -725,7 +725,7 @@ class Room:
    return
   if kind=='drop':
    p.work=0.; p.work_station=''
-   if t-p.last_action>=.33:
+   if t>=p.last_action+.33:
     if p.item=='gift' and self.phase in ('lobby','free'):
      if not any(clear_line(p.x,p.z,x,z) and self.add_prop(x,z) for x,z in [(p.x+.7*math.sin(p.a),p.z+.7*math.cos(p.a)),(p.x,p.z),(p.x-.7*math.sin(p.a),p.z-.7*math.cos(p.a))]): return
     p.item=''; p.last_action=t
@@ -734,7 +734,7 @@ class Room:
    if p.y<=ground_height(p.x,p.z,p.y)+.01: p.vy=(5.5 if self.modifier!='lowgravity' else 6.8)*(GINGERBREAD_JUMP if self.buffed(p,'gingerbread',t) else 1); p.emote=''
    return
   if kind=='push':
-   if t-p.last_push<1.1: return
+   if t<p.last_push+1.1: return
    p.emote=''; p.last_push=t; dx,dz=math.sin(p.a),math.cos(p.a)
    for q in self.players.values():
     if q is p or not q.online: continue
@@ -744,7 +744,7 @@ class Room:
   if kind=='throw':
    toy=p.toy if p.ammo>0 and self.toy_allowed() and p.toy in TOYS else ''
    _,cooldown,count,kindshot,speed=TOYS[toy] if toy else (0,.48,1,'snowball',21.)
-   if t-p.last_shot<cooldown or len(self.projectiles)+count>400: return
+   if t<p.last_shot+cooldown or len(self.projectiles)+count>400: return
    p.emote=''; p.last_shot=t; dx,dz=math.sin(p.a),math.cos(p.a)
    if not clear_line(p.x,p.z,p.x+dx*.9,p.z+dz*.9): return
    item=kindshot if toy else p.item if p.item and (self.phase!='contest' or self.game=='snowballs') else 'snowball'
@@ -759,7 +759,7 @@ class Room:
     self.shots+=1; self.projectiles.append([self.shots,p.id,p.x+dx*.9,p.z+dz*.9,p.y+1.15,dx*speed,dz*speed,2.1,item,0])
    if self.shots>before: self.sound(toy or ('giftthrow' if item=='gift' else 'throw'),p.x,p.z,t,p.id)
    return
-  if kind!='interact' or t-p.last_action<.33: return
+  if kind!='interact' or t<p.last_action+.33: return
   p.last_action=t
   if self.phase!='contest':
    if not p.item:
@@ -822,7 +822,7 @@ class Room:
  def stall_treat(self,p,t):
   # Market stalls only serve in lobby and preparation, once per cooldown per player.
   stall=nearest_stall(p.x,p.z)
-  if stall is None or not self.chaos_allowed() or t-p.last_stall<STALL_COOLDOWN: return False
+  if stall is None or not self.chaos_allowed() or t<p.last_stall+STALL_COOLDOWN: return False
   treat=stall[4]
   if treat=='gift':
    if p.item: return False
@@ -843,13 +843,13 @@ class Room:
   self.update_phase(t)
   for p in list(self.players.values()):
    if not p.online:
-    if self._started_us is None and t-p.offline>90: self.players.pop(p.id,None)
+    if self._started_us is None and t>p.offline+90: self.players.pop(p.id,None)
     continue
    if self.paused_at is not None: continue
    if p.seat:
     if abs(p.mx)+abs(p.mz)>.1 or abs(p.kx)+abs(p.kz)>1: self.stand(p)
     else: continue
-   if t-p.last_input>0.6: p.mx=p.mz=0; p.run=False
+   if t>p.last_input+0.6: p.mx=p.mz=0; p.run=False
    speed=(9.0 if p.run else 6.0)*(1.25 if self.modifier=='turbo' else 1)*(COCOA_SPEED if self.buffed(p,'cocoa',t) else 1)
    vx,vz=(0.,0.) if t<p.knock_until else (p.mx*speed,p.mz*speed)
    ice=self.phase=='contest' and self.game=='ice' and (p.x-36)**2+(p.z-34)**2<12**2 and p.y<.15
@@ -870,12 +870,12 @@ class Room:
     p.y=max(ground,p.y+p.vy*dt); p.vy-=(8 if self.modifier=='lowgravity' else 15)*dt
     if p.y==ground: p.vy=0
   hp=self.players.get(self.host)
-  if not hp or (not hp.online and t-hp.offline>45):
+  if not hp or (not hp.online and t>hp.offline+45):
    online=[p for p in self.players.values() if p.online]
    if online: self.host=min(online,key=lambda p:p.joined).id; self.emit('Neuer Gastgeber: '+self.players[self.host].name)
   if any(p.online for p in self.players.values()): self.last_active=t
   if self.paused_at is not None: return
-  self.scare_tick(t); self.gift_rain_tick(t); self.krampus_tick(t,dt); self.effects=[e for e in self.effects if t-e[3]<.8]; self.sfx=[e for e in self.sfx if t-e[6]<SFX_LIFETIME]
+  self.scare_tick(t); self.gift_rain_tick(t); self.krampus_tick(t,dt); self.effects=[e for e in self.effects if t<e[3]+.8]; self.sfx=[e for e in self.sfx if t<e[6]+SFX_LIFETIME]
   if self.phase=='contest' and self.game=='gifts': self.tick_belts(dt)
   # Spatial hash reduces projectile hit checks from all players to nearby cells.
   cells={}
@@ -890,7 +890,7 @@ class Room:
     if not (BOUNDS[0]<=s[2]<=BOUNDS[1] and BOUNDS[2]<=s[3]<=BOUNDS[3]) or s[7]<=0: hit=True; break
     if not clear_line(oldx,oldz,s[2],s[3]): hit=True; break
     k=self.krampus
-    if k and not k['flee'] and t-k['born']>=.6 and (k['x']-s[2])**2+(k['z']-s[3])**2<KRAMPUS_HIT_RADIUS**2 and s[4]<3.4:
+    if k and not k['flee'] and t>=k['born']+.6 and (k['x']-s[2])**2+(k['z']-s[3])**2<KRAMPUS_HIT_RADIUS**2 and s[4]<3.4:
      hit=True; self.krampus_hit(k,s,t); break
     cx,cz=math.floor(s[2]/3),math.floor(s[3]/3)
     candidates=(p for dx in (-1,0,1) for dz in (-1,0,1) for p in cells.get((cx+dx,cz+dz),()))
@@ -921,7 +921,7 @@ class Room:
   reveal=None
   if self.game=='quiz' and self.quiz_order and (self.phase=='contest' and self.quiz_index>0 or self.phase=='results'):
    i=min(4,self.quiz_index-1 if self.phase=='contest' else 4); q=self.quiz_order[i]; c=self.quiz_correct(q); reveal={'index':i,'choice':c,'answer':self.quiz_answers(q)[c]}
-  return {'t':'state','room':self.code,'host':self.host,'duration':self.duration,'phase':self.phase,'game':self.game,'round':self.round+1,'rounds':self.duration//5,'remaining':seconds_left(end_us,t_us),'phaseRemaining':seconds_left(self._round_end_us,t_us) if self.phase not in ('lobby','final') else 0,'p':[p.data(t) for p in self.players.values()],'shots':[[s[0],round(s[2],2),round(s[3],2),round(s[4],2),s[8]] for s in self.projectiles],'stars':self.stars,'result':self.last_result,'events':self.events,'eventSeq':self.event_seq,'paused':self.paused_at is not None,'locked':self.locked,'mode':self.mode,'playlist':self.playlist,'weather':self.weather,'modifier':self.modifier,'quiz':question,'quizReveal':reveal,'props':self.props if self.phase in ('lobby','free') else [],'finalResults':self.final_results if self.phase=='final' else [],'ornaments':self.ornaments if self.phase=='contest' and self.game=='tree' else [],'belt':[[q[0],q[1],round(q[2],2),q[3],q[4]] for q in self.belt_items] if self.phase=='contest' and self.game=='gifts' else [],'treeDecorations':self.tree_decorations if self.game=='tree' and self.phase in ('contest','results') else [],'treeProgress':min(72,self.tree_count) if self.game=='tree' and self.phase in ('contest','results') else 0,'confetti':[[eid,x,z,round(max(0,t-born),2)] for eid,x,z,born in self.effects if t-born<.8],'toyLoot':self.toys if self.toy_allowed() else [],'pads':BOUNCE_PADS if self.chaos_allowed() else [],'sfx':[e[:6] for e in self.sfx if 0<=t-e[6]<SFX_LIFETIME],'chat':self.chat[-60:],'voiceActive':[q.player.id for q in self.voice_peers.values() if q.player.online and now()-q.last<.5],'progress':{p.id:[p.checkpoint,p.answered,p.answer] for p in self.players.values()} if self.game in ('race','quiz') else {},'teamMode':self.team_mode,'teams':self.team_rows(),'teamRound':self.team_round if self.phase in ('results','final') else [],'finalTeams':self.final_teams if self.phase=='final' else [],'krampus':self.krampus_data(t),'stretch':self.stretch}
+  return {'t':'state','room':self.code,'host':self.host,'duration':self.duration,'phase':self.phase,'game':self.game,'round':self.round+1,'rounds':self.duration//5,'remaining':seconds_left(end_us,t_us),'phaseRemaining':seconds_left(self._round_end_us,t_us) if self.phase not in ('lobby','final') else 0,'p':[p.data(t) for p in self.players.values()],'shots':[[s[0],round(s[2],2),round(s[3],2),round(s[4],2),s[8]] for s in self.projectiles],'stars':self.stars,'result':self.last_result,'events':self.events,'eventSeq':self.event_seq,'paused':self.paused_at is not None,'locked':self.locked,'mode':self.mode,'playlist':self.playlist,'weather':self.weather,'modifier':self.modifier,'quiz':question,'quizReveal':reveal,'props':self.props if self.phase in ('lobby','free') else [],'finalResults':self.final_results if self.phase=='final' else [],'ornaments':self.ornaments if self.phase=='contest' and self.game=='tree' else [],'belt':[[q[0],q[1],round(q[2],2),q[3],q[4]] for q in self.belt_items] if self.phase=='contest' and self.game=='gifts' else [],'treeDecorations':self.tree_decorations if self.game=='tree' and self.phase in ('contest','results') else [],'treeProgress':min(72,self.tree_count) if self.game=='tree' and self.phase in ('contest','results') else 0,'confetti':[[eid,x,z,round(max(0,t-born),2)] for eid,x,z,born in self.effects if t<born+.8],'toyLoot':self.toys if self.toy_allowed() else [],'pads':BOUNCE_PADS if self.chaos_allowed() else [],'sfx':[e[:6] for e in self.sfx if 0<=t<e[6]+SFX_LIFETIME],'chat':self.chat[-60:],'voiceActive':[q.player.id for q in self.voice_peers.values() if q.player.online and now()<q.last+.5],'progress':{p.id:[p.checkpoint,p.answered,p.answer] for p in self.players.values()} if self.game in ('race','quiz') else {},'teamMode':self.team_mode,'teams':self.team_rows(),'teamRound':self.team_round if self.phase in ('results','final') else [],'finalTeams':self.final_teams if self.phase=='final' else [],'krampus':self.krampus_data(t),'stretch':self.stretch}
 
 async def send(ws,obj):
  if not ws.closed: await ws.send_str(json.dumps(obj,separators=(',',':'),ensure_ascii=False))
@@ -945,7 +945,7 @@ async def socket(request):
   async for msg in ws:
    if msg.type!=WSMsgType.TEXT: continue
    t=now()
-   if t-window>1: window=t; count=0
+   if t>window+1: window=t; count=0
    count+=1
    if count>65: continue
    try: m=json.loads(msg.data)
@@ -997,7 +997,7 @@ async def socket(request):
     # Personal Krampus switch: never chased by the roaming Krampus, never jump-scared.
     p.scare_off=m.get('scareOff') is True
     if p.scare_off and room.krampus and room.krampus['target']==p.id: room.krampus['target']=''; room.krampus['path']=[]
-   elif cmd=='report' and room.phase=='final' and t-p.last_report>=1:
+   elif cmd=='report' and room.phase=='final' and t>=p.last_report+1:
     p.last_report=t
     await send(ws,{'t':'report','room':room.code,'durationMinutes':room.duration,'rounds':room.history,'results':[{k:v for k,v in q.items() if k!='id'} for q in room.final_results],'teams':room.final_teams})
    elif p.id==room.host:
@@ -1054,7 +1054,7 @@ async def loop(app):
   t=now(); dt=min(.12,max(.001,t-last)); last=t
   for code,r in list(ROOMS.items()):
    r.tick(t,dt)
-   if not r.players or t-r.last_active>300: ROOMS.pop(code,None)
+   if not r.players or t>r.last_active+300: ROOMS.pop(code,None)
   if t>=next_snap:
    next_snap=t+SNAP-.005
    for r in list(ROOMS.values()):
