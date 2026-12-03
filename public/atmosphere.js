@@ -29,11 +29,26 @@ export function splitByColors(geometry,colors){
 // Lighting budget: lit snow should land near 1.0 (hemi + sun * cos), shadowed snow
 // near 0.7, otherwise the sum saturates and real-time shadows become invisible.
 export const SKY=Object.freeze({
- day:{zenith:'#4f86cc',upper:'#8db8e3',horizon:'#dcebf4',fog:'#cfe0ec',fogStart:55,fogEnd:150,hemi:.56,hemiColor:'#ffffff',ground:'#a7b9cc',sun:[-.45,-1,.35],sunColor:'#fff3dc',sunPower:.62,shadow:.32,glow:.15,halo:0,stars:0,aurora:0,exposure:1.16},
- twilight:{zenith:'#1b2a5e',upper:'#55589a',horizon:'#f2a27c',fog:'#9a9cc4',fogStart:48,fogEnd:140,hemi:.62,hemiColor:'#e9e2ff',ground:'#8a8fbf',sun:[-.8,-.5,.3],sunColor:'#ffbd8c',sunPower:.78,shadow:.3,glow:.75,halo:.55,stars:.45,aurora:.55,exposure:1.16},
- night:{zenith:'#03071a',upper:'#0d1a3e',horizon:'#2a4a82',fog:'#263b62',fogStart:40,fogEnd:125,hemi:.44,hemiColor:'#b4c4ff',ground:'#3a4c7c',sun:[.35,-.9,-.45],sunColor:'#a9c0ff',sunPower:.42,shadow:.35,glow:1,halo:1,stars:1,aurora:1,exposure:1.18},
+ day:{zenith:'#3f7fd0',upper:'#86b6ea',horizon:'#dcecf6',fog:'#c6dbee',fogStart:55,fogEnd:150,hemi:.56,hemiColor:'#ffffff',ground:'#9fb3cc',sun:[-.45,-1,.35],sunColor:'#fff1d6',sunPower:.62,shadow:.32,glow:.15,halo:0,stars:0,aurora:0,exposure:1.2},
+ // rc.10: a saturated "blue hour" instead of pale lavender: cool sky light, warm low sun,
+ // a deep blue-violet fog. The complementary warm/cool split carries most of the depth.
+ twilight:{zenith:'#121a4a',upper:'#38408e',horizon:'#ff8f6a',fog:'#55639f',fogStart:42,fogEnd:135,hemi:.6,hemiColor:'#b3c3ff',ground:'#4b4f8c',sun:[-.8,-.5,.3],sunColor:'#ffab73',sunPower:.85,shadow:.3,glow:.8,halo:.7,stars:.45,aurora:.55,exposure:1.3},
+ night:{zenith:'#030820',upper:'#0c1d4a',horizon:'#24508f',fog:'#1f3566',fogStart:40,fogEnd:125,hemi:.46,hemiColor:'#a9bfff',ground:'#2f3f73',sun:[.35,-.9,-.45],sunColor:'#a9c0ff',sunPower:.45,shadow:.35,glow:1,halo:1,stars:1,aurora:1,exposure:1.3},
 });
 export function palette(weather){return SKY[weather]||SKY.twilight;}
+
+// rc.10: festive bulbs read as pastel once they glow. Strongly coloured triangles get
+// more saturation (luminance kept), warm-white windows and bulbs stay as they are.
+export function vivid(geometry,boost=1.7){
+ const a=geometry.a;
+ for(let i=0;i<a.length;i+=9){
+  const r=a[i+6],g=a[i+7],b=a[i+8],max=Math.max(r,g,b),min=Math.min(r,g,b);
+  if(max<=0||(max-min)/max<.4)continue;
+  const l=r*.299+g*.587+b*.114;
+  a[i+6]=clamp(l+(r-l)*boost,0,1);a[i+7]=clamp(l+(g-l)*boost,0,1);a[i+8]=clamp(l+(b-l)*boost,0,1);
+ }
+ return geometry;
+}
 
 // A unit dome; colors are recomputed per weather from the vertex height.
 export function skyDome(radius=180,segments=36,rings=18){

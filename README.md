@@ -1,6 +1,6 @@
 # Nordpol Chaos
 
-**Version 1.0.0-rc.9** – Release-Kandidat der Weihnachtsolympiade, selbst hostbares 3D-Multiplayer-Browsergame. Eigenständiges Design mit prozeduralen Modellen, ohne Original-Assets des Steam-Spiels.
+**Version 1.0.0-rc.10** – Release-Kandidat der Weihnachtsolympiade, selbst hostbares 3D-Multiplayer-Browsergame. Eigenständiges Design mit prozeduralen Modellen, ohne Original-Assets des Steam-Spiels.
 
 Ein verschneites Dorf, 4.608 zufällige Wichtel-Kombinationen, neun Disziplinen, freies Chaos und eine Gesamtwertung. Einladungslink statt Installation oder Accounts. Desktop-Browser, Tastatur und Maus. Bis zu 100 Plätze pro Raum; 100 simulierte WebSocket-Verbindungen wurden getestet, nicht 100 echte 3D-Browser über das Internet.
 
@@ -78,7 +78,17 @@ Alle Punktentscheidungen und Objektinteraktionen werden serverseitig geprüft. D
 | Sprachchat (nach Freigabe) | T gedrückt halten |
 | Raumchat | Enter |
 
-In Lobby und Vorbereitung gibt es synchronisierte, frei liegende Geschenke sowie die Geschenkekiste. Aufheben mit E, werfen mit F, ablegen mit R. Geschenke können nach dem Wurf wieder aufgesammelt werden, sofern Platz und Position gültig sind. Während Disziplinen bleiben Aufgabenobjekte an die Regeln gebunden. Die Ton-Taste schaltet Wind, Musik, Spielsignale und Waffensounds unabhängig vom Sprachchat an/aus; die Musiklautstärke hat einen eigenen Regler (🎵). Beim erstmaligen Raumbeitritt wird der Ton nach Möglichkeit per Benutzerinteraktion aktiviert; die persönliche Einstellung wird gespeichert. Grafikqualität (Niedrig/Mittel/Hoch), FPS und Ping sind im Spiel sichtbar.
+In Lobby und Vorbereitung gibt es synchronisierte, frei liegende Geschenke sowie die Geschenkekiste. Aufheben mit E, werfen mit F, ablegen mit R. Geschenke können nach dem Wurf wieder aufgesammelt werden, sofern Platz und Position gültig sind. Während Disziplinen bleiben Aufgabenobjekte an die Regeln gebunden. Die Ton-Taste schaltet Wind, Musik, Spielsignale und Waffensounds unabhängig vom Sprachchat an/aus; die Musiklautstärke hat einen eigenen Regler (🎵). Beim erstmaligen Raumbeitritt wird der Ton nach Möglichkeit per Benutzerinteraktion aktiviert; die persönliche Einstellung wird gespeichert. Grafikqualität (Niedrig/Mittel/Hoch), FPS und Ping sind im Spiel sichtbar. Die Steuerungshilfe unten links klappt nach 75 Sekunden ein; „Steuerung zeigen“ holt sie zurück, die Wahl wird gespeichert.
+
+## Look & Feel (rc.10)
+
+![Das Dorf zur blauen Stunde](preview/rc10-village.jpg)
+
+- **Oberfläche:** eigene runde Schriften (Fredoka, Nunito; SIL Open Font License, lokal ausgeliefert), Glas-Panels mit einheitlichem Stil, goldene Hauptknöpfe, Tastenkappen, Medaillen in der Gesamtwertung, Namensschilder als Pillen. Die Steuerungshilfe klappt nach der ersten Minute ein. Das Gastgeber-Panel schneidet keine Optionen mehr ab.
+- **Licht:** Farbkorrektur mit neutralem Tone-Mapping, kräftige „blaue Stunde“ statt Pastell, farbig leuchtende Lichterketten, warme Lichtkegel unter Laternen und am Baum, Lichthöfe (vorher unsichtbar), weiches Nordlicht.
+- **Welt:** Kopfsteinpflaster auf dem Dorfplatz, neuer Weihnachtsbaum mit Schneespitzen, Goldband, bunten Kugeln und facettiertem Stern, runde Schneeflocken.
+- **Wichtel:** runde Hosen und Stiefel, Fellsaum und Kragen, Haare und Augenbrauen, runder Umhang und Schürze. Weiterhin zufällig vom Server vergeben.
+- Spielregeln, Netzwerkprotokoll und Deployment sind unverändert.
 
 ## Teamgeist (rc.9)
 
@@ -226,4 +236,4 @@ GitHub Actions nutzt explizit Ubuntu 24.04 und die Node-24-Actions, prüft Regel
 - Release-Kandidat, keine belegte Produktionsreife. Echte 100-Browser-Internettests, vierstündiger Echtzeit-Soak-Test, ein menschlicher Hörtest der Musik und Tests auf dem Ziel-Unraid stehen noch aus. Der Babylon-Renderer von rc.7 wurde lokal mit Grafikkarte und im CI-Rauchtest geprüft.
 - Keine persistenten laufenden Partien; Container-Neustart beendet die Partie. Ergebnisexport nur aus der noch bestehenden Spielsitzung.
 - Grafik und Animationen sind einfache prozedurale Low-Poly-Modelle; keine vollständigen Ragdolls, Schlittenphysik, Mobile-Steuerung, Matchmaking oder gekauften Assets. Das frühere Konzeptbild ist ein Zielbild, kein Screenshot.
-- Keine fertige Open-Source-Lizenz festgelegt. Babylon.js-Lizenzhinweise befinden sich in `third-party/`.
+- Keine fertige Open-Source-Lizenz festgelegt. Babylon.js-Lizenzhinweise befinden sich in `third-party/`. Die Schriften Fredoka und Nunito stehen unter der SIL Open Font License 1.1; `npm run vendor` legt die Lizenztexte neben die Schriftdateien (`public/vendor/fonts/*-OFL.txt`).

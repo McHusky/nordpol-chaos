@@ -14,12 +14,16 @@ function mesh(fn){const g=new Mesh();fn(g);return g;}
 export function avatarMeshes(){
  const result=new Map();const put=(key,fn)=>result.set('elf:'+key,mesh(fn));
  put('shadow',g=>g.disk(0,0,0,.57,.45,'#9bb8c9',14));
- put('leg',g=>{g.box(0,-.17,0,.29,.36,.32,pants);g.smoothSphere(0,-.42,.09,.18,.19,.3,dark,8,4);g.box(0,-.31,0,.32,.11,.34,white);g.box(0,-.53,.1,.34,.06,.47,'#252938');});
+ // rc.10: rounded trousers, a fluffy cuff and a curled elf boot instead of stacked boxes.
+ put('leg',g=>{g.smoothSphere(0,-.15,0,.155,.22,.16,pants,10,6);g.smoothSphere(0,-.31,0,.185,.075,.185,white,10,4);g.smoothSphere(0,-.45,.07,.175,.125,.27,dark,10,6);g.smoothSphere(0,-.40,.30,.075,.075,.075,dark,8,4);g.smoothSphere(0,-.36,.355,.05,.05,.05,gold,6,4);g.smoothSphere(0,-.545,.08,.17,.03,.28,'#1f2230',12,4);});
  for(const c of COLORS){
-  put('coat:'+c,g=>{g.smoothSphere(0,.27,0,.51,.51,.36,c,12,6);g.cyl(0,.05,0,.45,.45,.12,dark,12);g.box(0,.06,.36,.22,.17,.07,gold);g.box(0,.06,.405,.1,.075,.025,dark);g.cyl(0,.55,0,.36,.36,.14,white,10);g.box(0,-.08,0,.75,.11,.54,white);for(let i=0;i<2;i++)g.smoothSphere(0,.23+i*.15,.35,.05,.05,.045,gold,6,3);});
-  put('arm:'+c,g=>{g.smoothSphere(0,-.15,0,.17,.24,.17,c,8,5);g.cyl(0,-.33,0,.145,.145,.11,white,8);g.smoothSphere(0,-.43,.015,.15,.145,.14,dark,8,4);g.smoothSphere(.10,-.40,.05,.07,.08,.08,dark,6,3);});
+  // rc.10: a round coat with soft fur trims (hem and collar) and a buckled belt, no box edges.
+  put('coat:'+c,g=>{g.smoothSphere(0,.27,0,.51,.52,.37,c,16,8);g.smoothSphere(0,.05,0,.47,.07,.355,dark,16,4);g.smoothSphere(0,.06,.35,.12,.1,.04,gold,8,4);g.smoothSphere(0,.06,.385,.06,.05,.012,dark,6,3);g.smoothSphere(0,.55,0,.37,.1,.31,white,14,5);g.smoothSphere(0,-.08,0,.53,.105,.41,white,16,5);for(let i=0;i<2;i++)g.smoothSphere(0,.23+i*.15,.355,.05,.05,.045,gold,8,4);});
+  put('arm:'+c,g=>{g.smoothSphere(0,-.15,0,.17,.24,.17,c,10,6);g.smoothSphere(0,-.33,0,.165,.065,.165,white,10,4);g.smoothSphere(0,-.43,.015,.15,.145,.14,dark,8,4);g.smoothSphere(.10,-.40,.05,.07,.08,.08,dark,6,3);});
  }
- for(const s of SKINS){put('head:'+s,g=>{g.smoothSphere(0,0,0,.415,.405,.37,s,12,7);for(const q of [-1,1]){g.smoothSphere(q*.40,-.01,0,.13,.16,.12,s,8,4);g.smoothSphere(q*.15,.045,.335,.059,.079,.047,'#27354a',8,4);g.smoothSphere(q*.15+.015,.068,.37,.017,.021,.015,white,5,3);g.smoothSphere(q*.23,-.10,.305,.075,.049,.045,'#d78479',6,3);}g.smoothSphere(0,-.035,.365,.084,.067,.083,s,8,4);g.box(0,-.16,.348,.12,.028,.045,'#713c38');});}
+ // rc.10: hair covers the back of the head, so elves seen from behind are no bald skin-coloured ball.
+ const hair=['#7a4a2a','#3b2a20','#2a1d17','#1d1512','#c98b4a','#4a2e22'];
+ for(const [i,s] of SKINS.entries()){put('head:'+s,g=>{g.smoothSphere(0,0,0,.415,.405,.37,s,12,7);g.smoothSphere(0,.035,-.075,.43,.385,.335,hair[i],12,7);for(const q of [-1,1])g.smoothSphere(q*.15,.155,.33,.075,.022,.03,hair[i],6,3);for(const q of [-1,1]){g.smoothSphere(q*.40,-.01,0,.13,.16,.12,s,8,4);g.smoothSphere(q*.15,.045,.335,.059,.079,.047,'#27354a',8,4);g.smoothSphere(q*.15+.015,.068,.37,.017,.021,.015,white,5,3);g.smoothSphere(q*.23,-.10,.305,.075,.049,.045,'#d78479',6,3);}g.smoothSphere(0,-.035,.365,.084,.067,.083,s,8,4);g.box(0,-.16,.348,.12,.028,.045,'#713c38');});}
  // Hat colors are deliberately fixed; the chosen coat color remains visible.
  put('hat:elf',g=>{g.cyl(0,.01,0,.46,.46,.13,'#f3d16f',12);g.cyl(0,.30,0,.43,.025,.59,'#287d59',12);g.smoothSphere(0,.61,0,.105,.105,.105,gold,8,4);});
  put('hat:santa',g=>{g.cyl(0,.01,0,.47,.47,.15,white,12);g.cyl(0,.27,0,.43,.12,.48,'#c74345',12);g.smoothSphere(.04,.51,0,.15,.12,.15,'#c74345',8,4);g.smoothSphere(.14,.55,.01,.14,.14,.14,white,8,5);});
@@ -30,10 +34,10 @@ export function avatarMeshes(){
  put('hat:penguin',g=>{g.smoothSphere(0,.11,0,.48,.27,.42,'#263744',12,6);g.smoothSphere(0,.08,.28,.30,.23,.17,white,10,5);for(const q of [-1,1])g.smoothSphere(q*.12,.17,.42,.045,.045,.04,dark,6,3);g.smoothSphere(0,.03,.43,.11,.07,.10,'#ed9a38',6,4);});
  put('hat:tree',g=>{for(let i=0;i<3;i++)g.cyl(0,.10+i*.18,0,.47-i*.12,.05,.38,'#3a9060',9);g.smoothSphere(0,.63,0,.12,.12,.12,gold,7,4);for(let i=0;i<5;i++){const a=i*2.4;g.smoothSphere(Math.sin(a)*.30,.12+i*.07,Math.cos(a)*.30,.075,.075,.075,i%2?gold:'#d44550',6,3);}});
  put('outfit:scarf',g=>{g.cyl(0,.60,0,.40,.40,.19,'#cf4352',12);g.box(.23,.36,.33,.23,.47,.12,'#cf4352');for(let i=0;i<3;i++)g.box(.23,.17+i*.12,.40,.24,.05,.04,'#fff0c9');});
- put('outfit:baker',g=>{g.box(0,.22,.35,.60,.69,.07,'#f9e3c2');g.box(0,.04,.41,.38,.26,.055,'#b67d50');g.box(0,.39,.39,.48,.06,.04,'#d66e64');g.box(-.20,.50,.29,.07,.30,.10,'#fff7dd');g.box(.20,.50,.29,.07,.30,.10,'#fff7dd');});
+ put('outfit:baker',g=>{g.smoothSphere(0,.2,.33,.33,.4,.06,'#f9e3c2',12,6);g.smoothSphere(0,.04,.39,.19,.12,.03,'#b67d50',10,4);g.box(0,.39,.39,.48,.06,.04,'#d66e64');g.box(-.20,.50,.29,.07,.30,.10,'#fff7dd');g.box(.20,.50,.29,.07,.30,.10,'#fff7dd');});
  put('outfit:reindeer',g=>{g.smoothSphere(0,.27,.25,.40,.46,.16,'#a16c46',12,6);g.smoothSphere(0,.27,.38,.27,.37,.075,'#e7c39a',10,5);g.cyl(0,.56,0,.38,.38,.13,'#935640',10);g.smoothSphere(0,.46,.37,.09,.09,.08,gold,8,4);});
  put('outfit:snowman',g=>{g.smoothSphere(0,.26,.12,.48,.47,.32,'#f0f8ff',12,6);for(let i=0;i<3;i++)g.smoothSphere(0,.08+i*.18,.43,.060,.060,.04,'#343747',7,4);g.cyl(0,.60,0,.40,.40,.16,'#559ed2',10);});
- put('outfit:royal',g=>{g.box(0,.23,-.27,.85,.77,.13,'#783e76');g.box(0,-.12,-.29,.87,.10,.14,gold);g.cyl(0,.58,0,.42,.42,.17,'#a44b88',12);for(const q of [-1,1])g.smoothSphere(q*.39,.51,0,.19,.09,.22,gold,8,4);g.smoothSphere(0,.49,.33,.10,.10,.07,'#f7d15e',7,4);});
+ put('outfit:royal',g=>{g.smoothSphere(0,.2,-.3,.47,.5,.085,'#783e76',14,6);g.smoothSphere(0,-.16,-.3,.44,.05,.1,gold,12,4);g.cyl(0,.58,0,.42,.42,.17,'#a44b88',12);for(const q of [-1,1])g.smoothSphere(q*.39,.51,0,.19,.09,.22,gold,8,4);g.smoothSphere(0,.49,.33,.10,.10,.07,'#f7d15e',7,4);});
  return result;
 }
 // Compose yaw about world Y, then local Z roll, then local X pitch. Column-major.
