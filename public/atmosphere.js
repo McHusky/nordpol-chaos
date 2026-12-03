@@ -115,3 +115,21 @@ export function breathPuffs(actors,t,eye,limit=60){
  }
  return out;
 }
+
+// Gift rain (rc.8): props that appear several at once fall from the sky for a moment.
+// Single gifts (dropped by a player) and the props present when joining appear instantly.
+export const GIFT_FALL_SECONDS=.9, GIFT_FALL_HEIGHT=9;
+export class FallingGifts{
+ constructor(){this.seen=new Map();this.maxSeq=-1;}
+ update(props,t){
+  const fresh=props.filter(([seq])=>seq>this.maxSeq);
+  const animate=this.maxSeq>=0&&fresh.length>=3;
+  for(const [seq] of props)if(!this.seen.has(seq))this.seen.set(seq,animate?t:-1e9);
+  for(const [seq] of props)this.maxSeq=Math.max(this.maxSeq,seq);
+  if(this.maxSeq<0)this.maxSeq=0;
+  if(this.seen.size>props.length+64){const keep=new Set(props.map(p=>p[0]));for(const k of this.seen.keys())if(!keep.has(k))this.seen.delete(k);}
+ }
+ // Height above the resting position and a spin angle while falling.
+ offset(seq,t){const age=t-(this.seen.get(seq)??-1e9);if(!(age<GIFT_FALL_SECONDS))return [0,0];const k=1-Math.max(0,age)/GIFT_FALL_SECONDS;return [GIFT_FALL_HEIGHT*k*k,k*6+seq*1.7];}
+ clear(){this.seen.clear();this.maxSeq=-1;}
+}

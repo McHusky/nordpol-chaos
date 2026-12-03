@@ -174,6 +174,11 @@ GINGERBREAD_JUMP=1.3
 BELLS=[tuple(b) for b in WORLD['bells']]
 ALL_BELLS=(1<<len(BELLS))-1
 BELL_REACH=1.5
+# Gift rain (rc.8): now and then, gifts drop onto the village square in lobby and
+# preparation. Bounded by the 40-prop cap; gifts are ordinary pick-up props.
+GIFT_RAIN_FIRST=(60.,120.)
+GIFT_RAIN_EVERY=(150.,240.)
+GIFT_RAIN_COUNT=10
 STALLS=[(x,z,w,d,STALL_TREATS[i%len(STALL_TREATS)]) for i,(x,z,w,d,*_) in enumerate(q for q in WORLD['props'] if q[6]=='stall')]
 # Clear, walkable locations away from existing competition stations.
 BOUNCE_PADS=((-53,-40),(50,21),(-22,38),(20,-10))
@@ -266,7 +271,7 @@ class Room:
   self.code=code; self.players={p.id:p}; self.host=p.id; self.duration=duration
   self._started_us=None; self.phase='lobby'; self.round=-1; self.game='tree'; self.projectiles=[]; self.stars=[]
   self.last_active=now(); self._round_end_us=0; self.events=[]; self.shots=0; self.last_awarded=-1
-  self.last_result=[]; self.paused_at=None; self.locked=False; self.mode='classic'; self.playlist=list(GAMES); self.schedule=[]; self.quiz_order=[]; self.quiz_index=-1; self.quiz_seen=set(); self.quiz_perm={}; self.event_seq=0; self.weather='twilight'; self.modifier='normal'; self.history=[]; self.final_results=[]; self.props=[]; self.prop_seq=0; self.ornaments=[]; self.belt_items=[]; self.belt_seq=0; self.tree_count=0; self.tree_decorations=[]; self.seed_props(); self.voice_peers={}; self.chat=[]; self.chat_seq=0; self.last_chat_sent=0; self.toys=[]; self.toy_seq=0; self.next_scare=now()+random.uniform(45,100); self.effects=[]; self.sfx=[]; self.sfx_seq=0; self.last_sfx_sent=0; self.seed_toys()
+  self.last_result=[]; self.paused_at=None; self.locked=False; self.mode='classic'; self.playlist=list(GAMES); self.schedule=[]; self.quiz_order=[]; self.quiz_index=-1; self.quiz_seen=set(); self.quiz_perm={}; self.event_seq=0; self.weather='twilight'; self.modifier='normal'; self.history=[]; self.final_results=[]; self.props=[]; self.prop_seq=0; self.ornaments=[]; self.belt_items=[]; self.belt_seq=0; self.tree_count=0; self.tree_decorations=[]; self.seed_props(); self.voice_peers={}; self.chat=[]; self.chat_seq=0; self.last_chat_sent=0; self.toys=[]; self.toy_seq=0; self.next_scare=now()+random.uniform(45,100); self.next_gift_rain=now()+random.uniform(*GIFT_RAIN_FIRST); self.effects=[]; self.sfx=[]; self.sfx_seq=0; self.last_sfx_sent=0; self.seed_toys()
  @property
  def started(self):
   return None if self._started_us is None else self._started_us/CLOCK_SCALE
@@ -370,6 +375,17 @@ class Room:
   choices=[q for q in SEATS if q[0] not in occupied and not blocked(q[1],q[3]) and (p.x-q[1])**2+(p.z-q[3])**2<1.6**2 and clear_line(p.x,p.z,q[1],q[3])]
   if choices:
    seat,x,z,_=min(choices,key=lambda q:(p.x-q[1])**2+(p.z-q[3])**2); p.seat=seat; p.x,p.z,p.a=x,z,0.; p.mx=p.mz=p.kx=p.kz=p.y=p.vy=0.; p.emote=''
+ def gift_rain_tick(self,t):
+  if not self.chaos_allowed() or t<self.next_gift_rain: return 0
+  self.next_gift_rain=t+random.uniform(*GIFT_RAIN_EVERY)
+  if not any(p.online for p in self.players.values()): return 0
+  placed=0
+  for _ in range(80):
+   if placed>=GIFT_RAIN_COUNT or len(self.props)>=40: break
+   a=random.uniform(0,math.tau); r=random.uniform(9,26); x,z=math.cos(a)*r,math.sin(a)*r+4
+   if not indoors(x,z) and self.add_prop(x,z): placed+=1
+  if placed: self.emit(f'🎁 Geschenkeregen! {placed} Geschenke sind auf dem Dorfplatz gelandet.'); self.sound('surpriseConfetti',0,8,t)
+  return placed
  def scare_tick(self,t):
   if self.phase not in ('lobby','free','contest') or self.paused_at is not None or t<self.next_scare: return
   self.next_scare=t+random.uniform(50,110)
@@ -679,7 +695,7 @@ class Room:
    if online: self.host=min(online,key=lambda p:p.joined).id; self.emit('Neuer Gastgeber: '+self.players[self.host].name)
   if any(p.online for p in self.players.values()): self.last_active=t
   if self.paused_at is not None: return
-  self.scare_tick(t); self.effects=[e for e in self.effects if t-e[3]<.8]; self.sfx=[e for e in self.sfx if t-e[6]<SFX_LIFETIME]
+  self.scare_tick(t); self.gift_rain_tick(t); self.effects=[e for e in self.effects if t-e[3]<.8]; self.sfx=[e for e in self.sfx if t-e[6]<SFX_LIFETIME]
   if self.phase=='contest' and self.game=='gifts': self.tick_belts(dt)
   # Spatial hash reduces projectile hit checks from all players to nearby cells.
   cells={}

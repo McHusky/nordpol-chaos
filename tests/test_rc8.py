@@ -190,5 +190,31 @@ class GoldenBells(unittest.TestCase):
         self.p.x += 5; self.p.last_action = 0; self.assertFalse(self.r.ring_bell(self.p, self.t))
 
 
+class GiftRain(unittest.TestCase):
+    def setUp(self):
+        self.p = s.Player('A', None, WS()); self.r = s.Room('ABCDE', self.p, 30); self.t = s.now()
+
+    def test_rain_drops_reachable_gifts_on_the_square_and_reschedules(self):
+        before = len(self.r.props); self.r.next_gift_rain = self.t
+        placed = self.r.gift_rain_tick(self.t)
+        self.assertGreater(placed, 0); self.assertEqual(len(self.r.props), before + placed)
+        for _, x, z in self.r.props[before:]:
+            self.assertFalse(s.blocked(x, z, .5)); self.assertFalse(s.indoors(x, z)); self.assertLess(math.hypot(x, z - 4), 26.01)
+        self.assertGreaterEqual(self.r.next_gift_rain, self.t + s.GIFT_RAIN_EVERY[0])
+        self.assertTrue(any('Geschenkeregen' in e for e in self.r.events))
+        self.assertEqual(self.r.gift_rain_tick(self.t + 1), 0)
+
+    def test_rain_respects_the_prop_cap_and_contests(self):
+        self.r.next_gift_rain = self.t
+        while len(self.r.props) < 40: self.r.add_prop(-30 + len(self.r.props) * .9, -12) or self.r.props.append([999 + len(self.r.props), 0, 0])
+        self.assertEqual(self.r.gift_rain_tick(self.t), 0); self.assertEqual(len(self.r.props), 40)
+        self.r.props = []; self.r.phase = 'contest'; self.r.next_gift_rain = self.t
+        self.assertEqual(self.r.gift_rain_tick(self.t), 0); self.assertEqual(self.r.props, [])
+
+    def test_first_rain_comes_after_the_room_opens(self):
+        r = s.Room('FGHIJ', s.Player('B', None, WS()), 30)
+        self.assertGreaterEqual(r.next_gift_rain - s.now(), s.GIFT_RAIN_FIRST[0] - 1)
+
+
 if __name__ == '__main__':
     unittest.main()

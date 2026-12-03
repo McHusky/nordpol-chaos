@@ -25,3 +25,12 @@ test('running elves breathe faster and puffs stay finite',()=>{
  assert.ok(count(elf('r',0,0,1,{running:true,moving:true}))>count(elf('r',0,0,1)));
  for(const b of breathPuffs([elf('n',NaN,0)],0,[0,0,0]))assert.ok(Number.isFinite(b.x));
 });
+test('gift rain falls, single drops and initial props appear instantly',async()=>{
+ const {FallingGifts,GIFT_FALL_SECONDS,GIFT_FALL_HEIGHT}=await import('../public/atmosphere.js');
+ const f=new FallingGifts();const start=[[1,0,0],[2,1,1]];f.update(start,10);assert.deepEqual(f.offset(1,10),[0,0]);
+ f.update([...start,[3,2,2]],11);assert.deepEqual(f.offset(3,11),[0,0],'one dropped gift does not fall from the sky');
+ const rain=[...start,[3,2,2],[4,3,3],[5,4,4],[6,5,5]];f.update(rain,12);
+ const [dy]=f.offset(5,12);assert.ok(Math.abs(dy-GIFT_FALL_HEIGHT)<1e-9);
+ assert.ok(f.offset(5,12+GIFT_FALL_SECONDS/2)[0]<GIFT_FALL_HEIGHT/2);assert.deepEqual(f.offset(5,12+GIFT_FALL_SECONDS),[0,0]);
+ f.clear();f.update(rain,20);assert.deepEqual(f.offset(6,20),[0,0],'after a reconnect nothing falls');
+});

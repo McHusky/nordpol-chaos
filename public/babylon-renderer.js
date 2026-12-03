@@ -2,7 +2,7 @@ import {winterDetails,burstParticles} from './visuals.js';
 import {Mesh as Geometry,gift,star,ornament,cargo,worldRoofs,toyMesh,bouncePad,elf} from './engine.js';
 import {WORLD,inside} from './world-layout.js';
 import {avatarMeshes,avatarParts,COLORS,HATS,SKINS} from './avatar.js';
-import {GLOW_COLORS,splitByColors,palette,skyDome,skyColor,snowField,Footprints,breathPuffs} from './atmosphere.js';
+import {GLOW_COLORS,splitByColors,palette,skyDome,skyColor,snowField,Footprints,breathPuffs,FallingGifts} from './atmosphere.js';
 import {krampusMeshes,krampusParts,KRAMPUS_SECONDS} from './krampus.js';
 const ITEMS=['gift','toy','ornament','cookie','dough','snow',...['red','green','blue'].flatMap(c=>['toy-'+c,'gift-'+c]),...['red','blue','gold'].map(c=>'ornament-'+c)];
 const capacity=key=>key.startsWith('elf:')?256:key.startsWith('far:')?128:key==='shot'||key==='present'?512:key.startsWith('confetti:')?256:key==='flake'||key==='footprint'?440:key.startsWith('krampus:')?4:key==='halo'?64:key==='breath'?90:160;
@@ -75,7 +75,7 @@ export class BabylonRenderer {
   for(const [i,c] of ['#ffc84f','#d7485d','#45c8af'].entries()){const g=new Geometry();g.box(0,0,0,.10,.10,.15,c);this.batch('confetti:'+i,g);}
   const flake=new Geometry();flake.box(0,0,0,.055,.055,.055,'#f8fcff');this.batch('flake',flake);
   // Boot prints: a sole and a heel pressed slightly darker into the snow.
-  const print=new Geometry();print.disk(0,0,.05,.085,.11,'#b8cadc',10);print.disk(0,0,-.12,.07,.07,'#b8cadc',8);this.batch('footprint',print);this.footprints=new Footprints();
+  const print=new Geometry();print.disk(0,0,.05,.085,.11,'#b8cadc',10);print.disk(0,0,-.12,.07,.07,'#b8cadc',8);this.batch('footprint',print);this.footprints=new Footprints();this.falling=new FallingGifts();
   this.batch('halo',halo);this.groups.get('halo').mesh.material=hm;
   // Breath clouds: soft, slightly see-through white puffs (rc.8).
   const breath=new Geometry();breath.smoothSphere(0,0,0,.16,.13,.16,'#ffffff',8,5);this.batch('breath',breath);
@@ -153,7 +153,7 @@ export class BabylonRenderer {
   for(const [eid,x,z,age] of confetti)for(let i=0;i<8;i++){const a=i*2.399+eid,r=.15+age*2.8;this.add('confetti:'+(i%3),x+Math.cos(a)*r,.45+Math.sin(age*Math.PI)*1.8,z+Math.sin(a)*r,t*8+i);}
   for(const [x,z] of pads)this.add('bouncepad',x,0,z);
   for(const [,x,z,kind] of toys)this.add('toy:'+kind,x,.8+Math.sin(t*3+x)*.1,z,t*.5);
-  for(const [,x,z] of props)this.add('present',x,.2,z,0);
+  this.falling.update(props,t);for(const [seq,x,z] of props){const [dy,spin]=this.falling.offset(seq,t);this.add('present',x,.2+dy,z,spin);}
   for(let i=0;i<treeProgress;i++){const band=Math.floor(i/15),a=i*2.399,r=4.1-band*.75;this.add('ornament-progress:'+(decorations[i]||['red','gold','blue'][i%3]),Math.cos(a)*r,2.25+band*1.7,Math.sin(a)*r,t*.2);}
   for(const [,x,z,c] of loot)if(Math.hypot(x-eye[0],z-eye[2])<75)this.add('loot:'+c,x,Math.sin(t*2.5+x)*.1,z,t*.5);
   for(const [,lane,x,z,c] of belt)this.add('belt:'+c,x,1.15,z,0);
