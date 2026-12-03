@@ -1,7 +1,7 @@
 # Nordpol Chaos — Developer Handover
 
-**Stand:** 03.12.2026 · letzter erstellter Build: `1.0.0-rc.9` (Teamgeist), über PR #4 nach `main` gemergt (`474ee7b`). Der Actions-Lauf scheiterte an einem alten Gleitkommafehler bei der Emote-Dauer; die Korrektur liegt auf Zweig `rc9-fix-emote-timing` mit Pull Request. Image `latest` ist bis dahin rc.8 (`1da10e0`)  
-**Nächster sinnvoller Schritt:** rc.9 mergen, auf Unraid mit 8–12 echten Spielern eine 30-Minuten-Partie mit Teams spielen und beobachten, ob Krampus-Jagd und Schlussspurt Spaß machen; dann Spieltiefe der Disziplinen (Abschnitt 10, P1). Keine vorschnelle Umbenennung in 1.0 final.  
+**Stand:** 03.12.2026 · letzter erstellter Build: `1.0.0-rc.10` (Look & Feel) auf Zweig `rc10-claude` mit Pull Request nach `main`. `main` steht auf rc.9 mit Korrektur (`eb24f34`, PR #5, Actions-Lauf 47087940440 grün, Image `latest` = rc.9)  
+**Nächster sinnvoller Schritt:** rc.10 prüfen und mergen (nur auf ausdrückliche Ansage des Nutzers), auf Unraid ansehen und Rückmeldung zur Optik einholen, besonders auf schwächeren Rechnern. Danach Spieltiefe der Disziplinen (Abschnitt 10, P1). Keine vorschnelle Umbenennung in 1.0 final.  
 **Sprache:** Deutsch für Kommunikation, Oberfläche und Anwenderdokumentation; bestehende englische Codebezeichner und Commit-Konventionen beibehalten.
 
 > Diese Datei ist der zentrale Einstieg für einen neuen Entwicklungs-Chat. Sie dokumentiert Projektziele, Entscheidungen, technische Ausgangslage, bereits implementierte Funktionen, bekannte Grenzen und Prioritäten. Sie ersetzt nicht den Quellcode. Den tatsächlichen Repository-Stand vor Änderungen immer mit dem letzten Paket abgleichen. Nach jedem Update diese Datei fortschreiben.
@@ -46,7 +46,7 @@ Leitidee: Die Leute sollen nach den Wettbewerben freiwillig noch im Weihnachtsdo
 |---|---|
 | Letztes vollständiges geliefertes Archiv | `Nordpol-Chaos-v1.0.0-rc.6-GitHub-Unraid.zip` |
 | Letztes Delta | `Nordpol-Chaos-v1.0.0-rc.6-Update.zip` (nur für rc.5 als Ausgangspunkt); rc.7 wird als Git-Zweig statt als ZIP geliefert |
-| Version im Paket | `1.0.0-rc.9` auf `main` (PR #4, Merge-Commit `474ee7b`, Actions-Lauf 47080871811 rot wegen des Emote-Gleitkommafehlers). Korrektur auf Zweig `rc9-fix-emote-timing` (Pull Request, Merge nur auf ausdrückliche Ansage des Nutzers). Image `latest` ist noch rc.8 (PR #3, `1da10e0`, Actions-Lauf 47064377113 grün) |
+| Version im Paket | `1.0.0-rc.10` auf Zweig `rc10-claude` (Pull Request, Merge nur auf ausdrückliche Ansage des Nutzers). `main` = rc.9 mit Zeitgrenzen-Korrektur (PR #5, `eb24f34`, Actions-Lauf 47087940440 grün, Image `latest` = rc.9) |
 | Öffentlicher Repository-Link des Nutzers | https://github.com/McHusky/nordpol-chaos |
 | GitHub Actions | https://github.com/McHusky/nordpol-chaos/actions |
 | Image | `ghcr.io/mchusky/nordpol-chaos:latest` |
@@ -59,6 +59,8 @@ Leitidee: Die Leute sollen nach den Wettbewerben freiwillig noch im Weihnachtsdo
 **rc.8 (03.12.2026, nachts):** Der Nutzer bat vor dem Schlafengehen, ohne Rückfragen selbständig weiterzumachen: Maussteuerung und Mausfang per Klick, Boxen, eine interaktivere Welt und die übrigen Punkte dieser Datei. Er arbeitet per TeamViewer: Buchstabentasten kommen dort als Sofort-Tipps an. rc.8 liegt auf Zweig `rc8-claude` mit eigenem Pull Request; das Mergen bleibt dem Nutzer überlassen. Wichtigster Fund: Babylons Szene hängte sich beim Erzeugen selbst an die Eingaben (`attachControl` im `Scene`-Konstruktor) und brach `pointerdown` ab. Dadurch kamen `mousedown`/`mouseup` und `mousemove` bei gedrückter Taste nie im Spiel an. Das erklärt den nicht funktionierenden Klick-Mausfang. Behoben über `scene.detachControl()`, abgesichert durch einen Browser-Test mit echten Mausereignissen.
 
 **rc.9 (03.12.2026):** Der Nutzer hat rc.8 gemergt, bestätigt „Hat funktioniert“ und schreibt, dass noch einiges passieren muss, damit 100 Leute Spaß haben. Er bat, ohne Rückfragen weiterzumachen. Schwerpunkt deshalb auf Mechaniken, die große Gruppen verbinden: Teams mit fairer Durchschnittswertung, ein streunender Krampus, den man nur gemeinsam vertreibt, und ein Schlussspurt mit doppelten Punkten. Zweig `rc9-claude`, Pull Request nach `main`. Gemergt wird nur, wenn der Nutzer es ausdrücklich sagt. Der Nutzer hat PR #4 mergen lassen (`474ee7b`). Der Actions-Lauf auf `main` scheiterte danach an einem alten Gleitkommafehler bei Zeitgrenzen (Emote, dann Hupe; siehe Abschnitt 8). Die Korrektur liegt auf Zweig `rc9-fix-emote-timing` (Pull Request #5).
+
+**rc.10 (03.12.2026):** Der Nutzer hat rc.9 und die Korrektur (PR #5) mergen lassen; der Lauf auf `main` war grün. Danach: „Ich möchte vor allem, dass das Look & Feel besser wird. Es wirkt alles sehr billig.“ rc.10 lässt Regeln und Protokoll unverändert und überarbeitet Oberfläche, Licht, Platz, Baum und Wichtel. Zweig `rc10-claude`, Pull Request nach `main`. Vorher/Nachher-Bilder in `preview/`.
 
 **Archiv-Identifikation (SHA-256, lokal geprüft):**
 
@@ -104,7 +106,7 @@ nordpol-chaos/
   voice.py                        authentifizierter raumbezogener Audio-Relay
   public/
     index.html                    Startmenü, HUD, Host-/Chat-/Voice-/Emote-UI
-    style.css                     Layout, Overlay, Krampus, Rundenbanner
+    style.css                     Layout, Overlay, Krampus, Rundenbanner; ab rc.10 ein Designblock am Ende (Schriften, Glas, Knöpfe)
     game.js                       Eingaben, Netzwerk, Prediction, UI, Spielablauf
     babylon-renderer.js           primärer GPU-Renderer, Welt, Charaktere, Effekte
     engine.js                     Kompatibilitätsrenderer
@@ -125,7 +127,7 @@ nordpol-chaos/
     sfx.js                        synthetische, räumliche Soundeffekte
   scripts/
     make_world.py                 Weltgenerator
-    vendor.mjs                    Babylon-Bibliothek/Lizenz nach public/vendor kopieren
+    vendor.mjs                    Babylon und die Schriften Fredoka/Nunito (OFL) samt Lizenzen nach public/vendor kopieren
     validate_template.py          Unraid- und Paket-Validierung
   tests/                          Python, JS, Netzwerk, Last, Browser, Audio
   .github/workflows/docker.yml    Test- und Publish-Pipeline
@@ -150,7 +152,7 @@ nordpol-chaos/
   handover.md                     diese Datei, neu hinzuzufügen
 ```
 
-## 5. Aktuelles Gameplay und Regeln (rc.9)
+## 5. Aktuelles Gameplay und Regeln (rc.9, rc.10 nur Optik)
 
 ### Ablauf und Gastgeber
 
@@ -247,6 +249,14 @@ Mausempfindlichkeit, Y-Invertierung, FPS/Ping/Renderer-Diagnose, Grafikqualität
 
 Prozedurale Low-Poly-Geometrie, Babylon GPU-Batching/Thin Instances, vereinfachte entfernte Wichtel, laufende Gelenk-/Posenanimationen. Seit rc.7: Himmelskuppel mit Farbverlauf, Licht-Paletten je Tageszeit, PCF-Echtzeitschatten (Mittel 1024, Hoch 2048, kamerafolgend), Leucht-Mesh für Fenster/Lichter mit Lichthöfen, schattierte Schneedecke, Schneefall in Schichten, Fußspuren. Wichtig für Änderungen: Materialien mit `disableLighting` zeigen nur `emissiveColor × Vertexfarbe`; Licht-Budget `hemi + sunPower·cos` unter ca. 1,0 halten, sonst verschwinden Schatten auf hellem Schnee (Test in `winter.test.js`). Winterdetails, Nordlichter, Tag/Nacht, Mond/Sterne, Schneekanten, Fensterläden, Lichterketten, Holzböden und Werkstatt, Kontaktschatten, optional Glow, Schneestaub und Treffer-/Konfettipartikel. rc.6 hat Lauf-/Sprint-, Schlag- und Rückstoßpose verbessert. Noch weit entfernt von Studio-Assets oder dem Konzeptbild. Software-Kompatibilitätsrenderer ist funktional, aber visuell reduziert und langsam (isoliert ca. 9 FPS). Nicht als Zielrenderer optimieren, ohne Babylon zu prüfen.
 
+Seit rc.10 („Look & Feel“):
+- Bild: Tone-Mapping Khronos PBR Neutral, Kontrast 1,2, Sättigung +22, Dämmerung als „blaue Stunde“ (`SKY` in `atmosphere.js`).
+- Glow: Kernel 16; Lichterketten und Fenster werden mit ihrem eigenen Material in die Glow-Ebene gezeichnet (`referenceMeshToUseItsOwnMaterial`), sonst glüht alles weiß. `vivid()` sättigt kräftige Lampenfarben.
+- Lichthöfe und neue Lichtkegel am Boden sind Quads mit Texturkoordinaten (`planarUV`); Nordlicht mit Vertex-Alpha.
+- Welt: Kopfsteinpflaster (`plaza()` in `engine.js`, höchstens 6,6 cm hoch), Baum aus `christmasTree()`/`treeStar()` mit gleicher Hülle wie vorher (`treeRadius()` setzt die gesammelten Kugeln), Lampen an `treeTips()`.
+- Wichtel: runde Teile, Haare, Augenbrauen; weiterhin 53 geteilte Meshes.
+- Oberfläche: Fredoka/Nunito (OFL, lokal), Glas-Panels (Unschärfe nur auf „Hoch“), Medaillen, einklappbare Steuerungshilfe (`chaosControls` in `localStorage`, automatisches Einklappen nach 75 s).
+
 16 synthetische Soundeffekte, einschließlich eigener Waffen-, Treffer-, Box-, Umfall-, Konfetti-, Sprung- und Krampus-Effekte; Distanzabschwächung und Stereo-Panning; separate Spielsound- und Voice-Einstellungen. Seit rc.7 zwei Wettkampf-Musikstücke und ein Krampus-Gebrüll, erzeugt mit dem PixelLab-Konto des Nutzers (Herkunft in `public/audio/README.md`), eigener Musikregler. Seit rc.8 zwei ruhige Dorfstücke (`village-1/2.mp3`, ca. −18,5 LUFS, leiser als die Wettkampfmusik) in Lobby und Vorbereitung, Atemwölkchen (Mittel/Hoch) und eigene Töne für Leckereien (`treat`) und Glöckchen (`bell`). Tatsächlicher subjektiver Hörtest und Mischqualität noch offen.
 
 ## 6. Voice-Betrieb und Netzwerkbudget
@@ -312,6 +322,8 @@ Datei `.github/workflows/docker.yml`:
 ## 8. Teststatus und reproduzierbare Checks
 
 ### Aktuell nachgewiesen
+
+**rc.10, 03.12.2026, lokal unter Windows 11:** Python **115/115**, `clock_boundaries.py`, `npm test` **66/66** (7 neue in `look.test.js`), alle `*_network.py`, alle Lasttests, `load_test.py` (Median 115 ms), `sfx_browser.py` bestanden. `browser_smoke.py` **4 von 4**, `voice_browser.py` bestanden. Sichtprüfung mit Grafikkarte in allen drei Tageszeiten, Vorher/Nachher in `preview/`. Menüszene mit Grafikkarte ohne Bildratenbremse: rc.10 braucht 0,012–0,017 ms mehr pro Bild als rc.9 (3–6 % weniger FPS bei über 2.500 FPS). **GitHub Actions, Docker-Image und Unraid für rc.10: noch offen**, siehe Pull Request. Details in `TEST_RESULTS.md`.
 
 **rc.9, 03.12.2026, lokal unter Windows 11:** Python **110/110**, `npm test` **59/59**, neuer `team_network.py` und alle bisherigen `*_network.py`, alle vier Lasttests, `load_test.py` (Median 137 ms, wie rc.8), `voice_browser.py`, `sfx_browser.py` (19 Effekte), Syntax-/Template-Prüfungen bestanden. Ein abwechselnder Vergleich rc.8/rc.9 auf demselben Rechner zeigt keine Verlangsamung, die Snapshots sind etwa 5–7 % größer. `browser_smoke.py` mit zwei Teams: **4 von 4 Läufen bestanden**. Live mit Babylon und Bots geprüft: Krampus-Jagd und Vertreiben, vier Teams mit 26 Wichteln, Schlussspurt-Banner, Teamergebnisse je Runde, Teamsieg im Finale. Dabei die überlaufende Teamleiste gefunden und behoben. **GitHub Actions, Docker-Image und Unraid für rc.9: noch offen**, siehe Pull Request. Details in `TEST_RESULTS.md`.
 
@@ -399,6 +411,11 @@ python tests/voice_browser.py --url http://127.0.0.1:8080
 - rc.9: Alle Disziplinpunkte laufen über `Room.gain()`, sonst verdoppelt der Schlussspurt sie nicht. Neue Punktequellen nie direkt auf `p.raw` addieren (`test_rc9` prüft, dass kein direktes `raw+=` mehr im Server steht).
 - rc.9: Der Krampus darf nur in `chaos_allowed()` existieren, niemanden mit `scare_off`, auf Bänken oder in Innenräumen jagen und keine Punkte nehmen. Beim Ändern von Häusern, Zäunen oder Bänken die Navigation mitprüfen (`nav_grid` ist gecacht, `test_rc9` prüft Wege von allen Verstecken).
 - rc.9: Die Teamleiste ist ein 2×2-Raster in einer 180 px schmalen Spalte. `minmax(0,1fr)` und das Kürzen des Namens nicht entfernen, sonst laufen vierstellige Punktzahlen aus dem Kasten (in rc.9 live gefunden; `browser_smoke.py` prüft das mit „48.000“).
+- rc.10: Babylons Glow-Ebene nutzt nur die Emissionsfarbe, keine Vertexfarben. Bunte Lampen nur über `referenceMeshToUseItsOwnMaterial` farbig halten, sonst wird wieder alles weiß.
+- rc.10: Flächen mit Textur (Lichthöfe, Lichtkegel) brauchen Texturkoordinaten. Die prozedurale `Mesh`-Klasse erzeugt keine; ohne `planarUV` liest der Shader die Textur an einer durchsichtigen Ecke und die Fläche ist unsichtbar (seit rc.7 unbemerkt). `browser_smoke.py` prüft die UVs.
+- rc.10: Das Pflaster muss unter 7 cm bleiben: Kontaktschatten liegen bei 7,5 cm, Fußspuren bei 7 cm (`look.test.js`). Die Baumhülle (`treeRadius`) nicht ändern, ohne die Kugelplätze im Renderer mitzuprüfen.
+- rc.10: `backdrop-filter` nur für `body[data-quality="high"]`; über dem WebGL-Bild kostet Unschärfe sonst auf schwachen Rechnern Bildrate (`look.test.js`).
+- rc.10: Beim Umbau des HUD die Test-Selektoren behalten: `#hud .quality`, `.sound-toggle`, `.diagnostics` (FPS per `textContent`), `#population`, `#captureMouse`, `[data-emote]`, `#mouseSensitivity`, `#invertMouse`, `#controlsToggle`/`#controlKeys` und alle 19 Tastenbelegungen.
 - rc.8: `browser_smoke.py` scheiterte zufällig in etwa 40 % der Läufe beim Warten auf zwei Mützen: Auf Grafik „Niedrig“ zeichnet der Renderer Wichtel ab 19 m Kameraabstand ohne Mütze, und der Gast startet zufällig auf dem Ring um den Baum bis zu ca. 25 m entfernt. Die Mützenprüfung läuft deshalb auf „Mittel“ (32 m). `SmokeTestAssumptions` in `tests/test_rc8.py` schlägt an, wenn jemand die Detailreichweite auf „Mittel“, den Startring oder den maximalen Kamerazoom so ändert, dass das nicht mehr reicht.
 
 ## 9. Versionsgeschichte
@@ -418,7 +435,8 @@ python tests/voice_browser.py --url http://127.0.0.1:8080
 | v1.0.0-rc.7 | Winterzauber: Himmel, Echtzeitschatten, leuchtende Fenster/Lichter, Schneedecke, Fußspuren, 3D-Krampus mit Gebrüll, Wettkampfmusik, Quiz mit 113 Fragen und Lösungseinblendung |
 | v1.0.0-rc.8 | Dorfleben: Maus repariert (Babylon-Eingabe abgekoppelt, Klick-Mausfang, Ziehen ohne Mausfang), Fernwartungs-Tasten, Boxen mit Laufzeitausgleich, Marktstände mit Leckereien, Bänke/Zäune überspringbar, goldene Glöckchen, Geschenkeregen, Dorfmusik, Atemwölkchen |
 | v1.0.0-rc.9 | Teamgeist: Teams (auto/aus/2/4) mit Durchschnittswertung, Teamleiste, Ringe und Teamsieg; streunender Krampus mit Wegfindung, den man gemeinsam per Schneeball vertreibt; Schlussspurt mit doppelten Punkten; Sterne skalieren mit der Spielerzahl |
-| v1.0.0-rc.10+ | Noch nicht implementiert; Vorschläge/Prioritäten in Abschnitt 10 |
+| v1.0.0-rc.10 | Look & Feel: eigene Schriften und Glas-HUD, einklappbare Steuerungshilfe, Medaillen; Tone-Mapping und „blaue Stunde“, farbiger Glow, Lichtkegel, sichtbare Lichthöfe, weiches Nordlicht; Kopfsteinpflaster, neuer Baum mit Stern, runde Wichtel mit Haaren |
+| v1.0.0-rc.11+ | Noch nicht implementiert; Vorschläge/Prioritäten in Abschnitt 10 |
 
 Die ursprüngliche 0.1–1.0-Roadmap ist als erste Feature-Umsetzung weitgehend abgedeckt, aber der aktuelle RC ist **keine** final freigegebene v1.0. Ein höherer Versionsname macht das Spiel nicht ausgereift.
 
@@ -435,7 +453,7 @@ Die folgenden Punkte sind Arbeitsaufträge/Vorschläge, **keine bereits implemen
 
 ### P1 — Visuell deutlicher Sprung Richtung Konzeptbild
 
-- [ ] Einheitlicher Art-Stil: eigenständige hochwertige stilisierte Wichtel, runde Silhouetten, Mützen, Gesichter, Kleidung, Animationen mit Idle-Varianten, Vorwärtsneigung, Hand-/Armbewegungen, glaubwürdige Treffer-/Sturz-/Aufstehsequenzen, Emotes mit Persönlichkeit. Zufällige serverseitige Skins behalten.
+- [ ] *(rc.10 teilweise: runde Wichtel mit Haaren, Fellsaum, Stiefeln; einheitliches HUD, Licht und Farbkorrektur, Pflaster, neuer Baum. Offen: Häuser und Dächer, Idle-Varianten, Gesichtsausdrücke, Sturz/Aufstehen.)* Einheitlicher Art-Stil: eigenständige hochwertige stilisierte Wichtel, runde Silhouetten, Mützen, Gesichter, Kleidung, Animationen mit Idle-Varianten, Vorwärtsneigung, Hand-/Armbewegungen, glaubwürdige Treffer-/Sturz-/Aufstehsequenzen, Emotes mit Persönlichkeit. Zufällige serverseitige Skins behalten.
 - [ ] Statt nur mehr einfache Quader: glaubwürdige Häuser mit verschneiten Schindeldächern, Tiefenstaffelung, Holzbalken, Fenstern, Marktständen, Schildern, Innenräumen, sauberer Materialpalette, Details und gut erkennbaren Laufwegen. Asset-Pipeline für eigene GLB/glTF-Modelle und Texturen erwägen; nur selbst erstellte oder eindeutig lizenzierte Assets. LOD, Instancing und Textur-/Meshbudgets berücksichtigen. Neue Assets nicht extern bei jedem Spielstart laden.
 - [x] *(rc.7 weitgehend: Schatten, Himmel, warme Fenster, Lichthöfe, Fußspuren, Wettkampfmusik. rc.8: Atemwölkchen und Dorfmusik ergänzt.)* Schönere Beleuchtung, dezente Schatten, Schnee-/Atem-/Schrittpartikel, warme Fenster, tiefer Winterhimmel, atmosphärische Musik und Ambience (abschaltbar, rechtlich nutzbare Musik). Treffer, Punkte und Interaktionen mit visuellem und akustischem Feedback kombinieren. Keine unnötigen Postprocessing-Kosten auf niedriger Qualitätsstufe.
 - [ ] *(rc.8 teilweise: funktionierende Marktstände mit Leckereien, acht versteckte goldene Glöckchen, Bänke überspringbar/begehbar, Zäune mit hohem Sprung. Offen: neue begehbare Orte, Schilder zur Orientierung.)* Mehr begehbare Orte und kleine Geheimnisse, funktionierende Marktstände, verständliche Schilder und Orientierung; sichtbare Geometrie, Kollision, Minimap, Spawns und Erreichbarkeit gemeinsam ändern. Niedrige Hindernisse künftig glaubwürdig überspringbar machen, ohne Wandglitches.
@@ -568,6 +586,34 @@ Nach jeder nächsten Version hier einen datierten Eintrag ergänzen und Abschnit
   - Teambasierte Disziplinvarianten, zum Beispiel Team-Staffel.
   - Reale Spielertests.
 - **Nächste Aufgaben:** Pull Request prüfen und mergen; 8–12 echte Spieler, 30 Minuten mit Teams; Rückmeldung zu Krampus und Schlussspurt einholen; dann P1-Spieltiefe (Bäckerei, Fabrik) für große Gruppen.
+
+### 03.12.2026 — rc.10 Look & Feel
+
+- **Basis:** `main` mit `eb24f34` (rc.9 plus Zeitgrenzen-Korrektur, PR #5, Actions-Lauf 47087940440 grün). Arbeit auf Zweig `rc10-claude`, Pull Request nach `main`. Gemergt wird nur auf ausdrückliche Ansage des Nutzers.
+- **Auftrag:** „Ich möchte vor allem, dass das Look & Feel besser wird. Es wirkt alles sehr billig.“
+- **Befund vorher** (Screenshots mit Grafikkarte): sieben gleich aussehende dunkle Kästen im HUD, dauerhaft eingeblendete Tastenliste, abgeschnittene Auswahlfelder; Platz wie Badezimmerfliesen; blasse Pastell-Dämmerung; alle Lichter glühen weiß; kastige Wichtel mit kahlem Hinterkopf; Baum aus Kegeln mit weißen Ringen; Schneeflocken als Würfel.
+- **Implementiert:**
+  - Oberfläche: Fredoka/Nunito (OFL, lokal), Designblock in `style.css`, neuer Kopf oben links, einklappbare Steuerungshilfe, Medaillen, Namensschilder, Startkarte, Einblend-Animation.
+  - Licht: Tone-Mapping, Kontrast, Sättigung, neue Paletten, farbiger und engerer Glow, Lichtkegel, Lichthöfe mit UVs, Nordlicht-Verlauf, runde Flocken.
+  - Welt: Kopfsteinpflaster, neuer Baum mit Stern, Lampen an den Astspitzen, Kugelplätze über `treeRadius()`.
+  - Wichtel: runde Beine, Stiefel, Fellsaum, Kragen, Haare, Augenbrauen, runder Umhang und Schürze.
+- **Dateien:**
+  - Neu: `tests/look.test.js`, `preview/rc9-lobby-before.jpg`, `preview/rc10-lobby.jpg`, `preview/rc10-village.jpg`.
+  - Geändert: `public/index.html`, `public/style.css`, `public/game.js` (Einklappen, Medaillen), `public/babylon-renderer.js`, `public/atmosphere.js`, `public/engine.js`, `public/visuals.js`, `public/avatar.js`, `scripts/vendor.mjs`, `package.json` (zwei Schriftpakete), `tests/browser_smoke.py`, `.github/workflows/docker.yml` (Schriften im Image-Test), `VERSION`, Doku.
+  - Keine Datenmigration, Server und Protokoll unverändert.
+- **Entscheidungen:**
+  - Schriften lokal über NPM statt Google Fonts: keine externen Dienste im Spielbetrieb, gleiche Kette wie Babylon.
+  - Glasunschärfe nur auf „Hoch“: `backdrop-filter` über dem WebGL-Bild kostet auf schwachen Rechnern Bildrate.
+  - Baum mit gleicher Hülle wie vorher, damit Kugelplätze, Kollision und Abgabe unverändert bleiben.
+  - Wichtel mit denselben 53 Mesh-Schlüsseln und Gelenkpunkten: Animationen, Thin-Instance-Batches und die 4.608 Kombinationen bleiben gleich.
+  - Keine fremden Assets: Pflaster, Baum, Stern, Wichtel und Lichttexturen sind prozedural im Code erzeugt.
+- **Tests:** siehe Abschnitt 8 und `TEST_RESULTS.md`.
+- **GitHub-/Unraid-Status:** Zweig gepusht, Pull Request offen; CI-Ergebnis siehe Pull Request. Unraid unbekannt.
+- **Offen:**
+  - Wirkung und Bildrate auf schwächeren Rechnern, Firefox/Safari.
+  - Häuser und Dächer sind noch einfache Quader mit Dachprismen (nächster sichtbarer Schritt).
+  - Idle-Varianten, Gesichtsausdrücke und Sturz-/Aufstehanimation der Wichtel.
+- **Nächste Aufgaben:** Pull Request prüfen und mergen; auf Unraid ansehen und Rückmeldung zur Optik einholen; danach Häuser oder Spieltiefe der Disziplinen, je nach Rückmeldung.
 
 ### Vorlage für den nächsten Eintrag
 

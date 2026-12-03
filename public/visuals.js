@@ -1,4 +1,4 @@
-import {Mesh} from './engine.js';
+import {Mesh,treeTips,treeRadius} from './engine.js';
 import {WORLD} from './world-layout.js';
 import {STALLS} from './market.js';
 // Decorative assets are baked once and do not alter collision footprints.
@@ -23,7 +23,9 @@ export function winterDetails(){
   for(let i=0;i<Math.floor(w);i++)lights.sphere(x-w/2+.5+i,h-.13,front+.40,.095,.135,.095,palette[i%4],7,4);
  }
  for(const [x,z] of WORLD.lamps){lights.box(x,3.26,z,.43,.58,.43,'#ffd382');snow.box(x,3.58,z,.64,.08,.64,'#f2f8ff');}
- for(let tier=0;tier<5;tier++)for(let j=0;j<18;j++){const a=j*Math.PI/9+tier*.55,r=(5.1-tier*.88)*.82;lights.sphere(Math.cos(a)*r,2.8+tier*1.7-.48+Math.sin(j)*.25,Math.sin(a)*r,.12,.12,.12,palette[j%4],6,4);}
+ // rc.10: a coloured bulb hangs below every branch tip; small warm bulbs follow the gold ribbon.
+ for(const [k,[x,y,z,tier]] of treeTips().entries())lights.sphere(x*.97,y-.17,z*.97,.13,.13,.13,palette[(k+tier)%4],8,5);
+ for(let s=0;s<70;s++){const f=(s+.5)/70,y=1.8+f*8.6,a=f*Math.PI*8+.4,r=treeRadius(y)+.12;lights.sphere(Math.cos(a)*r,y,Math.sin(a)*r,.065,.065,.065,'#fff0ab',6,4);}
  for(const [x,z,w,d,h,c,kind] of WORLD.props){
   if(kind==='bench'){for(let i=0;i<5;i++)wood.box(x-w*.4+i*w*.2,.78,z,.065,.035,d*.91,'#b79573');snow.box(x,.80,z-d*.40,w,.07,.17,'#eaf5fb');}
   if(kind==='fence')snow.box(x,1.15,z,w+.06,.07,d+.06,'#eff7fc');

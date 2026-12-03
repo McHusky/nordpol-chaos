@@ -1,3 +1,33 @@
+# 1.0.0-rc.10 - Look & Feel
+
+Rückmeldung zu rc.9: „Es wirkt alles sehr billig.“ rc.10 ändert keine Spielregeln, sondern das Aussehen von Oberfläche und Welt. Vorher/Nachher: `preview/rc9-lobby-before.jpg`, `preview/rc10-lobby.jpg`, `preview/rc10-village.jpg`.
+
+- **Oberfläche:**
+  - Zwei runde Open-Source-Schriften: Fredoka für Überschriften und Knöpfe, Nunito für Text. Beide stehen unter der SIL Open Font License 1.1, werden wie Babylon beim Docker-Build aus NPM kopiert (`@fontsource-variable/*` 5.3.0, nur lateinischer Zeichensatz, zusammen 69 KB) und lokal ausgeliefert. Ohne sie greifen die Systemschriften.
+  - Einheitliche Gestaltung aller Panels: dunkelblaues Glas mit feiner Lichtkante, größere Rundungen, weiche Schatten. Echte Glasunschärfe nur auf „Hoch“, weil sie über dem 3D-Bild GPU-Zeit kostet.
+  - Goldene Hauptknöpfe, eigene Auswahlfelder mit Pfeil, helle Tastenkappen in der Steuerungshilfe.
+  - Oben links ein kompakter Kopf: Logo, Spielerzahl, Grafik, Ton und Musik in einer Zeile; FPS und Ping klein darunter.
+  - Gastgeber-Panel breiter: „Klassisch + Abwechslung“ und „Automatisch (ab 4 Wichteln)“ werden nicht mehr abgeschnitten.
+  - Steuerungshilfe als zwei- bzw. dreispaltiges Raster. Sie klappt nach 75 Sekunden im Raum von selbst ein; „Steuerung zeigen/ausblenden“ schaltet um und merkt sich die Wahl. Mausfang, Maus-Optionen und Emote-Knöpfe bleiben immer sichtbar.
+  - Gesamtwertung mit Gold-, Silber- und Bronzeabzeichen. Aufgabenkarte mit hervorgehobenem Ziel. Namensschilder als Pillen, Stationen als Schilder, das aktuelle Ziel in Gold.
+  - Startkarte mit plastischem Schriftzug, Sternenglanz und Trennlinie, Hinweise und Popups im selben Stil. Die Panels gleiten beim Betreten des Raums kurz herein (nicht bei reduzierter Bewegung).
+- **Licht und Bild (Babylon):**
+  - Farbkorrektur mit neutralem Tone-Mapping (Khronos PBR Neutral), mehr Kontrast und +22 Sättigung. Heller Schnee clippt nicht mehr.
+  - Dämmerung als kräftige „blaue Stunde“ statt Pastell-Lila: kühles Himmelslicht, warme tiefe Sonne, blauvioletter Dunst. Nacht und Tag etwas klarer.
+  - Lichterketten leuchten jetzt in ihrer Farbe. Babylons Glow-Ebene kennt nur die Emissionsfarbe, deshalb strahlte vorher jede Lampe weiß. Die Lampen werden für den Glow jetzt mit ihrem eigenen Material gezeichnet; kräftige Farben bekommen zusätzlich mehr Sättigung. Der Glow ist enger, Fenster verschwimmen nicht mehr zu großen weißen Flecken.
+  - Lichthöfe um Laternen und Stern waren seit rc.7 unsichtbar: Den Flächen fehlten Texturkoordinaten, die Textur wurde an einer durchsichtigen Ecke gelesen. Behoben.
+  - Neu: warme Lichtkegel im Schnee unter jeder Laterne, um den Baum und vor den Werkstatttüren (Dämmerung und Nacht).
+  - Nordlicht als weicher Vorhang (unten hell, nach oben und zu den Enden ausblendend) statt eines hartkantigen Bandes.
+  - Schneeflocken sind rund. Die bisherigen 5,5-cm-Würfel lagen wie Würfel im Schnee.
+- **Welt und Wichtel:**
+  - Der Dorfplatz ist ein Kopfsteinpflaster in Ringen mit Schnee in den Fugen und zwei Ziegelbändern statt großer heller Fliesen.
+  - Neuer Weihnachtsbaum: fünf gezackte Etagen in zwei Grüntönen, Schnee auf den Astspitzen, dunkle Unterseite, goldenes Band in vier Windungen, eine bunte Kugel unter jeder Astspitze, 70 warme Lichter entlang des Bandes und ein facettierter Stern. Die gesammelten Baumkugeln sitzen jetzt auf der Oberfläche statt davor (Hülle wie bisher).
+  - Wichtel runder: Hosen, Fellstulpen und gebogene Stiefel mit Goldbommel statt gestapelter Quader. Mantel mit weichem Fellsaum und Kragen. Umhang und Schürze rund. Haare am Hinterkopf (sonst sah man von hinten eine kahle Kugel) und Augenbrauen. Weiterhin 53 geteilte Modelle und 4.608 Kombinationen.
+- **Tests:**
+  - Neu: `tests/look.test.js` (7 Tests): Pflaster flach und unter Kontaktschatten und Fußspuren, alte Fliesen weg; Baumhülle passt zu den Kugelplätzen; farbige Lichter; Paletten gesättigt und im Lichtbudget; Haare und keine Kastenformen (die rc.9-Modelle scheitern mit 22–100 % flachen Kastenflächen); lokale Schriften mit Lizenz; alle HUD-Bedienelemente und alle 19 Tastenbelegungen.
+  - `browser_smoke.py`: beide Schriften geladen, Steuerung ein- und ausklappen samt Speicherung, Emotes bleiben sichtbar, Lichthof- und Lichtkegel-Flächen haben Texturkoordinaten, Nordlicht mit Verlauf, Tone-Mapping aktiv, Medaillen in der Rangliste.
+  - Workflow: Der Image-Test lädt beide Schriften und ihre Lizenztexte aus dem fertigen Container.
+
 # 1.0.0-rc.9 - Teamgeist
 
 - **Teams:** Der Gastgeber wählt in der Lobby zwischen Automatisch, Aus, 2 und 4 Teams.

@@ -128,6 +128,10 @@ jobs:
           curl -fsS http://127.0.0.1:8080/assets/game.js -o /tmp/nordpol-game.js
           curl -fsS http://127.0.0.1:8080/assets/vendor/babylon.js -o /tmp/nordpol-babylon.js
           test -s /tmp/nordpol-babylon.js
+          # rc.10: the vendored UI fonts and their licences are part of the image.
+          for f in fredoka nunito; do curl -fsS "http://127.0.0.1:8080/assets/vendor/fonts/$f.woff2" -o "/tmp/$f.woff2"; test -s "/tmp/$f.woff2"; done
+          curl -fsS http://127.0.0.1:8080/assets/vendor/fonts/FREDOKA-OFL.txt | grep -q "SIL OPEN FONT LICENSE"
+          curl -fsS http://127.0.0.1:8080/assets/vendor/fonts/NUNITO-OFL.txt | grep -q "SIL OPEN FONT LICENSE"
           python tests/load_test.py --url http://127.0.0.1:8080 --seconds 30
           # Fresh in-memory room after the load test (MAX_ROOMS=1).
           docker restart nordpol-ci

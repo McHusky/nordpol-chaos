@@ -41,11 +41,67 @@ export function cargo(m,x,y,z,color,wrapped=false){const c={red:'#d84c52',green:
  else if(color==='green'){m.box(x,y+.2,z,.79,.25,.46,c);m.box(x+.2,y+.46,z,.27,.39,.39,'#d7c68b');m.box(x-.18,y+.4,z,.47,.29,.39,c);m.cyl(x-.34,y+.64,z,.07,.08,.23,'#d5af63',8);for(let q of [-1,1])for(let t of [-1,1])m.sphere(x+q*.25,y+.11,z+t*.24,.12,.12,.055,'#384a53',7,4);}
  else{m.box(x,y+.30,z,.47,.40,.32,c);m.box(x,y+.64,z,.47,.30,.34,'#b1d3e2');m.box(x,y+.85,z,.06,.17,.06,'#d6b66e');m.sphere(x,y+.95,z,.075,.075,.075,c,7,4);for(let q of [-1,1]){m.box(x+q*.30,y+.31,z,.10,.27,.15,c);m.box(x+q*.12,y+.10,z,.12,.19,.19,'#384a53');m.box(x+q*.11,y+.65,z+.18,.08,.07,.025,'#263944');}}
 }
+// rc.10: the plaza is laid in rings of cobbles with snow in the joints and two brick bands,
+// instead of large pale slabs. Purely visual: collision on the plaza stays flat.
+export function plaza(m,inner=3.1,outer=11.7){
+ let seed=5113;const rand=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
+ const stone=['#959eb1','#9fa7b9','#a8afbe','#8f97a9','#a6a4aa'],brick=['#a5675f','#985f58','#ad7065'];
+ const ring=.68,gap=.075,top=.066,low=.03;
+ for(let r0=inner,k=0;r0+ring<=outer;r0+=ring,k++){
+  const r1=r0+ring,band=k===3||r1+ring>outer,count=Math.max(8,Math.round(TAU*(r0+r1)/2/(band?.62:.86))),shift=rand()*TAU;
+  for(let i=0;i<count;i++){
+   const color=rand()<.1&&!band?'#e3ecf5':band?brick[i%3]:stone[Math.floor(rand()*stone.length)];
+   const a0=shift+i*TAU/count+gap/2/r0,a1=shift+(i+1)*TAU/count-gap/2/r0,ri=r0+gap/2,ro=r1-gap/2,h=top-rand()*.012;
+   const P=(r,a,y)=>[Math.cos(a)*r,y,Math.sin(a)*r],bevel=.06;
+   const t=[P(ri+bevel,a0+bevel/ri,h),P(ro-bevel,a0+bevel/ro,h),P(ro-bevel,a1-bevel/ro,h),P(ri+bevel,a1-bevel/ri,h)];
+   const b=[P(ri,a0,low),P(ro,a0,low),P(ro,a1,low),P(ri,a1,low)];
+   m.quad(t[0],t[3],t[2],t[1],color,[0,1,0]);
+   for(let j=0;j<4;j++){const n=(j+1)%4;m.quad(b[j],t[j],t[n],b[n],color);}
+  }
+ }
+}
+// rc.10 fir: five scalloped tiers on the old envelope (the ornament slots still sit on it),
+// two greens per tier, snow-dusted branch tips and a dark underside.
+export const TREE_TIERS=Object.freeze([0,1,2,3,4].map(i=>({base:1.125+i*1.7,height:3.35,radius:5.1-i*.88})));
+function tierRadius(t,y){const f=(y-t.base)/t.height;if(f<0||f>1)return 0;return f<.45?t.radius*(1-f/.45*.4):(t.radius*.6)*(1-(f-.45)/.55)+.12*((f-.45)/.55);}
+export function treeRadius(y){return Math.max(0,...TREE_TIERS.map(t=>tierRadius(t,y)));}
+export function treeTips(){const tips=[];for(const [i,t] of TREE_TIERS.entries()){const n=20;for(let k=0;k<n;k+=2){const a=k*TAU/n+i*.31;tips.push([Math.cos(a)*t.radius*1.04,t.base-.12,Math.sin(a)*t.radius*1.04,i]);}}return tips;}
+export function christmasTree(m){
+ m.cyl(0,1.5,0,.95,.72,3.0,'#6b4632',12);
+ const face=(a,b,c,col,out)=>{const n=unit(cross(sub(b,a),sub(c,a)));if(dot(n,out)<0)m.tri(a,c,b,col);else m.tri(a,b,c,col);};
+ for(const [i,t] of TREE_TIERS.entries()){
+  const n=20,dark=i%2?'#226f4c':'#1b6544',light=i%2?'#33925f':'#2c8657',under='#13442f',snow='#eef5fb';
+  const hem=[],mid=[],apex=[0,t.base+t.height,0];
+  for(let k=0;k<n;k++){const a=k*TAU/n+i*.31,tip=k%2===0;
+   hem.push([Math.cos(a)*t.radius*(tip?1.04:.88),t.base+(tip?-.12:.24),Math.sin(a)*t.radius*(tip?1.04:.88)]);
+   const am=a+(tip?0:.04);mid.push([Math.cos(am)*t.radius*.6,t.base+t.height*.45,Math.sin(am)*t.radius*.6]);}
+  for(let k=0;k<n;k++){const q=(k+1)%n,out=[Math.cos(k*TAU/n),.6,Math.sin(k*TAU/n)];
+   face(hem[k],mid[k],mid[q],dark,out);face(hem[k],mid[q],hem[q],dark,out);
+   face(mid[k],apex,mid[q],light,out);
+   face(hem[k],hem[q],[0,t.base+.5,0],under,[0,-1,0]);}
+  // Snow on every branch tip: a small cap on the upper surface, lifted off it slightly.
+  for(let k=0;k<n;k+=2){const T=hem[k],M=mid[k],N1=hem[(k+n-1)%n],N2=hem[(k+1)%n],a=k*TAU/n+i*.31,lift=[Math.cos(a)*.03,.035,Math.sin(a)*.03];
+   const L=(p,q,f)=>[p[0]+(q[0]-p[0])*f+lift[0],p[1]+(q[1]-p[1])*f+lift[1],p[2]+(q[2]-p[2])*f+lift[2]];
+   const tip=L(T,T,0),up=L(T,M,.3),s1=L(T,N1,.4),s2=L(T,N2,.4),out=[Math.cos(a),.8,Math.sin(a)];
+   face(up,s1,tip,snow,out);face(up,tip,s2,snow,out);}
+ }
+ // A gold ribbon winds four times around the tree.
+ let prev=null;for(let s=0;s<=160;s++){const f=s/160,y=1.5+f*8.6,a=f*TAU*4+.4,r=treeRadius(y)+.06,c=Math.cos(a),sn=Math.sin(a),p=[c*r,y,sn*r];
+  if(prev)face(prev[0],p,[p[0],p[1]+.17,p[2]],'#d9a441',[c,0,sn]),face(prev[0],[p[0],p[1]+.17,p[2]],prev[1],'#d9a441',[c,0,sn]);
+  prev=[p,[p[0],p[1]+.17,p[2]]];}
+}
+// A faceted five-pointed star, two crossed copies so it reads from every side.
+export function treeStar(m,x,y,z){
+ for(const rot of [0,PI/2]){const c=Math.cos(rot),s=Math.sin(rot),P=(u,v,w)=>[x+u*c+w*s,y+v,z-u*s+w*c],rim=[];
+  for(let k=0;k<10;k++){const a=PI/2+k*PI/5,r=k%2?.42:.98;rim.push([Math.cos(a)*r,Math.sin(a)*r]);}
+  for(let k=0;k<10;k++){const p=rim[k],q=rim[(k+1)%10];for(const w of [.24,-.24]){const f=P(0,0,w),A=P(p[0],p[1],0),Bq=P(q[0],q[1],0);if(w>0)m.tri(f,A,Bq,'#ffd56d');else m.tri(f,Bq,A,'#ffd56d');}}}
+ m.sphere(x,y,z,.3,.3,.3,'#fff0a2',8,5);
+}
 export function world(){let m=new Mesh();
- m.box(0,-.52,0,142,1,112,'#e3eff7');m.disk(0,.01,0,13,12,'#becfdf',40);
+ m.box(0,-.52,0,142,1,112,'#e3eff7');m.disk(0,.01,0,13,12,'#dde8f2',40);
  // Paths connect the plaza to each district. Snow remains on the verges.
  for(const [x,z,w,d] of [[0,-8,118,6],[0,-25,7,51],[0,26,7,52],[0,23,113,6],[-34,-9,6,12],[34,-9,6,12],[-52,15,5,45],[53,15,5,45]])m.box(x,.02,z,w,.035,d,'#c7dce9');
- for(let x=-10;x<=10;x+=2)for(let z=-10;z<=10;z+=2)if(x*x+z*z<124)m.box(x,.048,z,1.82,.028,1.82,(x+z)%4?'#cadce7':'#d7e5ee');
+ plaza(m);
  m.disk(36,.045,34,12,12,'#77bddb',48);m.disk(36,.054,34,10.8,10.8,'#a7dce9',48);
  for(let i=0;i<22;i++){let a=i*TAU/22;m.box(36+Math.cos(a)*7,.06,34+Math.sin(a)*7,2.4,.01,.07,'#d7f0f9',a);}
  for(const b of WORLD.buildings){const [key,x,z,w,d,h,c,open]=b;
@@ -87,12 +143,12 @@ export function world(){let m=new Mesh();
   else gift(m,x,h+.13,z,.52,'#b74755');
  }
  // Giant fir: fewer preinstalled ornaments, so collecting them visibly changes the tree.
- m.cyl(0,1.7,0,1.1,.85,3.4,'#72503c',12);for(let i=0;i<5;i++){let y=2.8+i*1.7,r=5.1-i*.88;m.cyl(0,y,0,r,.12,3.35,i%2?'#347b5c':'#286e54',16);m.cyl(0,y+.50,0,r*.89,.08,2.68,'#e3f0f7',16);for(let j=0;j<18;j++){let a=j*TAU/18+i*.55,rr=r*.82;m.sphere(Math.cos(a)*rr,y-.48+Math.sin(j)*.25,Math.sin(a)*rr,.105,.105,.105,'#ffe8a0',6,3);}}
+ christmasTree(m);
  for(let i=0;i<12;i++){let a=i*TAU/12,r=2.9;gift(m,Math.cos(a)*r,.02,Math.sin(a)*r,.65,['#bc4e56','#52977d','#528bc4'][i%3],a);}
- m.cyl(0,11.9,0,.72,0,1.65,'#ffd56d',5);m.sphere(0,11.75,0,.43,.45,.43,'#fff0a2',8,5);
+ treeStar(m,0,11.85,0);
  for(let [key,[x,z,r]] of Object.entries(STATIONS)){if(['tree','ice','snowman','chaos'].includes(key))continue;let c='#d5b888';if(key.startsWith('answer'))c=['#d96f68','#67a685','#6c9cd7']['ABC'.indexOf(key.at(-1))];if(key.startsWith('delivery_'))c={red:'#d75b65',green:'#56a582',blue:'#548ed6'}[key.split('_')[1]];m.disk(x,.14,z,r*.84,r*.84,c,24);m.disk(x,.15,z,r*.47,r*.47,'#e8e4d6',20);if(key==='snowpile')for(let i=0;i<5;i++)m.sphere(x+Math.sin(i*2)*1.3,.35,z+Math.cos(i*2)*1.3,.65,.45,.65,'#f9fcff',7,4);}
  for(const [x,z,s] of WORLD.trees)pine(m,x,z,s,'#2c745e');for(const [x,z] of WORLD.lamps)lamp(m,x,z);
- for(const [x1,z1,x2,z2] of [[-15,-8,15,-8],[-15,8,15,8],[-15,-8,-15,8],[15,-8,15,8]]){let prev=null;for(let i=0;i<=18;i++){let f=i/18,x=x1+(x2-x1)*f,z=z1+(z2-z1)*f,y=5.8-.8*Math.sin(f*Math.PI);if(prev){let [px,py,pz]=prev;m.quad([px,py,pz],[x,y,z],[x,y+.045,z],[px,py+.045,pz],'#6b8c80');}prev=[x,y,z];m.sphere(x,y-.13,z,.12,.15,.12,['#fff0ab','#f47d8b','#73d8bf','#8abcf5'][i%4],6,3);}}
+ for(const [x1,z1,x2,z2] of [[-15,-8,15,-8],[-15,8,15,8],[-15,-8,-15,8],[15,-8,15,8]]){let prev=null;for(let i=0;i<=18;i++){let f=i/18,x=x1+(x2-x1)*f,z=z1+(z2-z1)*f,y=5.8-.8*Math.sin(f*Math.PI);if(prev){let [px,py,pz]=prev;m.quad([px,py,pz],[x,y,z],[x,y+.045,z],[px,py+.045,pz],'#6b8c80');}prev=[x,y,z];m.sphere(x,y-.13,z,.12,.15,.12,['#fff0ab','#f47d8b','#73d8bf','#8abcf5'][i%4],8,5);}}
  let rand=(()=>{let n=74291;return()=>{n=(n*1664525+1013904223)>>>0;return n/4294967296}})();
  for(let i=0;i<56;i++){let x,z;if(i<20){x=-72-rand()*12;z=-56+rand()*112}else if(i<40){x=72+rand()*12;z=-56+rand()*112}else{x=-68+rand()*136;z=-56-rand()*10}pine(m,x,z,.7+rand()*.9,i%2?'#2d705d':'#3e806e');}
  for(let i=0;i<19;i++){let x=-108+i*12,z=-85-rand()*25,h=14+rand()*23,r=12+rand()*10;m.cyl(x,h*.5-1,z,r,0,h,'#8aacc5',6);m.cyl(x,h*.77-1,z,r*.46,0,h*.46,'#e4f0f8',6);}

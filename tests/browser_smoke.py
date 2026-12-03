@@ -59,6 +59,20 @@ def main(url, fallback=False, executable=None):
         expect(host.locator('#hostDuration')).to_have_value('240')
         host.bring_to_front()
         host.wait_for_function("document.querySelector('#population').textContent.includes('2 / 100')")
+        # rc.10: both local fonts load, the key list folds away and remembers it, the emotes stay.
+        host.wait_for_function('''['Fredoka','Nunito'].every(n=>[...document.fonts].some(f=>f.family.replace(/["']/g,'')===n&&f.status==='loaded'))''', timeout=20000)
+        expect(host.locator('#controlKeys')).to_be_visible()
+        host.locator('#controlsToggle').click()
+        expect(host.locator('#controlKeys')).to_be_hidden()
+        expect(host.locator('#controlsToggle')).to_have_attribute('aria-expanded', 'false')
+        expect(host.locator('#controls [data-emote=wave]')).to_be_visible()
+        assert host.evaluate("localStorage.getItem('chaosControls')") == 'closed'
+        host.locator('#controlsToggle').click()
+        expect(host.locator('#controlKeys')).to_be_visible()
+        assert host.evaluate("localStorage.getItem('chaosControls')") == 'open'
+        if not fallback:
+            # Halo and light-pool quads need texture coordinates, otherwise they render invisible.
+            assert host.evaluate("(()=>{const s=BABYLON.EngineStore.LastCreatedScene;return ['halo','pool'].every(n=>s.getMeshByName(n)?.isVerticesDataPresent('uv'))&&s.getMeshByName('aurora').hasVertexAlpha&&s.imageProcessingConfiguration.toneMappingEnabled})()"), 'rc.10 lighting setup missing'
         if not fallback:
             # On "low", elves more than 19 m from the camera use the hatless far model by design.
             # Both elves spawn at random on the ring around the tree and the camera starts behind
@@ -131,6 +145,9 @@ def main(url, fallback=False, executable=None):
         expect(guest.locator('#teamBar .team-row.mine')).to_have_count(1, timeout=20000)
         # Four-digit team totals must not push the compact team grid out of the scoreboard.
         assert host.evaluate("(()=>{const b=document.querySelector('#teamBar');b.querySelectorAll('.team-row b').forEach(x=>x.textContent='48.000');return b.scrollWidth<=b.clientWidth+1})()"), 'Team bar overflows the scoreboard'
+        # rc.10: medal badges for the first two places of two players.
+        expect(host.locator('#ranking .rank.r1')).to_have_count(1, timeout=20000)
+        expect(host.locator('#ranking .rank.r2')).to_have_count(1)
         if not fallback:
             host.wait_for_function("BABYLON.EngineStore.LastCreatedScene.meshes.filter(m=>m.name.startsWith('team:')&&m.isVisible).reduce((n,m)=>n+m.thinInstanceCount,0)>=2", timeout=20000)
         host.locator('#pause').click()
