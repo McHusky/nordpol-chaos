@@ -23,7 +23,12 @@ DURATIONS = sorted({.33, .35, .5, .6, .7, .8, .85, 1, 1.1, 1.2, 1.3, 2, 3, 4, 5,
                     *(server.BAKERY[k] for k in ('pale', 'golden', 'burnt', 'cut', 'decorate')),
                     *(server.FACTORY[k] for k in ('repair', 'wrap')),
                     # rc.14 Schneeballkönig: a target stands, pops up again after a hit or folds away.
-                    server.SNOWFIGHT['life'], server.SNOWFIGHT['respawn'], .4})
+                    server.SNOWFIGHT['life'], server.SNOWFIGHT['respawn'], .4,
+                    # rc.15 Eisbahn, Schatzkarte & Hürdenlauf: star chain window, comet respawn, the
+                    # light beam over a chest, a new chest hiding, stumbling, a knocked hurdle, the
+                    # bollard sound cooldown.
+                    server.ICERINK['chain'], server.ICERINK['cometRespawn'], server.TREASURE['reveal'], 2,
+                    server.HURDLES['stumble'], server.HURDLES['reset'], .25})
 
 
 def traps(d, low, limit):

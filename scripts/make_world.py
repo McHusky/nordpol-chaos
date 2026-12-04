@@ -1,5 +1,5 @@
 """One editable layout generates both the server JSON and browser module."""
-import json
+import json,math
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 # rc.11: the map reaches north beyond the village to the "Nordwiese" (sleigh track, tree toss
@@ -60,6 +60,38 @@ layout['treefest']={'stage':6,'perPlayer':2,'stages':3,'stageBonus':15,'ring':{'
 # discipline points (at least `king`) wears the crown; a hit on the king brings `kingBonus`.
 layout['snowfight']={'hit':10,'targets':4,'perPlayers':4,'maxTargets':16,'life':9,'respawn':1.5,'points':{'elf':5,'gold':15},'gold':.15,
  'radius':.75,'height':1.75,'ring':[8,26],'gap':3,'king':30,'kingBonus':15}
+# rc.15 Eisbahn: snow bollards on the rink (sliding elves and comets bounce off them with
+# `bounce`), `comets + online // perComet` comets (at most `maxComets`) gliding over the ice
+# at `cometSpeed`, worth `cometPoints` within `cometReach`, back after `cometRespawn` seconds.
+# Each catch within `chain` seconds of the last one raises the chain: +`chainStep` per link
+# beyond the first, at most `chainMax` links. Bollards [x, z, radius]; only in the contest.
+layout['icerink']={'center':[36,34],'radius':12,'star':5,'bounce':.9,
+ 'bumpers':[[36,34,.9],[40.6,38.6,.75],[31.4,38.6,.75],[31.4,29.4,.75],[40.6,29.4,.75]],
+ 'comets':1,'perComet':10,'maxComets':4,'cometSpeed':4.5,'cometPoints':20,'cometReach':2.4,'cometRespawn':3,
+ 'chain':4,'chainStep':2,'chainMax':5}
+# rc.15 Schatzkarte: `chests + online // perChest` treasure chests (at most `maxChests`), each
+# hidden within `spread` m of a landmark with a German clue. The search circle on the map
+# shrinks from zone[0] to zone[1] m over `reveal` seconds, then a light beam marks the chest.
+# Opening one within `reach` brings `points`; gold stars stay worth `star`.
+layout['treasure']={'chests':1,'perChest':8,'maxChests':5,'points':40,'reach':1.8,'zone':[16,6],'reveal':45,'spread':4.5,'star':10,
+ 'spots':[[-20,39,'Wo Herr Frost mit seiner Möhrennase Wache hält'],[-50,20,'Gleich beim großen Schneehaufen im Westen'],
+  [-52,46,'Hinter der Waldhütte, wo die Tannen dicht stehen'],[55,-48,'Bei der kleinen Hütte ganz im Südosten'],
+  [0,-47,'Am Südende der Dorfstraße zwischen den Holzhütten'],[36,49,'Nördlich der Eisbahn, wo die Schlittschuhläufer kreisen'],
+  [-34,-44,'Hinter der Backstube, wo es nach Zimt duftet'],[34,-44,'Hinter der Geschenkefabrik, wo die Kisten warten'],
+  [-42,6,'Vor dem Markthaus im Westen'],[44,4,'Vor dem Markthaus im Osten'],[58,24,'Zwischen den Tannen am Ostrand des Dorfes'],
+  [-58,-22,'Zwischen den Tannen am Westrand des Dorfes'],[0,47,'Am Nordende der Dorfstraße, Richtung Nordwiese'],
+  [-30,30,'Westlich von Herrn Frost auf der verschneiten Wiese'],[-62,-36,'In der Südwestecke bei den hohen Tannen']]}
+# rc.15 Hürdenlauf: one wooden hurdle per leg of the run, [x, z, running direction (yaw), leg].
+# Crossing it in running direction with the feet at least `clear` m high is a clean jump
+# (`points`, once per hurdle and lap); lower knocks it over and you stumble for `stumble` s.
+# A knocked hurdle stands up again after `reset` seconds. Not solid; only in the race.
+def _hurdle(k,f=None,at=None,yaw=None):
+ (ax,az),(bx,bz)=layout['race'][k],layout['race'][(k+1)%len(layout['race'])]
+ x,z=at if at else (round(ax+(bx-ax)*f,2),round(az+(bz-az)*f,2))
+ return [x,z,round(yaw if yaw is not None else math.atan2(bx-ax,bz-az),4),k]
+layout['hurdles']={'height':.5,'clear':.3,'width':5,'points':3,'stumble':.6,'reset':2.5,
+ 'list':[_hurdle(0,.5),_hurdle(1,at=(-50,-30),yaw=math.pi),_hurdle(2,.24),_hurdle(3,.76),
+  _hurdle(4,at=(50,-20),yaw=0.),_hurdle(5,at=(53,8),yaw=0.),_hurdle(6,.5),_hurdle(7,.7)]}
 station('tree',0,0,6.7,'Weihnachtsbaum');prop(0,0,8.2,8.2,2,'#59775e','treebase')
 station('snowpile',-48,25,3,'Schnee');station('snowman',-20,34,3.1,'Herr Frost');prop(-20,34,1.8,1.8,3.4,'#eef5ff','snowman')
 station('chaos',10,8,2.5,'Geschenkekiste');prop(10,8,1.5,1.5,.95,'#b77a4b')

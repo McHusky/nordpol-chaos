@@ -1,6 +1,6 @@
 # Nordpol Chaos
 
-**Version 1.0.0-rc.14** – Release-Kandidat der Weihnachtsolympiade, selbst hostbares 3D-Multiplayer-Browsergame. Eigenständiges Design mit prozeduralen Modellen, ohne Original-Assets des Steam-Spiels.
+**Version 1.0.0-rc.15** – Release-Kandidat der Weihnachtsolympiade, selbst hostbares 3D-Multiplayer-Browsergame. Eigenständiges Design mit prozeduralen Modellen, ohne Original-Assets des Steam-Spiels.
 
 Ein verschneites Dorf mit Nordwiese und Weihnachtsmann, 4.608 zufällige Wichtel-Kombinationen, elf Disziplinen, freies Chaos und eine Gesamtwertung mit Siegerehrung auf dem Podest. Einladungslink statt Installation oder Accounts. Desktop-Browser, Tastatur und Maus. Bis zu 100 Plätze pro Raum; 100 simulierte WebSocket-Verbindungen wurden getestet, nicht 100 echte 3D-Browser über das Internet.
 
@@ -10,7 +10,7 @@ Ein verschneites Dorf mit Nordwiese und Weihnachtsmann, 4.608 zufällige Wichtel
 
 - Bestehende Installation: Dateien auf GitHub übernehmen, Actions abwarten, Unraid **Check for Updates** / **Update**. Kein neues Template und keine neue Portfreigabe erforderlich.
 - Neue Installation: [Unraid-Setup](UNRAID_SETUP_DE.md), [XML-Template](unraid-templates/nordpol-chaos.xml).
-- [Update auf rc.14](UPDATE_1.0_DE.md) · [Testprotokoll](TEST_RESULTS.md) · [Changelog](CHANGELOG.md)
+- [Update auf rc.15](UPDATE_1.0_DE.md) · [Testprotokoll](TEST_RESULTS.md) · [Changelog](CHANGELOG.md)
 
 Wichtig: Ein Neustart beendet laufende Partien. Automatische Container-Updates während der Veranstaltung deaktivieren. Dieses Paket erstellt keinen GitHub-Commit oder externen Build selbst.
 
@@ -48,14 +48,14 @@ Die begehbare Karte umfasst 136 × 106 Spieleinheiten (ca. 2,5-mal die alte Flä
 | Geschenkefabrik | Spielzeug (Teddy, Eisenbahn, Roboter, Rakete) vom bewegten Fließband greifen. Kaputtes Spielzeug erst an der Werkbank reparieren (1,5 s). Am roten, grünen oder blauen Packtisch verpacken (1,5 s) und in die Zone der Papierfarbe bringen. Wünsche vom Wunschzettel bringen Extrapunkte (seit rc.13). | 25 je Lieferung, Reparatur +5, erfüllter Wunsch +15 |
 | Schneeballschlacht | Andere Wichtel und hochklappende Holzwichtel-Zielscheiben treffen. Wer vorne liegt, trägt die Krone des Schneeballkönigs. | 10 je Treffer, König 25; Zielscheibe 5, golden 15 |
 | Schneemann bauen | Im Tiefschnee abseits von Platz, Wegen und Eis mit E eine Kugel anfangen (am Schneehaufen eine größere) und rollen, damit sie wächst; große Kugeln machen langsamer. Ab Ø 1,40 m als Fuß abstellen, darauf zwei kleinere Kugeln setzen (je mindestens 20 cm kleiner). Bei Herrn Frost Deko holen: Nase, Hut, Schal. Mehrere Wichtel können an einem Schneemann bauen (seit rc.12). | Erst für den fertigen Schneemann: 40 × Radius³ je eigener Kugel + 15, Riesenschneemann (Fuß ab Ø 1,90 m) +10, Deko 5 je Teil |
-| Eis-Arena | Goldene Sterne auf der Eisfläche sammeln. | 5 je Stern |
-| Nordpol-Rundlauf | Acht Checkpoints in Reihenfolge anlaufen, jeweils mit E bestätigen. | 5 je Checkpoint, 20 zusätzlich je Runde |
-| Sternenschatzsuche | Sterne im ganzen Dorf finden und mit E einsammeln. | 10 je Stern |
+| Eis-Arena | Goldene Sterne sammeln und gleitende Kometen fangen (E). Fänge binnen 4 s bilden eine Kette mit Extrapunkten. Auf dem Eis rutscht man, an fünf Schneepollern prallt man ab (seit rc.15). | Stern 5, Komet 20; je Kettenglied +2, bis +8 |
+| Nordpol-Rundlauf | Acht Checkpoints in Reihenfolge durchlaufen, sie zählen automatisch. Auf jeder Teilstrecke steht eine Hürde: mit der Leertaste sauber drüberspringen, sonst stolpert man kurz und die Hürde kippt um. Ab der ersten vollen Runde werden Rundenzeiten gemessen, die schnellste ist Raumrekord (seit rc.15). | 5 je Checkpoint, 20 zusätzlich je Runde, sauberer Sprung +3 |
+| Sternenschatzsuche | Sterne im ganzen Dorf finden und mit E einsammeln. Dazu Schatztruhen: Hinweis lesen, im schrumpfenden Kreis auf der Minimap suchen, nach 45 s zeigt ein Lichtstrahl die Truhe (seit rc.15). | 10 je Stern, 40 je Schatztruhe |
 | Rentierschlitten-Rennen | Auf der Nordwiese aus der Startaufstellung nach Countdown 8 Runden fahren (W Gas, A/D lenken, Shift schneller). Die 16 Tore zählen nur der Reihe nach. Tiefschnee neben der Bahn bremst, goldene Turbo-Felder beschleunigen. | 5 je Tor, 20 zusätzlich je Runde, Zielbonus 60/50/40/30/25/20, danach 15 |
 | Tannenbaum-Weitwurf | Tanne am Stapel holen (E), F oder Maustaste halten und bei voller Kraft loslassen; mit Anlauf etwas weiter. Gemessen ab der roten Linie, Übertreten und Würfe ins Aus zählen nicht. | 1 je Meter, jeder gültige Wurf zählt |
 | Weihnachtsquiz | Auf Antwortfeld A, B oder C gehen und E drücken. Fünf Fragen je Runde aus einem Pool von 113, innerhalb einer Partie ohne Wiederholung, Antworten in gemischter Reihenfolge. Nach jeder Frage wird die Lösung eingeblendet. | 20 je richtiger Antwort |
 
-Alle Punktentscheidungen und Objektinteraktionen werden serverseitig geprüft. Die Eis-Arena ist ein Sammelspiel auf einer Eisfläche, keine vollständige Eislaufphysik. Der Rundlauf ist ein Laufparcours im Dorf; das Schlittenrennen findet auf der Nordwiese statt. Die Spiele sind bewusst unkomplizierte, gemeinsame Wettbewerbe, keine separaten Level. Ab rc.9 zählt jede Runde zusätzlich für ein Team (siehe unten). In den letzten 30 Sekunden jeder Disziplin gibt es doppelte Punkte.
+Alle Punktentscheidungen und Objektinteraktionen werden serverseitig geprüft. Die Eis-Arena ist ein Sammelspiel auf einer rutschigen Eisfläche mit Abprallen an den Pollern, keine vollständige Eislaufphysik. Der Rundlauf ist ein Laufparcours im Dorf; das Schlittenrennen findet auf der Nordwiese statt. Die Spiele sind bewusst unkomplizierte, gemeinsame Wettbewerbe, keine separaten Level. Ab rc.9 zählt jede Runde zusätzlich für ein Team (siehe unten). In den letzten 30 Sekunden jeder Disziplin gibt es doppelte Punkte.
 
 ## Steuerung
 
@@ -81,6 +81,16 @@ Alle Punktentscheidungen und Objektinteraktionen werden serverseitig geprüft. D
 | Raumchat | Enter |
 
 In Lobby und Vorbereitung gibt es synchronisierte, frei liegende Geschenke sowie die Geschenkekiste. Aufheben mit E, werfen mit F, ablegen mit R. Geschenke können nach dem Wurf wieder aufgesammelt werden, sofern Platz und Position gültig sind. Während Disziplinen bleiben Aufgabenobjekte an die Regeln gebunden. Die Ton-Taste schaltet Wind, Musik, Spielsignale und Waffensounds unabhängig vom Sprachchat an/aus; die Musiklautstärke hat einen eigenen Regler (🎵). Beim erstmaligen Raumbeitritt wird der Ton nach Möglichkeit per Benutzerinteraktion aktiviert; die persönliche Einstellung wird gespeichert. Grafikqualität (Niedrig/Mittel/Hoch), FPS und Ping sind im Spiel sichtbar. Die Steuerungshilfe unten links klappt nach 75 Sekunden ein; „Steuerung zeigen“ holt sie zurück, die Wahl wird gespeichert.
+
+## Eisbahn, Schatzkarte & Hürdenlauf (rc.15)
+
+- **Kometen:** Auf der Eisbahn gleiten leuchtende Kometen umher (einer, dazu einer je 10 Wichtel, höchstens 4). Wer nah genug ist, fängt sie mit E: +20.
+- **Sternenkette:** Jeder Fang binnen 4 s nach dem letzten bringt +2 je Glied, bis +8.
+- **Schneepoller:** Fünf Poller auf dem Eis, an denen rutschende Wichtel abprallen.
+- **Schatztruhen:** An 15 Orten im Dorf, jeder mit einem eigenen Hinweis. Der Suchkreis auf der Minimap schrumpft in 45 s von 16 auf 6 m, danach zeigt ein Lichtstrahl die Truhe. Im Kreis verrät der Hinweis „kalt“ bis „heiß“. Öffnen bringt +40.
+- **Hürden:** Acht Hürden im Rundlauf. Sauber drüber +3, zu tief: 0,6 s stolpern, die Hürde kippt um und steht nach 2,5 s wieder.
+- **Rundenzeiten:** Eigene Bestzeit und Raumrekord mit Meldung.
+- **Ehrungen:** vier neue Kategorien (Kometenfänger, Schatzjäger, Schnellste Laufrunde, Hürdenkönig), zusammen jetzt 27.
 
 ## Lichterbaum & Schneeballkönig (rc.14)
 
@@ -251,6 +261,7 @@ python tests/nordwiese_network.py
 python tests/festive_network.py
 python tests/workshop_network.py
 python tests/plaza_network.py
+python tests/parcours_network.py
 python tests/world_load.py
 python tests/social_network.py
 python tests/voice_load.py

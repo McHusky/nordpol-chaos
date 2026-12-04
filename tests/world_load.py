@@ -1,4 +1,5 @@
-"""Local 100-client load test of the active expanded games (tree, factory, bakery, snowball fight), without 30 s setup waits."""
+"""Local 100-client load test of the active expanded games (tree, factory, bakery, snowball fight, ice rink, treasure
+hunt, hurdle run), without 30 s setup waits."""
 import asyncio, json, math, statistics, sys, time
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
@@ -14,8 +15,8 @@ async def main():
    ws=await session.ws_connect(app.make_url('/ws'));await ws.send_json(data);return ws,await until(ws,'welcome')
   host,h=await conn({'t':'create','name':'Host','duration':30});room=s.ROOMS[h['room']]
   clients=[(host,h)]+await asyncio.gather(*(conn({'t':'join','room':h['room'],'name':f'Bot {i}'}) for i in range(99)))
-  room.mode='custom';room.playlist=['tree','gifts','cookies','snowballs'];room.start(30)
-  for game,elapsed in [('tree',31),('gifts',331),('cookies',631),('snowballs',931)]:
+  room.mode='custom';room.playlist=['tree','gifts','cookies','snowballs','ice','hunt','race'];room.start(60)
+  for game,elapsed in [('tree',31),('gifts',331),('cookies',631),('snowballs',931),('ice',1231),('hunt',1531),('race',1831)]:
    room._started_us=s.clock_us(s.now()-elapsed);room.update_phase(s.now());assert room.game==game and room.phase=='contest'
    if game=='tree':
     # rc.14: all light stages lit and the top star out on the field for everybody to grab.
@@ -31,6 +32,22 @@ async def main():
     for i,(_,w) in enumerate(clients):
      p=room.players[w['id']];p.x,p.z=-40+(i%15),(-29.5 if i%2 else -20.5)
      for k in range(2):room.tray_seq+=1;room.trays.append([room.tray_seq,p.id,s.OVENS[(i+k)%3],'butter','star',s.now()-(i%12)])
+   if game=='ice':
+    # rc.15: everybody on the rink between the bollards, all comets out.
+    assert len(room.comets)==s.ICERINK['maxComets'],room.comets
+    cx,cz=s.ICERINK['center']
+    for i,(_,w) in enumerate(clients):
+     p=room.players[w['id']];a=i*.7;p.x,p.z=cx+math.sin(a)*(3+i%8),cz+math.cos(a)*(3+i%8)
+   if game=='hunt':
+    # rc.15: the most chests at once, the bots spread over the search circles.
+    assert len(room.chests)==s.TREASURE['maxChests'],room.chests
+    for i,(_,w) in enumerate(clients):
+     c=room.chests[i%len(room.chests)];p=room.players[w['id']];p.x,p.z=c[3]+(i%7)-3,c[4]+(i//7%7)-3
+   if game=='race':
+    # rc.15: crowds running at every hurdle of their leg; the bots never jump, so hurdles keep falling.
+    for i,(_,w) in enumerate(clients):
+     hx,hz,yaw,leg=s.HURDLES['list'][i%len(s.HURDLES['list'])];p=room.players[w['id']]
+     p.checkpoint=leg+1+len(s.RACE);p.x,p.z=hx-math.sin(yaw)*(1+i%3),hz-math.cos(yaw)*(1+i%3)
    counts=[0]*100;gaps=[];payload=[0]*100;end=time.monotonic()+8
    async def bot(i,ws):
     async def tx():
@@ -51,6 +68,9 @@ async def main():
        if game=='tree':assert len(d['ornaments'])==120 and d['treeFest']['stage']==3
        if game=='snowballs':assert len(d['targets'])<=s.SNOWFIGHT['maxTargets']
        if game=='cookies':assert len(d['orders'])==s.BAKERY['maxOrders'] and len(d['progress'])<=100
+       if game=='ice':assert len(d['comets'])<=s.ICERINK['maxComets'] and len(d['progress'])<=100
+       if game=='hunt':assert len(d['chests'])<=s.TREASURE['maxChests']
+       if game=='race':assert len(d['hurdles'])<=len(s.HURDLES['list']) and len(d['progress'])<=100
        counts[i]+=1;payload[i]+=len(m.data.encode());t=time.monotonic()
        if i==0 and last:gaps.append(t-last)
        last=t

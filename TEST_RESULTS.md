@@ -1,91 +1,92 @@
-# Testprotokoll – 1.0.0-rc.14 Lichterbaum & Schneeballkönig
+# Testprotokoll – 1.0.0-rc.15 Eisbahn, Schatzkarte & Hürdenlauf
 
-Lokaler Lauf am 04.12.2026 unter Windows 11 (Python 3.13, Node 24, Playwright 1.57.0 mit dem mitgelieferten Chromium, Babylon.js 9.38.0 lokal vendort). Netzwerk-, Last- und Browsertests liefen wie in der CI gegen frisch gestartete Server. GitHub Actions für den rc.14-Pull-Request, das Docker-Image und Unraid sind noch offen.
+Lokaler Lauf am 04.12.2026 unter Windows 11 (Python 3.13, Node 24, Playwright 1.57.0 mit dem mitgelieferten Chromium, Babylon.js 9.38.0 lokal vendort). Netzwerk-, Last- und Browsertests liefen wie in der CI gegen frisch gestartete Server. GitHub Actions für den rc.15-Pull-Request, das Docker-Image und Unraid sind noch offen.
 
 ## Lokale Ergebnisse
 
-- **Python: 242/242.** Das sind 202 bisherige Tests und 40 neue in `tests/test_rc14.py`.
-- **`tests/clock_boundaries.py`:** bestanden, 242 Tests bei 58 ungünstigen Uhrwerten. Neu dabei sind die Standzeit der Zielscheiben (9 s), die Wartezeit nach einem Treffer (1,5 s) und die 0,4 s beim Wegklappen.
-- **Neu in `tests/test_rc14.py`:**
-  - Zahlen: kommen aus `world-layout.json`. Ringe nach Farbe aufsteigend, Stern weiter draußen als Gold, Zielscheiben-Zahlen schlüssig.
-  - Kugeln: 80 Kugeln in drei Durchgängen und 60 nachgelegte Kugeln liegen jeweils hinter dem Ring ihrer Farbe und nie in Gebäuden.
-  - Lichterstufen:
-    - Bedarf wächst mit den Wichteln online.
-    - Die Stufe kommt genau an der Grenze. Den Bonus bekommen nur Helfer, über `gain()`, im Endspurt doppelt.
-    - Mehrere Stufen auf einmal möglich, nie mehr als drei. Zurücksetzen beim Start der Disziplin.
-  - Spitzenstern:
-    - Taucht im Ring 40–63 m auf, frei, im Freien und innerhalb der Karte (40 Zufallswerte geprüft).
-    - Aufheben nur in Reichweite, genau an der Grenze geprüft, und nur einmal.
-    - Er folgt dem Träger und fällt beim Ablegen oder Verlassen an dessen letzter Position zu Boden.
-    - Aufsetzen nur am Baum (+50, einmal). Nicht gesetzt verschwindet er zum Rundenende, gesetzt leuchtet er in den Ergebnissen weiter.
-    - Snapshot-Felder geprüft.
-  - Zielscheiben:
-    - Anzahl wächst mit den Wichteln (4 bis 16). Abstand zum Baum 8–26 m, untereinander mindestens 3 m, nie in Gebäuden (25 Zufallswerte).
-    - Wegklappen genau zur Frist. Treffer: +15 (golden) und +5 (normal), neue Scheibe nach 1,5 s.
-    - Zu hohe Bälle und noch eingeklappte Scheiben zählen nicht.
-    - Snapshot nur mit stehenden Scheiben und deren Alter. Pause hält die Standzeit an, Rundenende räumt auf.
-  - Schneeballkönig:
-    - Krone erst ab 30 Punkten. Bei Gleichstand bleibt der König ohne erneute Meldung, mit mehr Punkten wechselt die Krone. Offline gibt die Krone ab.
-    - Bonus +15 bei einem Treffer auf den König, Teammitglieder punkten weiterhin nicht.
-  - Drei neue Ehrungen (jetzt 23). Neue Sounds und der Gegenstand `topstar` sind im Client bekannt.
-- **JavaScript: 108/108.** Das sind 98 bisherige Tests und 10 neue in `tests/plaza.test.js`:
-  - Zahlen wie in `server.py`, Punkte der Kugeln wie `ORNAMENT_VALUES`.
-  - Tafel am Baum: Legende mit „Gold 35“, Stufe, fehlende Kugeln, Stern am Boden, getragen oder gesetzt.
-  - „[ E ]“ für den Stern erscheint nur innerhalb der Server-Reichweite (r − 0,05), am Baum und am Stern geprüft. Mit einer Kugel in der Hand bleiben die bisherigen Hinweise.
-  - Tafel und Hinweis der Schneeballschlacht. Zielscheiben altern zwischen zwei Snapshots weiter.
-  - Hochklappen, Stehen, Wegklappen. Die Vorderseite zeigt zum Baum.
-  - Lichterketten außerhalb des Baums, je Stufe ein Band darüber.
-  - Modelle endlich, unter 3000 Ecken, und auch im vollsten Bild passt jedes Modell in seinen Batch.
-  - Spitze leer nur beim Schmücken bis zum Aufsetzen. Neue Sounds unter 0,5 s.
-- **`plaza_network.py`** (neu, echte WebSockets), bestanden und fünfmal wiederholt. Geprüft:
-  - Gleiche Lichterstufe bei beiden, Bonus nur für den Helfer.
-  - Der Stern erscheint. Der Gast nimmt ihn, trägt ihn zum Baum und setzt ihn auf (+50).
-  - Zielscheiben bei beiden, Treffer auf eine goldene Scheibe (+15).
-  - Krone für den Besten, Treffer auf den König (+25).
-  - Pause hält die Zielscheiben an. In den Ergebnissen gibt es weder Scheiben noch Krone.
-- `release_network.py`, `world_network.py`, `nordwiese_network.py`, `festive_network.py`, `workshop_network.py`, `social_network.py`, `chaos_network.py`, `team_network.py`: bestanden.
-- `chaos_load.py`: 100 Clients, 6 s, min./Median 50/50 Snapshots, Median-Intervall 115 ms, 92,45 MB, alle erwarteten Soundereignisse.
-- `compression_load.py --seconds 10` (wie in der CI): 99 Gzip- und 1 Legacy-Client, min./Median 84/84 Snapshots, Median 109 ms, p95 152 ms. 165,68 MB dekodiert, 50,23 MB übertragen (69,7 % weniger).
-- `voice_load.py`: 100 Spiel- und 100 Voice-Verbindungen, Audioframes min./Median 589/673, mindestens 35 Spiel-Snapshots, Median 111 ms.
-- `world_load.py` (jetzt mit Schneeballschlacht), je 100 Bots über 8 s:
+- **Python: 285/285.** Das sind 242 bisherige Tests und 43 neue in `tests/test_rc15.py`. In `tests/test_rc14.py` steht die Zahl der Ehrungen jetzt auf 27 statt 23, die Prüfung ist genauso streng.
+- **`tests/clock_boundaries.py`:** bestanden, 285 Tests bei 64 ungünstigen Uhrwerten. Neu dabei: Kettenfenster (4 s), Kometen-Pause (3 s), Lichtstrahl (45 s), neue Truhe (2 s), Stolpern (0,6 s), liegende Hürde (2,5 s) und die Sperre für den Poller-Sound (0,25 s).
+- **Neu in `tests/test_rc15.py`:**
+  - Zahlen: kommen aus `world-layout.json`, die Eisbahn liegt genau auf der alten Eis-Station. Zwischen den Pollern bleiben Gassen frei. Jeder der 15 Schatzorte hat Platz für eine Truhe. Der Suchkreis schrumpft bis zum Lichtstrahl. Jede Teilstrecke hat genau eine freie Hürde mit Platz zum Springen, ein Sprung über die Leertaste ist hoch genug.
+  - Eisbahn:
+    - Sterne liegen auf dem Eis und nicht an den Pollern.
+    - Kometen: Anzahl wächst mit den Wichteln, sie gleiten mit fester Geschwindigkeit im Rund und prallen am Rand ab.
+    - Fangen: +20, der Komet kommt nach 3 s wieder. Knapp außer Reichweite bleibt er liegen.
+    - Kette: Frist genau an der Grenze, höchstens fünf Glieder, Sterne verlängern sie über E (5 + 7 + 9). Im Endspurt doppelt.
+    - Abprallen an einem Poller beim Rutschen, Sound höchstens alle 0,25 s. Poller wirken nur in der Eis-Disziplin.
+    - Snapshot, Aufräumen und Pause (versteckte Kometen und laufende Ketten verschieben sich mit).
+  - Schatzsuche:
+    - Truhen liegen bei ihrem Ort und immer im kleinsten Kreis, nie zwei am selben Ort. Anzahl wächst mit den Wichteln.
+    - Öffnen: +40, Meldung mit dem Hinweis, die neue Truhe ist 2 s versteckt und an einem anderen Ort. Außer Reichweite greift E weiter nach Sternen.
+    - Snapshot mit Alter, Pause hält die Suchzeit an, die Ergebnisse räumen auf.
+  - Hürden:
+    - Überqueren nur in Laufrichtung und innerhalb der Breite. Daneben ist frei.
+    - Sauberer Sprung +3, einmal je Runde, im Endspurt doppelt. Zu tief: Stolpern, die Hürde liegt und steht nach 2,5 s wieder.
+    - Nur die Hürde der aktuellen Teilstrecke zählt, die erste Runde beginnt auf Teilstrecke 7.
+    - Rundenzeiten und Raumrekord, eine Pause zählt nicht in die Runde. Fortschritt vor der ersten vollen Runde, Zurücksetzen in der nächsten Runde. Die Ergebnisse behalten den Rekord, aber keine liegenden Hürden.
+  - Vier neue Ehrungen (jetzt 27).
+- **JavaScript: 117/117.** Das sind 108 bisherige Tests und 9 neue in `tests/parcours.test.js`:
+  - Zahlen wie in `server.py`. Gespiegelte Regeln (Kette, Abprallen, Kometenbahn, Suchkreis, Hürdenlinie) liefern exakt dieselben Werte wie Python.
+  - Zwischen zwei Snapshots gleiten Kometen weiter, Truhen und liegende Hürden altern.
+  - „[ E ]“ für Kometen, Sterne und Truhen erscheint nur innerhalb der Server-Reichweite (r − 0,05).
+  - Tafeln und Hinweise für Eisbahn, Schatzsuche (Hinweis, „kalt“ bis „heiß“, Lichtstrahl) und Rundlauf (Rundenzeit, Rekord, Hürdenwarnung).
+  - Eine umgestoßene Hürde kippt nach vorn, liegt und richtet sich wieder auf.
+  - Modelle endlich, klein und passen in ihre Batches. Neue Sounds kurz, leise und vom Server verwendet.
+- **`parcours_network.py`** (neu, echte WebSockets), bestanden und fünfmal wiederholt. Geprüft:
+  - Beide sehen den Kometen. Der Host fängt ihn (+20) und danach einen Stern als zweites Kettenglied (+7).
+  - Der Gast rutscht gegen einen Poller und prallt ab, der Host bekommt den Poller-Sound.
+  - Schatzsuche: Beide sehen dieselbe Truhe mit demselben Hinweis. Der Gast öffnet sie (+40, Meldung), die neue Truhe liegt woanders. Eine Pause hält die Suchzeit an.
+  - Hürdenlauf: sauberer Sprung (+3), zu tief gelaufen (Stolpern, beide sehen die liegende Hürde). Zwei Runden ergeben eine Rundenzeit und den Raumrekord mit Meldung.
+  - In den Ergebnissen liegen keine Hürden mehr, der Rekord bleibt stehen.
+- `release_network.py`, `world_network.py`, `nordwiese_network.py`, `festive_network.py`, `workshop_network.py`, `plaza_network.py`, `social_network.py`, `chaos_network.py`, `team_network.py`: bestanden.
+- `chaos_load.py`: 100 Clients, 6 s, min./Median 51/51 Snapshots, Median-Intervall 111 ms, 95,09 MB, alle erwarteten Soundereignisse.
+- `compression_load.py --seconds 10` (wie in der CI): 99 Gzip- und 1 Legacy-Client, min./Median 82/82 Snapshots, Median 120 ms, p95 153 ms. 166,72 MB dekodiert, 50,29 MB übertragen (69,8 % weniger).
+- `voice_load.py`: 100 Spiel- und 100 Voice-Verbindungen, Audioframes min./Median 610/697, mindestens 33 Spiel-Snapshots, Median 126 ms.
+- `world_load.py` (jetzt mit Eisbahn, Schatzsuche und Hürdenlauf), je 100 Bots über 8 s:
 
   | Disziplin | Snapshots min./Median | Intervall Median | Intervall max. |
   |---|---|---|---|
-  | Baum mit allen Lichterstufen und dem Stern auf dem Feld | 66/66 | 110 ms | 158 ms |
-  | Fabrik | 66/66 | 110 ms | 153 ms |
-  | Bäckerei | 67/68 | 108 ms | 161 ms |
-  | Schneeballschlacht mit 16 Zielscheiben, alle werfen | 65/65 | 115 ms | 161 ms |
-- `load_test.py --seconds 30` gegen einen frisch gestarteten Server: bestanden. Min./Median 236/240 Snapshots je Client, 409,07 MB, Host-Intervall Median 135 ms, max. 159 ms (rc.13: 137 ms).
-- `sfx_browser.py`: alle 33 Effekte bestanden (30 bisherige plus Holz-Treffer, Lichterstufe, Krone).
+  | Baum mit allen Lichterstufen und dem Stern auf dem Feld | 65/65 | 135 ms | 161 ms |
+  | Fabrik | 67/67 | 110 ms | 158 ms |
+  | Bäckerei | 63/64 | 137 ms | 155 ms |
+  | Schneeballschlacht mit 16 Zielscheiben, alle werfen | 63/63 | 135 ms | 155 ms |
+  | Eisbahn mit 4 Kometen, alle auf dem Eis | 63/64 | 136 ms | 157 ms |
+  | Schatzsuche mit 5 Truhen, alle in den Suchkreisen | 66/66 | 113 ms | 158 ms |
+  | Hürdenlauf, alle laufen ohne Sprung gegen die Hürden | 65/65 | 110 ms | 157 ms |
+- `load_test.py --seconds 30` gegen einen frisch gestarteten Server: bestanden. Min./Median 236/239 Snapshots je Client, 408,80 MB, Host-Intervall Median 136 ms, max. 158 ms (rc.14: 135 ms).
+- `sfx_browser.py`: alle 38 Effekte bestanden (33 bisherige plus Komet, Poller, Truhe, umgekippte Hürde, sauberer Sprung).
 - `browser_smoke.py` (Babylon): bestanden (1 von 1).
 - `voice_browser.py`: bestanden (Mikrofon-Worklet, 57 weitergeleitete Frames, Stummschalten einzeln und alle).
-- `python -m compileall`, `node --check` aller Client-Module einschließlich `plaza.js`, `validate_template.py`: bestanden.
+- `python -m compileall`, `node --check` aller Client-Module einschließlich `parcours.js`, `validate_template.py`: bestanden.
 
-## Sichtprüfung (neu in rc.14)
+## Sichtprüfung (neu in rc.15)
 
-Babylon.js mit Grafikkarte im Browserfenster der Desktop-App, 8 Bots über WebSockets:
+Babylon.js mit Grafikkarte im Browserfenster der Desktop-App, Testraum über einen lokalen Hilfsserver:
 
-- **Baum:**
-  - Lichterstufen 0 bis 3 nacheinander. Die Spitze bleibt beim Schmücken leer.
-  - Spitzenstern am Boden mit Funken. Gesetzter Stern mit goldenem Lichterkranz.
-  - Tafel mit Stufe und Stern-Zeile, Hinweis „Spitzenstern holen · +50“.
-- **Schneeballschlacht:**
-  - Holzwichtel-Zielscheiben (grün und golden) von vorn.
-  - Goldene Krone auf dem König.
-  - Tafel mit Zielscheiben und König, Hinweis zur nächsten Scheibe.
+- **Eisbahn:** Schneepoller auf dem Eis, Kometen mit Funkenschweif in Bewegung, Tafel mit Kette und Hinweis zum nächsten Kometen.
+- **Schatzsuche:** Truhe am Schatzort, Suchkreis auf der Minimap, Lichtstrahl mit Funken nach 45 s, Tafel mit Hinweis und Kreisgröße.
+- **Hürdenlauf:** Hürden stehend und umgekippt, Hürdenwarnung im Hinweis, Tafel mit Rundenzeit und Rekord.
 - **Dabei gefunden und behoben:**
-  - Die ersten Lichterketten gingen zwischen den vorhandenen Baumlichtern unter. Jetzt sind die Birnen größer und hängen an einer goldenen Perlenschnur.
-  - Oben auf dem Baum stand von Anfang an ein Stern, „Spitzenstern aufsetzen“ ergab so keinen Sinn. Der Stern ist jetzt nicht mehr Teil des Dorfmodells. Beim Schmücken bleibt die Spitze leer, in allen anderen Phasen steht er wie bisher.
-  - In der Schneeballschlacht war die Aufgabentafel ausgeblendet. Jetzt zeigt sie Zielscheiben und König.
-- **Kompatibilitätsrenderer** (Chromium ohne WebGL): Baum mit Stufen und Stern, Krone auf dem König, Tafeln und Hinweise, keine Fehler in der Konsole.
+  - Der Komet war zu klein und lag zu tief im Eis. Er ist jetzt größer und schwebt auf 1,25 m.
+  - Der Lichtstrahl bestand nur aus einzelnen Funken und war von weitem kaum zu sehen. Jetzt gibt es eine leuchtende Lichtsäule, die Funken steigen daran auf.
+  - Bei einer Truhe im Lichtstrahl führte der Hinweis zur Kreismitte statt zur Truhe. Jetzt zeigt er direkt auf die Truhe.
+  - Die Hinweise zu den Schatzorten zeigten unter Windows kaputte Umlaute („MÃ¶hrennase“), weil der Server `world-layout.json` mit der Systemkodierung las. Er liest jetzt immer UTF-8.
+- **Kompatibilitätsrenderer** (Chromium ohne WebGL): Eisbahn, Schatzsuche und Hürdenlauf mit Modellen, Tafeln und Hinweisen, keine Fehler in der Konsole.
 
 ## Offen und Freigabegrenzen
 
-- **GitHub Actions, Docker-Image und Unraid für rc.14 sind noch nicht gelaufen.** Bitte vor dem Unraid-Update den Lauf auf `main` abwarten.
-- **Spielgefühl:** Bedarf je Lichterstufe (6 + 2 je Wichtel), Stufenbonus, Sternpunkte, Zielscheibenpunkte und Königsbonus sind nur mit Bots und Tests geprüft. Ob die dritte Stufe in einer Runde von gut 4 Minuten erreichbar ist, muss eine echte Runde zeigen. Die Zahlen stehen an einer Stelle (`scripts/make_world.py`).
-- **Viele echte Spieler:** 100 Wichtel in der Schneeballschlacht sind im Lasttest geprüft, im Bild nur mit bis zu 9.
+- **GitHub Actions, Docker-Image und Unraid für rc.15 sind noch nicht gelaufen.** Bitte vor dem Unraid-Update den Lauf auf `main` abwarten.
+- **Spielgefühl:** Kometenpunkte, Kettenfenster, Größe und Tempo des Suchkreises, Hürdenhöhe und Stolperzeit sind nur mit Bots und Tests geprüft. Ob 4 s für eine Kette und 45 s bis zum Lichtstrahl gut passen, muss eine echte Runde zeigen. Die Zahlen stehen an einer Stelle (`scripts/make_world.py`).
+- **Viele echte Spieler:** 100 Wichtel auf dem Eis, in der Schatzsuche und im Hürdenlauf sind im Lasttest geprüft, im Bild nur mit wenigen.
 - Hörtest der neuen Sounds offen. Firefox und Safari nicht geprüft. 100 echte Spieler bleiben offen.
 - `ui_isolated.py` ist nicht Teil der CI und bricht seit rc.8 beim Laden ab (siehe rc.13). Unverändert.
+
+## Frühere Freigabe: rc.14 (04.12.2026)
+
+- Lokal unter Windows 11: Python 242/242, JavaScript 108/108, alle Netzwerk-, Last- und Browsertests bestanden.
+- Sichtprüfung mit Grafikkarte: Lichterstufen, Spitzenstern, Holzwichtel-Zielscheiben und Krone des Schneeballkönigs.
+- GitHub Actions nach dem Merge von Pull Request #10 (Merge-Commit `8e1fbc7`, Lauf [47403362288](https://github.com/McHusky/nordpol-chaos/actions/runs/47403362288)): grün, `latest` veröffentlicht. Laut Rückmeldung auf dem Unraid-Server aktualisiert: „Läuft super.“
+- Rollback-Ziel für rc.15: `ghcr.io/mchusky/nordpol-chaos:sha-8e1fbc70d62901024bfad5ecb0f92e313462f939`.
 
 ## Frühere Freigabe: rc.13 (04.12.2026)
 

@@ -1,3 +1,43 @@
+# 1.0.0-rc.15 - Eisbahn, Schatzkarte & Hürdenlauf
+
+Rückmeldung zu rc.14: „Läuft super. Mach bitte mit den nächsten Patches weiter.“ Als Nächstes standen im Übergabedokument drei Disziplinen, die bisher nur aus Sternesammeln oder Laufen bestanden: die Eisbahn, die Schatzsuche und der Rundlauf.
+
+- **Sterne auf dem Eis (neue Regeln):**
+  - **Schneepoller:** Fünf Poller stehen auf der Eisbahn, ein großer in der Mitte und vier im Kreis darum. Wer rutschend dagegen gleitet, prallt ab und behält 90 % des Schwungs. Ein harter Aufprall macht ein weiches „Boing“. Sterne liegen nicht mehr direkt an den Pollern.
+  - **Kometen:** Leuchtende Kometen mit Funkenschweif gleiten mit 4,5 m/s über das Eis und prallen an Rand und Pollern ab, ohne langsamer zu werden. Es ist einer unterwegs, dazu einer je 10 Wichtel, höchstens 4.
+    - Wer bis auf 2,4 m herankommt, fängt ihn mit E: +20, Konfetti und ein Glitzerton. 3 s später gleitet ein neuer Komet vom Rand herein.
+  - **Sternenkette:** Jeder Fang (Stern oder Komet) innerhalb von 4 s nach dem letzten verlängert die Kette und bringt +2 je Glied, bis +8 ab dem fünften Glied. Sterne bringen so 5, 7, 9, 11 und 13 Punkte, Kometen 20 bis 28. Im Endspurt zählt alles wie immer doppelt.
+  - Das HUD zeigt jetzt auch auf dem Eis eine Tafel mit Kette, Extrapunkten und Restzeit. Der Hinweis führt zum nächsten Kometen oder Stern, die Minimap zeigt Poller und Kometen.
+- **Sternenschatzsuche (neue Regeln):**
+  - **Schatztruhen:** Neben den Sternen (weiterhin +10) liegen Schatztruhen an 15 Orten im Dorf versteckt, je Ort mit einem Rätselhinweis, zum Beispiel „Hinter der Backstube, wo es nach Zimt duftet“. Es ist eine Truhe versteckt, dazu eine je 8 Wichtel, höchstens 5, nie zwei am selben Ort.
+  - **Suchkreis:** Auf der Minimap markiert ein gestrichelter goldener Kreis das Suchgebiet. Er schrumpft in 45 s von 16 auf 6 m. Danach zeigt ein Lichtstrahl mit aufsteigenden Funken genau auf die Truhe.
+  - Im Kreis sagt der Hinweis „kalt“, „lauwarm“, „warm“ oder „heiß“, je nachdem, wie nah die Truhe ist.
+  - Truhe öffnen mit E: +40, Konfetti, ein Truhen-Sound und eine Meldung mit dem gelösten Rätsel. 2 s später ist eine neue Truhe an einem anderen Ort versteckt. Eine Pause hält die Suchzeit an.
+- **Nordpol-Rundlauf (neue Regeln):**
+  - **Hürden:** Auf jeder der acht Teilstrecken steht eine rot-weiße Hürde. Wer beim Überqueren mit der Leertaste mindestens 30 cm hoch springt, bekommt +3 und ein leises „Wusch“.
+    - Wer zu tief ist, stolpert 0,6 s, die Hürde kippt mit Holzklappern um und liegt 2,5 s am Boden. Solange sie liegt, kann man einfach darüber weiterlaufen.
+    - Jede Hürde zählt pro Runde einmal und nur in Laufrichtung auf der Teilstrecke, die man gerade läuft.
+  - **Rundenzeiten:** Ab der ersten vollen Runde läuft die Uhr. Jede weitere Runde wird gemessen, das HUD zeigt die laufende Zeit und die eigene Bestzeit.
+  - **Raumrekord:** Die schnellste Runde im Raum wird mit Namen angezeigt. Ein neuer Rekord gibt eine Meldung und einen Glitzerton. Checkpoint- und Rundenpunkte sind unverändert.
+- **Grafik:**
+  - Schneepoller mit roten Bändern und Eiskristall, leuchtende Kometen mit Funkenschweif.
+  - Holztruhen mit Goldbeschlägen und ein goldener Lichtstrahl mit aufsteigenden Funken.
+  - Rot-weiße Hürden, die beim Stolpern umkippen und sich wieder aufrichten.
+  - Der Kompatibilitätsrenderer ohne WebGL zeigt Poller, Kometen, Truhen, Lichtstrahl und Hürden ebenfalls.
+- **Sounds:** fünf neue synthetische Effekte (Komet, Poller, Truhe, umgekippte Hürde, sauberer Sprung), alle unter 0,5 s. Jetzt sind es 38 Effekte.
+- **Ehrungen:** vier neue Kategorien, jetzt 27: Kometenfänger, Schatzjäger, Schnellste Laufrunde, Hürdenkönig.
+- **Behoben:** Der Server las `world-layout.json` mit der Standardkodierung des Systems. Unter Windows wurden Umlaute dadurch falsch gelesen. Er liest die Datei jetzt immer als UTF-8.
+- **Technik:**
+  - Neues Modul `public/parcours.js`: Regeln, Texte, Hinweise, Modelle und Animationen für Eisbahn, Schatzsuche und Hürden.
+  - Die Zahlen kommen wie in `server.py` aus `world-layout.json` (`icerink`, `treasure`, `hurdles`) und werden von `scripts/make_world.py` erzeugt.
+  - Neue Snapshot-Felder: `comets`, `chests` (mit Alter), `hurdles` (liegende Hürden mit Alter) und `runRecord`. `progress` enthält im Rundlauf zusätzlich Rundenzeit und Bestzeit, auf dem Eis die laufende Kette. `Player.data()` ist unverändert.
+  - Unraid-Template: Der Beschreibungstext nennt Eisbahn, Schatzsuche und Hürdenlauf, die Einstellungen sind unverändert.
+- **Tests:**
+  - Neu: `tests/test_rc15.py` (43 Tests), `tests/parcours.test.js` (9 Tests) und `tests/parcours_network.py` mit echten WebSockets (in der CI).
+  - `world_load.py` prüft zusätzlich Eisbahn, Schatzsuche und Hürdenlauf mit je 100 Wichteln.
+  - `clock_boundaries.py` kennt Kettenfenster, Kometen-Pause, Lichtstrahl, Stolpern und Hürdenzeit.
+  - `test_rc14.py` erwartet jetzt 27 statt 23 Ehrungen.
+
 # 1.0.0-rc.14 - Lichterbaum & Schneeballkönig
 
 Rückmeldung zu rc.13: „Läuft super. Mach bitte mit den nächsten Patches weiter.“ Nach Backstube und Werkstatt bekommen die beiden ältesten Disziplinen mehr Spieltiefe: Baum schmücken wird ein gemeinsames Ziel mit Wettlauf zum Schluss, die Schneeballschlacht bekommt Ziele und einen Gejagten.
