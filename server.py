@@ -219,6 +219,46 @@ GATE_POINTS=5; LAP_POINTS=20; FINISH_BONUS=(60,50,40,30,25,20); FINISH_POINTS=15
 FIR_PILES=[tuple(v[:3]) for k,v in WORLD['stations'].items() if k.startswith('firpile')]
 TOSS_LIMIT=150; TOSS_MAX_HOLD=6.; TOSS_MARKER_SECONDS=4.
 SANTA_REACH=2.4; SANTA_COOLDOWN=45.; SANTA_LEAD=6.; SANTA_FLIGHT_SECONDS=14.
+# rc.12: award ceremony on the podium south of the tree, honours and ratings in the final,
+# and the new snowman discipline. The numbers live in world-layout.json (make_world.py).
+PODIUM=WORLD['podium']; PATHS=WORLD['paths']; SNOW=WORLD['snowman']
+PODIUM_STEPS={s[0]:tuple(s[1:]) for s in PODIUM['steps']}
+PODIUM_FACING=math.pi  # winners look south at the audience, the audience looks north
+CEREMONY_SECONDS=26.
+# Beats after the final whistle (seconds): third, second and first place, team, honours, end.
+CEREMONY_BEATS=((3,7.),(2,10.5),(1,14.),('team',18.),('awards',21.),('end',CEREMONY_SECONDS))
+MEDALS={1:'🥇',2:'🥈',3:'🥉'}
+RATE_COOLDOWN=.2
+SNOW_DECO=('nose','hat','scarf')
+# Honours: [stat, icon, title, best value (max/min), singular, plural]. Values above zero only.
+AWARDS=(
+ ('toss','📏','Weitester Wurf','max','{} m','{} m'),
+ ('lap','🛷','Schnellste Schlittenrunde','min','{:.1f} s','{:.1f} s'),
+ ('hits','❄️','Schneeball-Ass','max','{} Treffer','{} Treffer'),
+ ('ornaments','🎄','Baumschmuck-Profi','max','{} Kugel','{} Kugeln'),
+ ('cookies','🍪','Ofenzauber','max','{} Plätzchen','{} Plätzchen'),
+ ('gifts','🎁','Fließband-Champion','max','{} Geschenk','{} Geschenke'),
+ ('snowmen','⛄','Schneemann-Bauprofi','max','{} Schneemann','{} Schneemänner'),
+ ('tallest','🏔️','Höchster Schneemann','max','{:.1f} m','{:.1f} m'),
+ ('stars','⭐','Sternenfänger','max','{} Stern','{} Sterne'),
+ ('quiz','🧠','Quiz-Genie','max','{} richtige Antwort','{} richtige Antworten'),
+ ('checkpoints','🏃','Rundlauf-Rakete','max','{} Kontrollpunkt','{} Kontrollpunkte'),
+ ('krampus','👹','Krampus-Schreck','max','{} Treffer am Krampus','{} Treffer am Krampus'),
+ ('punches','🥊','Box-Champion','max','{} Treffer','{} Treffer'),
+ ('bells','🔔','Glöckchen-Finder','max','{} Glöckchen','{} Glöckchen'),
+ ('horns','📯','Lautester Wichtel','max','{}× getrötet','{}× getrötet'),
+ ('emotes','💃','Stimmungskanone','max','{} Emote','{} Emotes'),
+ ('santa','🎅','Liebling des Weihnachtsmanns','max','{} Geschenk vom Weihnachtsmann','{} Geschenke vom Weihnachtsmann'),
+)
+def on_path(x,z): return any(abs(x-px)<=w/2 and abs(z-pz)<=d/2 for px,pz,w,d in PATHS)
+def snowy(x,z):
+ # Deep snow: outdoors, off the plaza, the cleared paths and the ice rink.
+ ix,iz,ir=SNOW['ice']
+ return x*x+z*z>SNOW['plaza']**2 and (x-ix)**2+(z-iz)**2>ir*ir and not on_path(x,z) and not indoors(x,z)
+def ball_speed(r):
+ # A big snowball is heavy: up to `slow` slower at the largest size (mirrored in game.js).
+ return 1-SNOW['slow']*clamp((r-SNOW['start'])/(SNOW['max']-SNOW['start']),0,1)
+def snowman_height(balls): return round(sum(2*r for r,_ in balls)*.85,1)
 def track_point(s):
  s%=TRACK_LENGTH
  if s<_S1: return TRACK_CX-TRACK_L+s,TRACK_CZ-TRACK_R,1.,0.
@@ -267,7 +307,7 @@ def near(p,s):
 # Low obstacles (rc.8): benches and fences can be jumped over and stood on. Their
 # "top" is the height the feet must reach; fences get extra clearance so only a high
 # jump (gingerbread, low gravity) clears them. Everything else stays a solid wall.
-JUMPABLE={'bench':0.,'fence':.1}
+JUMPABLE={'bench':0.,'fence':.1,'podium':0.}
 OBSTACLE_TOPS=[next((q[4]+JUMPABLE[q[6]] for q in WORLD['props'] if q[6] in JUMPABLE and abs(q[0]-ox)<1e-6 and abs(q[1]-oz)<1e-6 and abs(q[2]/2-hx)<1e-6 and abs(q[3]/2-hz)<1e-6),math.inf) for ox,oz,hx,hz in OBSTACLES]
 LOWEST_TOP=min(OBSTACLE_TOPS)
 def solid(y=0.):
@@ -356,6 +396,12 @@ class Player:
   self.trail=[]; self.punch_until=self.knock_until=self.protect_until=0.; self.last_punch=self.last_horn=self.last_surprise=self.last_bounce=-100.; self.pad_inside=False; self.outfit='classic'; self.seat=''; self.toy=''; self.ammo=0; self.last_chat=-100.; self.chat_times=[]; self.scare_pending=False; self.last_scare=-1000.; self.last_seat=-100.; self.joined=now(); self.last_report=-100.; self.checkpoint=0; self.answered=-1; self.answer=-1
   # rc.11: sleigh race (boost, finishing place), tree toss (charging, best throw), Santa's gift.
   self.boost_until=0.; self.place=0; self.charge_at=None; self.best=0; self.throws=0; self.last_santa=-100.
+  # rc.12: per-party statistics for the honours, the rolled snowball, lap timing, ratings.
+  self.stats={}; self.ball=0.; self.lap_at=None; self.last_rate=-100.
+ def count(self,key,n=1): self.stats[key]=self.stats.get(key,0)+n
+ def record(self,key,value,low=False):
+  old=self.stats.get(key)
+  if old is None or (value<old if low else value>old): self.stats[key]=value
  @property
  def online(self): return self.ws is not None and not self.ws.closed
  def set_emote(self,kind,t):
@@ -363,7 +409,7 @@ class Player:
   # randomly keep an emote alive at exactly start+d (CI failure after the rc.9 merge).
   if not isinstance(kind,str) or kind not in EMOTES or t<self.last_emote+EMOTE_COOLDOWN: return False
   if abs(self.mx)+abs(self.mz)>.1 or self.y>.15 or t<self.knock_until or t<self.punch_until: return False
-  self.emote=kind; self.emote_at=t; self.last_emote=t; return True
+  self.emote=kind; self.emote_at=t; self.last_emote=t; self.count('emotes'); return True
  def data(self,t=None):
   t=now() if t is None else t; age=max(0,t-self.emote_at)
   active=self.emote if t<self.emote_at+EMOTE_SECONDS else ''
@@ -378,6 +424,7 @@ class Room:
   self.stretch=False; self.team_mode='auto'; self.teams=[]; self.team_points={}; self.team_round=[]; self.final_teams=[]
   self.krampus=None; self.next_krampus=now()+random.uniform(*KRAMPUS_FIRST); self.last_krampus_emit=-100.
   self.tosses=[]; self.toss_seq=0; self.toss_best=0; self.finishers=0; self.santa_flight=None; self.santa_for=None
+  self.ceremony_at=None; self.ceremony_done=set(); self.podium=[]; self.honours=[]; self.final_awards=[]; self.ratings={}; self.snowmen=[]; self.snow_seq=0
  @property
  def started(self):
   return None if self._started_us is None else self._started_us/CLOCK_SCALE
@@ -415,10 +462,10 @@ class Room:
    if best: targets.append((best[0],q.id,q,best[1],best[2]))
   if not targets: return
   d,_,q,hx,hz=min(targets,key=lambda v:(v[0],v[1])); p.a=math.atan2(hx,hz)%math.tau; dx,dz=hx/d,hz/d; q.knock_until=t+KNOCK_SECONDS; q.protect_until=t+2.0; q.punch_until=0.; q.emote=''; q.work=0.; q.work_station=''; q.kx=clamp(q.kx+dx*10,-12,12); q.kz=clamp(q.kz+dz*10,-12,12)
-  self.sound('bonk',q.x,q.z,t,p.id,q.id)
+  self.sound('bonk',q.x,q.z,t,p.id,q.id); p.count('punches')
  def horn(self,p,t):
   if not self.chaos_allowed() or t<p.last_horn+3 or t<p.knock_until: return
-  p.last_horn=t; eid=self.sound('horn',p.x,p.z,t,p.id); self.burst(p.x,p.z,t,eid)
+  p.last_horn=t; p.count('horns'); eid=self.sound('horn',p.x,p.z,t,p.id); self.burst(p.x,p.z,t,eid)
  def surprise(self,p,t):
   if not self.chaos_allowed() or p.seat or p.item!='gift' or t<p.last_surprise+2 or t<p.knock_until: return
   p.last_surprise=t; p.item=''; p.emote=''; kind=random.choice(('confetti','spring','bonus'))
@@ -563,6 +610,7 @@ class Room:
   if t>self.last_krampus_emit+4: self.last_krampus_emit=t; self.emit(f'👹 Der Krampus hat {q.name} erwischt!')
  def krampus_hit(self,k,s,t):
   k['hits']+=1; k['hitters'][s[1]]=k['hitters'].get(s[1],0)+1
+  if s[1] in self.players: self.players[s[1]].count('krampus')
   self.sound('snowhit' if s[8]!='gift' else 'giftpop',s[2],s[3],t,s[1])
   if k['hits']<k['need']: return
   # Driven off: he flees and loses his sack of gifts.
@@ -583,7 +631,9 @@ class Room:
   self._started_us=None; self.phase='lobby'; self.round=-1; self.last_awarded=-1; self.game='tree'; self.projectiles=[]; self.stars=[]; self.last_result=[]; self.paused_at=None; self.quiz_index=-1; self.history=[]; self.final_results=[]; self.schedule=[]; self.quiz_seen=set(); self.quiz_perm={}; self.weather='twilight'; self.modifier='normal'; self.ornaments=[]; self.belt_items=[]; self.tree_count=0; self.tree_decorations=[]; self.seed_props()
   self.players={k:p for k,p in self.players.items() if p.online}
   self.seed_toys(); self.clear_chaos(); self.stretch=False; self.teams=[]; self.team_points={}; self.team_round=[]; self.final_teams=[]; self.clear_nordwiese()
+  self.ceremony_at=None; self.ceremony_done=set(); self.podium=[]; self.honours=[]; self.final_awards=[]; self.ratings={}; self.snowmen=[]
   for p in self.players.values():
+   p.stats={}; p.ball=0.; p.lap_at=None
    p.seat=p.toy=''; p.ammo=0; p.emote=''; p.total=p.raw=0; p.item=''; p.work=0.; p.work_station=''; p.x,p.z=spawn(); p.kx=p.kz=p.mx=p.mz=p.slide_x=p.slide_z=p.y=p.vy=0; p.run=False; p.checkpoint=0; p.answered=-1; p.answer=-1; p.team=''
  def start(self,d):
   if d not in DURATIONS: return
@@ -622,13 +672,103 @@ class Room:
  def resume(self,t):
   if self.paused_at is None: return False
   delta_us=max(0,clock_us(t)-clock_us(self.paused_at)); self._started_us+=delta_us; self._round_end_us+=delta_us; self.paused_at=None
+  for p in self.players.values():
+   if p.lap_at is not None: p.lap_at+=delta_us/CLOCK_SCALE  # a pause does not count into the lap time
   self.emit('Weiter geht es!'); return True
  def stop(self,t):
   if self.phase in ('lobby','final'): return
-  self.award(); self.capture_final(); self.phase='final'; self.paused_at=None; self.clear_chaos(); self._started_us=clock_us(t)-(self.duration//5)*ROUND_US; self.projectiles=[]; self.stars=[]; self.ornaments=[]; self.belt_items=[]; self.tosses=[]; self.stretch=False; self.emit('Partie beendet!'); self.announce_team_winner()
+  self.finish(t,'Partie beendet!'); self._started_us=clock_us(t)-(self.duration//5)*ROUND_US
+ def finish(self,t,text):
+  # One final whistle for both ways into the final (time is up, or the host stops early).
+  # The ceremony event comes before the team announcement, which stays the last event.
+  self.award(); self.capture_final(); self.phase='final'; self.paused_at=None; self.clear_chaos(); self.projectiles=[]; self.stars=[]; self.ornaments=[]; self.belt_items=[]; self.tosses=[]; self.snowmen=[]; self.stretch=False
+  self.emit(text); self.begin_ceremony(t); self.announce_team_winner()
  def capture_final(self):
   self.final_results=[{'name':q.name,'points':q.total,'id':q.id,'team':q.team} for q in sorted(self.players.values(),key=lambda q:(-q.total,q.name,q.id))]
   self.final_teams=[{'team':k,'name':TEAM_NAMES[k],'points':pts,'members':n} for k,pts,n in sorted(self.team_rows(),key=lambda r:(-r[1],self.teams.index(r[0])))]
+  self.final_awards=self.compute_awards()
+ def compute_awards(self):
+  rows=[]
+  for key,icon,title,best,one,many in AWARDS:
+   values={}
+   for q in self.players.values():
+    v=bin(q.bells).count('1') if key=='bells' else q.stats.get(key,0)
+    if v>0: values[q.id]=(q,v)
+   if not values: continue
+   top=(min if best=='min' else max)(v for _,v in values.values())
+   names=[q.name for q,v in sorted(values.values(),key=lambda e:(e[0].name,e[0].id)) if v==top]
+   text=(one if top==1 else many).format(top)
+   rows.append([icon,title,names[:4],text.replace('.',',') if isinstance(top,float) else text])
+  return rows
+ # rc.12 award ceremony -------------------------------------------------------------
+ def place_player(self,p,x,z,y,a):
+  self.stand(p); p.x,p.z,p.y,p.a=x,z,y,a; p.vy=p.mx=p.mz=p.kx=p.kz=p.slide_x=p.slide_z=0.; p.run=False; p.trail=[]; p.emote=''; p.work=0.; p.work_station=''; p.item=''; p.knock_until=p.punch_until=0.
+ def begin_ceremony(self,t):
+  # Competition ranking: ties share a place (and a step, at most two elves per step).
+  # Winners must have points; offline winners are named but have no avatar on the step.
+  self.ceremony_at=t; self.ceremony_done=set(); self.podium=[]; self.honours=[]; self.ratings={}
+  rank={}; prev=None; place=0
+  for i,row in enumerate(self.final_results):
+   if row['points']!=prev: place=i+1; prev=row['points']
+   rank[row['id']]=place
+  for place in (1,2,3):
+   rows=[row for row in self.final_results if rank[row['id']]==place and row['points']>0]
+   if not rows: continue
+   self.honours.append([place,[row['name'] for row in rows],rows[0]['points']])
+   here=[q for q in (self.players.get(row['id']) for row in rows) if q and q.online][:2]
+   x,z,top=PODIUM_STEPS[place]
+   for i,q in enumerate(here):
+    self.place_player(q,x+(0. if len(here)==1 else (-.3,.3)[i]),z,top,PODIUM_FACING); self.podium.append([q.id,place])
+  # Everybody else gathers in rows in front of the podium, the best placed in front.
+  on={e[0] for e in self.podium}; a=PODIUM['audience']; n=a['columns']; slot=0
+  cols=sorted(range(n),key=lambda c:(abs(c-(n-1)/2),c))
+  for q in sorted((q for q in self.players.values() if q.online and q.id not in on),key=lambda q:(rank.get(q.id,10**6),q.name,q.id)):
+   while slot<n*12:
+    row,c=divmod(slot,n); slot+=1; x=(cols[c]-(n-1)/2)*a['spacing']; z=a['z']+row*a['row']
+    if not blocked(x,z): self.place_player(q,x,z,0.,(PODIUM_FACING+math.pi)%math.tau); break
+  for q in self.players.values():
+   if not q.online: q.item=''
+  self.emit('🏆 Siegerehrung am Weihnachtsbaum! Alle Wichtel versammeln sich vor dem Podest.')
+  self.sound('jingle',0,PODIUM_STEPS[1][1],t)
+ def on_podium(self,p,t):
+  return self.phase=='final' and self.ceremony_at is not None and t<self.ceremony_at+CEREMONY_SECONDS and any(e[0]==p.id for e in self.podium)
+ def ceremony_tick(self,t):
+  # Deadlines, not elapsed times: a beat fires once t reaches start+offset.
+  if self.phase!='final' or self.ceremony_at is None: return
+  for beat,at in CEREMONY_BEATS:
+   if beat in self.ceremony_done or t<self.ceremony_at+at: continue
+   self.ceremony_done.add(beat)
+   if beat in (1,2,3): self.honour(beat,t)
+   elif beat=='team':
+    if self.final_teams and self.final_teams[0]['points']>0: self.sound('fanfare',0,PODIUM_STEPS[1][1],t)
+   elif beat=='awards':
+    if self.final_awards: self.emit('🎖️ Ehrungen: '+' · '.join(f'{a[0]} {a[1]}: '+' & '.join(a[2]) for a in self.final_awards[:3])+(' …' if len(self.final_awards)>3 else ''))
+   else:
+    self.emit('Danke fürs Mitspielen! Frohe Weihnachten! 🎄'); self.sound('jingle',0,PODIUM_STEPS[1][1],t)
+ def honour(self,place,t):
+  h=next((h for h in self.honours if h[0]==place),None)
+  if not h: return
+  names=' & '.join(h[1])
+  self.emit(f'🥇 Sieg: {names} mit {h[2]} Punkten! Herzlichen Glückwunsch!' if place==1 else f'{MEDALS[place]} Platz {place}: {names} ({h[2]} Punkte)')
+  x,z,_=PODIUM_STEPS[place]; self.burst(x,z,t,self.sound('fanfare',x,z,t))
+  for pid,step in self.podium:
+   q=self.players.get(pid)
+   if q and step==place: q.item=f'trophy{place}'; q.emote='cheer'; q.emote_at=t
+ def played(self): return list(dict.fromkeys(h['game'] for h in self.history))
+ def rate(self,p,game,stars,t):
+  # One to five stars per discipline that was actually played; the last vote counts.
+  if self.phase!='final' or type(stars) is not int or not 1<=stars<=5 or not isinstance(game,str) or game not in self.played() or t<p.last_rate+RATE_COOLDOWN: return False
+  p.last_rate=t; self.ratings.setdefault(p.id,{})[game]=stars; return True
+ def rating_counts(self):
+  out={}
+  for votes in self.ratings.values():
+   for game,stars in votes.items(): out.setdefault(game,[0]*5)[stars-1]+=1
+  return out
+ def rating_report(self):
+  return {g:{'average':round(sum((i+1)*c for i,c in enumerate(cs))/sum(cs),2),'votes':sum(cs),'stars':cs} for g,cs in self.rating_counts().items()}
+ def ceremony_data(self,t):
+  if self.phase!='final' or self.ceremony_at is None: return None
+  return {'age':round(max(0.,t-self.ceremony_at),2),'honours':self.honours,'podium':self.podium,'awards':self.final_awards,'played':self.played(),'ratings':self.rating_counts()}
  def announce_team_winner(self):
   if not self.final_teams or self.final_teams[0]['points']<=0: return
   best=[r['name'] for r in self.final_teams if r['points']==self.final_teams[0]['points']]
@@ -667,15 +807,14 @@ class Room:
   if self._started_us is None or self.paused_at is not None or self.phase=='final': return
   elapsed_us=max(0,clock_us(t)-self._started_us); rounds=self.duration//5
   if elapsed_us>=rounds*ROUND_US:
-   if self.phase!='final':
-    self.award(); self.capture_final(); self.phase='final'; self.clear_chaos(); self.projectiles=[]; self.stars=[]; self.ornaments=[]; self.belt_items=[]; self.tosses=[]; self.stretch=False; self.emit('Die Weihnachtsolympiade ist vorbei!'); self.announce_team_winner()
+   if self.phase!='final': self.finish(t,'Die Weihnachtsolympiade ist vorbei!')
    return
   idx,inside_us=divmod(elapsed_us,ROUND_US)
   if idx!=self.round:
    self.award(); self.round=idx; self.game=self.schedule[idx] if idx<len(self.schedule) else GAMES[idx%len(GAMES)]; self.phase='free'; self.projectiles=[]; self.stars=[]; self.last_result=[]
    self.seed_props(); self.seed_toys(); self.ornaments=[]; self.belt_items=[]; self.tree_count=0; self.tree_decorations=[]; self.quiz_index=-1; self.quiz_order=[]; self.weather=['twilight','night','day'][idx%3]; self.modifier='normal' if idx<6 else ['turbo','normal','lowgravity'][idx%3]
-   self.clear_nordwiese()
-   for p in self.players.values(): p.raw=0; p.item=''; p.work=0.; p.work_station=''; p.slide_x=p.slide_z=0.; p.checkpoint=0; p.answered=-1; p.answer=-1
+   self.clear_nordwiese(); self.snowmen=[]
+   for p in self.players.values(): p.raw=0; p.ball=0.; p.item=''; p.work=0.; p.work_station=''; p.slide_x=p.slide_z=0.; p.checkpoint=0; p.answered=-1; p.answer=-1
   phase='free' if inside_us<FREE_US else 'contest' if inside_us<CONTEST_END_US else 'results'
   stretch=phase=='contest' and inside_us>=CONTEST_END_US-STRETCH_US
   if stretch and not self.stretch: self.emit('🔥 Schlussspurt! Die letzten 30 Sekunden zählen doppelt.')
@@ -777,7 +916,7 @@ class Room:
    if t>=p.last_action+.33:
     if p.item=='gift' and self.phase in ('lobby','free'):
      if not any(clear_line(p.x,p.z,x,z) and self.add_prop(x,z) for x,z in [(p.x+.7*math.sin(p.a),p.z+.7*math.cos(p.a)),(p.x,p.z),(p.x-.7*math.sin(p.a),p.z-.7*math.cos(p.a))]): return
-    p.item=''; p.last_action=t
+    p.item=''; p.ball=0.; p.last_action=t
    return
   if kind=='jump':
    if self.sleighing(p): return
@@ -822,18 +961,18 @@ class Room:
   g=self.game
   if g=='tree':
    if p.item.startswith('ornament-') and near(p,'tree'):
-    color=p.item.split('-')[1]; self.gain(p,ORNAMENT_VALUES[color]); p.item=''; self.tree_count+=1
+    color=p.item.split('-')[1]; self.gain(p,ORNAMENT_VALUES[color]); p.item=''; self.tree_count+=1; p.count('ornaments')
     if len(self.tree_decorations)<72: self.tree_decorations.append(color)
    elif not p.item:
     q=min((q for q in self.ornaments if (p.x-q[1])**2+(p.z-q[2])**2<=2.2**2 and clear_line(p.x,p.z,q[1],q[2])),key=lambda q:(p.x-q[1])**2+(p.z-q[2])**2,default=None)
     if q is not None: p.item='ornament-'+q[3]; self.ornaments[self.ornaments.index(q)]=self.new_ornament(q[0],previous=q[1:3])
   elif g=='cookies':
-   if p.item=='cookie' and near(p,'cookies'): self.gain(p,15); p.item=''
+   if p.item=='cookie' and near(p,'cookies'): self.gain(p,15); p.item=''; p.count('cookies')
    elif p.item=='dough' and near(p,'oven') and not p.work: p.work=2.; p.work_station='oven'
    elif not p.item and near(p,'flour'): p.item='dough'
   elif g=='gifts':
    if not factory_inside(p): return
-   if p.item.startswith('gift-') and near(p,'delivery_'+p.item.split('-')[1]): self.gain(p,25); p.item=''
+   if p.item.startswith('gift-') and near(p,'delivery_'+p.item.split('-')[1]): self.gain(p,25); p.item=''; p.count('gifts')
    elif p.item.startswith('toy-') and not p.work:
     for station in ('wrap','wrap2'):
      if near(p,station): p.work=1.5; p.work_station=station; break
@@ -842,9 +981,7 @@ class Room:
     # but is only possible from inside the building, next to an actual toy.
     q=min((q for q in self.belt_items if (p.x-q[2])**2+(p.z-q[3])**2<=2.35**2),key=lambda q:(p.x-q[2])**2+(p.z-q[3])**2,default=None)
     if q is not None: p.item='toy-'+q[4]; self.belt_items.remove(q)
-  elif g=='snowman':
-   if p.item=='snow' and near(p,'snowman'): self.gain(p,10); p.item=''
-   elif not p.item and near(p,'snowpile'): p.item='snow'
+  elif g=='snowman': self.snowman_interact(p,t)
   elif g=='race': self.race_checkpoint(p)
   elif g=='treetoss':
    if not p.item and any(near(p,k) for k in WORLD['stations'] if k.startswith('firpile')): p.item='fir'
@@ -853,12 +990,12 @@ class Room:
    for i,station in enumerate(QUIZ_STATIONS):
     if near(p,station):
      p.answered=self.quiz_index; p.answer=i
-     if i==self.quiz_correct(self.quiz_order[self.quiz_index]): self.gain(p,20)
+     if i==self.quiz_correct(self.quiz_order[self.quiz_index]): self.gain(p,20); p.count('quiz')
      break
   elif g in ('ice','hunt'):
    for i,s in enumerate(self.stars):
     if (p.x-s[1])**2+(p.z-s[2])**2<2.2**2 and clear_line(p.x,p.z,s[1],s[2]):
-     self.gain(p,5 if g=='ice' else 10); self.stars[i]=self.new_star(s[0]) if g=='ice' else self.new_hunt(s[0]); break
+     self.gain(p,5 if g=='ice' else 10); p.count('stars'); self.stars[i]=self.new_star(s[0]) if g=='ice' else self.new_hunt(s[0]); break
  def gain(self,p,points):
   p.raw+=points*(2 if self.stretch else 1)
  def buffed(self,p,kind,t): return p.buff==kind and t<p.buff_until and self.chaos_allowed()
@@ -884,7 +1021,7 @@ class Room:
  # rc.11 Nordwiese -------------------------------------------------------------------
  def clear_nordwiese(self):
   self.tosses=[]; self.toss_best=0; self.finishers=0
-  for p in self.players.values(): p.boost_until=0.; p.place=0; p.charge_at=None; p.best=0; p.throws=0
+  for p in self.players.values(): p.boost_until=0.; p.place=0; p.charge_at=None; p.best=0; p.throws=0; p.lap_at=None
  def line_up(self):
   # Sleigh race: start grid behind the finish line. Tree toss: behind the throwing line.
   # Everybody gets a fair start, wherever they spent the preparation.
@@ -906,6 +1043,9 @@ class Room:
   if not gate_hit(nxt,p.x,p.z): return False
   p.checkpoint+=1; lap=p.checkpoint%GATES_PER_LAP==0
   self.gain(p,GATE_POINTS+(LAP_POINTS if lap else 0))
+  if lap:
+   # Lap time from the start signal (first lap) or the previous lap; pauses are shifted out.
+   start=self.race_go() if p.lap_at is None else p.lap_at; p.lap_at=t; p.record('lap',round(t-start,2),low=True)
   if lap and p.checkpoint==GATES_PER_LAP*RACE_LAPS and not p.place:
    self.finishers+=1; p.place=self.finishers
    self.gain(p,FINISH_BONUS[p.place-1] if p.place<=len(FINISH_BONUS) else FINISH_POINTS)
@@ -938,7 +1078,7 @@ class Room:
    if q[10] or t<q[6]+q[7]: continue
    q[10]=True; p=self.players.get(q[1]); self.sound('thud',q[4],q[5],t,q[1])
    if not p or not self.tossing(p) or q[8]<=0: continue
-   self.gain(p,q[8])
+   self.gain(p,q[8]); p.record('toss',q[8])
    if q[8]>p.best: p.best=q[8]
    if q[8]>self.toss_best:
     self.toss_best=q[8]
@@ -948,7 +1088,7 @@ class Room:
   # Lobby and preparation only: Santa hands every elf a present now and then.
   if not self.chaos_allowed() or p.item or (p.x-SANTA[0])**2+(p.z-SANTA[1])**2>SANTA_REACH**2 or self.santa_flying(t): return False
   if t<p.last_santa+SANTA_COOLDOWN: return False
-  p.item='gift'; p.last_santa=t; p.emote=''; self.burst(SANTA[0],SANTA[1],t,self.sound('jingle',SANTA[0],SANTA[1],t,p.id)); return True
+  p.item='gift'; p.last_santa=t; p.emote=''; p.count('santa'); self.burst(SANTA[0],SANTA[1],t,self.sound('jingle',SANTA[0],SANTA[1],t,p.id)); return True
  def santa_flying(self,t): return self.santa_flight is not None and self.santa_flight<=t<self.santa_flight+SANTA_FLIGHT_SECONDS
  def santa_tick(self,t):
   # Santa takes off shortly before every gift rain and flies over the square with it.
@@ -957,25 +1097,74 @@ class Room:
  def race_checkpoint(self,p):
   x,z=RACE[p.checkpoint%len(RACE)]
   if (p.x-x)**2+(p.z-z)**2<3.2**2 and clear_line(p.x,p.z,x,z):
-   p.checkpoint+=1; self.gain(p,5+(20 if p.checkpoint%len(RACE)==0 else 0))
+   p.checkpoint+=1; self.gain(p,5+(20 if p.checkpoint%len(RACE)==0 else 0)); p.count('checkpoints')
    return True
   return False
+ # rc.12 snowman ----------------------------------------------------------------------
+ def snowman_reach(self,p,st):
+  return (p.x-st['x'])**2+(p.z-st['z'])**2<=(st['balls'][0][0]+SNOW['reach'])**2 and clear_line(p.x,p.z,st['x'],st['z'])
+ def snowman_interact(self,p,t):
+  # Empty hands: decoration from Herr Frost, a bigger start ball at the snow pile, or a
+  # small ball anywhere in deep snow. With a ball: stack it (each ball at least `step`
+  # smaller than the one below) or set it down as a new base. With decoration: dress a
+  # finished snowman (nose, hat, scarf).
+  S=SNOW
+  if p.item=='ball':
+   r=p.ball
+   st=min((s for s in self.snowmen if len(s['balls'])<3 and self.snowman_reach(p,s)),key=lambda s:(p.x-s['x'])**2+(p.z-s['z'])**2,default=None)
+   if st and S['min']-1e-9<=r<=st['balls'][-1][0]-S['step']+1e-9:
+    st['balls'].append([round(r,3),p.id]); p.item=''; p.ball=0.; self.sound('snowstack',st['x'],st['z'],t,p.id)
+    if len(st['balls'])==3: self.snowman_done(st,t)
+    return True
+   if r<S['base']-1e-9 or len(self.snowmen)>=S['limit']: return False
+   d=r+.45; x,z=p.x+math.sin(p.a)*d,p.z+math.cos(p.a)*d
+   if not (BOUNDS[0]+r<x<BOUNDS[1]-r and BOUNDS[2]+r<z<BOUNDS[3]-r) or not snowy(x,z) or blocked(x,z,r*.8) or not clear_line(p.x,p.z,x,z): return False
+   if any((x-s['x'])**2+(z-s['z'])**2<S['gap']**2 for s in self.snowmen): return False
+   self.snow_seq+=1; self.snowmen.append({'id':self.snow_seq,'x':round(x,2),'z':round(z,2),'a':round(math.atan2(p.x-x,p.z-z)%math.tau,2),'balls':[[round(r,3),p.id]],'deco':[]})
+   p.item=''; p.ball=0.; self.sound('snowstack',x,z,t,p.id); return True
+  if p.item=='deko':
+   st=min((s for s in self.snowmen if len(s['balls'])==3 and len(s['deco'])<len(SNOW_DECO) and self.snowman_reach(p,s)),key=lambda s:(p.x-s['x'])**2+(p.z-s['z'])**2,default=None)
+   if not st: return False
+   st['deco'].append(p.id); p.item=''; self.gain(p,S['deco']); self.burst(st['x'],st['z'],t,self.sound('treat',st['x'],st['z'],t,p.id)); return True
+  if p.item: return False
+  if near(p,'snowman'): p.item='deko'; return True
+  if near(p,'snowpile'): p.item='ball'; p.ball=S['pile']; return True
+  if p.y<.15 and snowy(p.x,p.z): p.item='ball'; p.ball=S['start']; return True
+  return False
+ def snowman_done(self,st,t):
+  # Points only for finished snowmen: each builder gets points ~ r^3 for their own balls,
+  # plus a completion bonus (and a giant bonus for a big base) once per snowman.
+  S=SNOW; giant=st['balls'][0][0]>=S['giant']-1e-9; h=snowman_height(st['balls']); share={}
+  for r,pid in st['balls']: share[pid]=share.get(pid,0)+round(S['points']*r**3)
+  for pid,points in share.items():
+   q=self.players.get(pid)
+   if not q: continue
+   self.gain(q,points+S['done']+(S['giantPoints'] if giant else 0)); q.count('snowmen'); q.record('tallest',h)
+  self.burst(st['x'],st['z'],t,self.sound('finish',st['x'],st['z'],t,st['balls'][-1][1]))
+  if giant:
+   names=' & '.join(dict.fromkeys(self.players[pid].name for _,pid in st['balls'] if pid in self.players))
+   self.emit(f'⛄ Riesenschneemann ({h:.1f} m) von {names}!'.replace('.',',',1))
+ def snowmen_data(self):
+  return [[s['id'],s['x'],s['z'],s['a'],[b[0] for b in s['balls']],len(s['deco'])] for s in self.snowmen]
  def move_axis(self,p,x,z):
   x,z=clamp(x,BOUNDS[0],BOUNDS[1]),clamp(z,BOUNDS[2],BOUNDS[3])
   if blocked(x,z,y=p.y) or not clear_line(p.x,p.z,x,z,.45,obstacles=solid(p.y)): return False
   p.x,p.z=x,z; return True
  def tick(self,t,dt):
   self.update_phase(t)
+  if self.phase=='final': self.ceremony_tick(t)
   for p in list(self.players.values()):
    if not p.online:
     if self._started_us is None and t>p.offline+90: self.players.pop(p.id,None)
     continue
    if self.paused_at is not None: continue
+   if self.on_podium(p,t): p.mx=p.mz=0.; continue  # winners stay on their step
    if p.seat:
     if abs(p.mx)+abs(p.mz)>.1 or abs(p.kx)+abs(p.kz)>1: self.stand(p)
     else: continue
    if t>p.last_input+0.6: p.mx=p.mz=0; p.run=False
-   speed=(9.0 if p.run else 6.0)*(1.25 if self.modifier=='turbo' else 1)*(COCOA_SPEED if self.buffed(p,'cocoa',t) else 1)
+   rolling=p.item=='ball' and self.phase=='contest' and self.game=='snowman'
+   speed=(9.0 if p.run else 6.0)*(1.25 if self.modifier=='turbo' else 1)*(COCOA_SPEED if self.buffed(p,'cocoa',t) else 1)*(ball_speed(p.ball) if rolling else 1)
    vx,vz=(0.,0.) if t<p.knock_until else (p.mx*speed,p.mz*speed)
    sleigh=self.sleighing(p)
    if sleigh:
@@ -989,9 +1178,13 @@ class Room:
     # Slippery momentum: braking and steering take time; collisions still win.
     a=1-math.exp(-dt*2.7); p.slide_x+=(vx-p.slide_x)*a; p.slide_z+=(vz-p.slide_z)*a; vx,vz=p.slide_x,p.slide_z
    else: p.slide_x,p.slide_z=vx,vz
-   dx=(vx+p.kx)*dt; dz=(vz+p.kz)*dt
+   dx=(vx+p.kx)*dt; dz=(vz+p.kz)*dt; ox,oz=p.x,p.z
    if not self.move_axis(p,p.x+dx,p.z): p.slide_x=0.
    if not self.move_axis(p,p.x,p.z+dz): p.slide_z=0.
+   if rolling and p.y<.15 and snowy(p.x,p.z):
+    # Rolling through deep snow: the ball's cross-section grows with the distance.
+    moved=math.hypot(p.x-ox,p.z-oz)
+    if moved>0: p.ball=min(SNOW['max'],math.sqrt(p.ball*p.ball+SNOW['grow']*moved))
    p.trail.append((t,p.x,p.z,p.y))
    while p.trail and t-p.trail[0][0]>TRAIL_SECONDS: p.trail.pop(0)
    if self.phase=='contest' and self.game=='race': self.race_checkpoint(p)
@@ -1036,7 +1229,7 @@ class Room:
       self.sound('snowhit' if s[8]!='gift' else 'giftpop',s[2],s[3],t,s[1],p.id)
       shooter=self.players.get(s[1]);
       # Team mode: hitting a team mate still pushes but never scores.
-      if shooter and self.phase=='contest' and self.game=='snowballs' and not (shooter.team and shooter.team==p.team): self.gain(shooter,10)
+      if shooter and self.phase=='contest' and self.game=='snowballs' and not (shooter.team and shooter.team==p.team): self.gain(shooter,10); shooter.count('hits')
       break
     if hit: break
    if not hit: keep.append(s)
@@ -1051,6 +1244,12 @@ class Room:
   if self.game in ('race','quiz'): return {p.id:[p.checkpoint,p.answered,p.answer] for p in ps}
   if self.game=='sleigh' and self.phase in ('contest','results'): return {p.id:[p.checkpoint,p.place,round(max(0.,p.boost_until-t),2)] for p in ps}
   if self.game=='treetoss' and self.phase in ('contest','results'): return {p.id:[p.best,p.throws,int(p.charge_at is not None)] for p in ps}
+  if self.game=='snowman' and self.phase in ('contest','results'):
+   built={}
+   for s in self.snowmen:
+    if len(s['balls'])==3:
+     for pid in {b[1] for b in s['balls']}: built[pid]=built.get(pid,0)+1
+   return {p.id:[round(p.ball,3) if p.item=='ball' else 0,built.get(p.id,0)] for p in ps}
   return {}
  def snapshot(self,t):
   t=self.paused_at if self.paused_at is not None else t
@@ -1062,7 +1261,7 @@ class Room:
   reveal=None
   if self.game=='quiz' and self.quiz_order and (self.phase=='contest' and self.quiz_index>0 or self.phase=='results'):
    i=min(4,self.quiz_index-1 if self.phase=='contest' else 4); q=self.quiz_order[i]; c=self.quiz_correct(q); reveal={'index':i,'choice':c,'answer':self.quiz_answers(q)[c]}
-  return {'t':'state','room':self.code,'host':self.host,'duration':self.duration,'phase':self.phase,'game':self.game,'round':self.round+1,'rounds':self.duration//5,'remaining':seconds_left(end_us,t_us),'phaseRemaining':seconds_left(self._round_end_us,t_us) if self.phase not in ('lobby','final') else 0,'p':[p.data(t) for p in self.players.values()],'shots':[[s[0],round(s[2],2),round(s[3],2),round(s[4],2),s[8]] for s in self.projectiles],'stars':self.stars,'result':self.last_result,'events':self.events,'eventSeq':self.event_seq,'paused':self.paused_at is not None,'locked':self.locked,'mode':self.mode,'playlist':self.playlist,'weather':self.weather,'modifier':self.modifier,'quiz':question,'quizReveal':reveal,'props':self.props if self.phase in ('lobby','free') else [],'finalResults':self.final_results if self.phase=='final' else [],'ornaments':self.ornaments if self.phase=='contest' and self.game=='tree' else [],'belt':[[q[0],q[1],round(q[2],2),q[3],q[4]] for q in self.belt_items] if self.phase=='contest' and self.game=='gifts' else [],'treeDecorations':self.tree_decorations if self.game=='tree' and self.phase in ('contest','results') else [],'treeProgress':min(72,self.tree_count) if self.game=='tree' and self.phase in ('contest','results') else 0,'confetti':[[eid,x,z,round(max(0,t-born),2)] for eid,x,z,born in self.effects if t<born+.8],'toyLoot':self.toys if self.toy_allowed() else [],'pads':BOUNCE_PADS if self.chaos_allowed() else [],'sfx':[e[:6] for e in self.sfx if 0<=t<e[6]+SFX_LIFETIME],'chat':self.chat[-60:],'voiceActive':[q.player.id for q in self.voice_peers.values() if q.player.online and now()<q.last+.5],'progress':self.progress_data(t),'go':round(max(0.,self.race_go()-(t if self.paused_at is None else self.paused_at)),2) if self.phase=='contest' and self.game=='sleigh' else 0,'tosses':[[q[0],q[1],q[2],q[3],q[4],q[5],round(max(0.,t-q[6]),2),round(q[7],2),q[8],q[9]] for q in self.tosses] if self.phase=='contest' and self.game=='treetoss' else [],'santa':round(t-self.santa_flight,2) if self.santa_flying(t) else None,'teamMode':self.team_mode,'teams':self.team_rows(),'teamRound':self.team_round if self.phase in ('results','final') else [],'finalTeams':self.final_teams if self.phase=='final' else [],'krampus':self.krampus_data(t),'stretch':self.stretch}
+  return {'t':'state','room':self.code,'host':self.host,'duration':self.duration,'phase':self.phase,'game':self.game,'round':self.round+1,'rounds':self.duration//5,'remaining':seconds_left(end_us,t_us),'phaseRemaining':seconds_left(self._round_end_us,t_us) if self.phase not in ('lobby','final') else 0,'p':[p.data(t) for p in self.players.values()],'shots':[[s[0],round(s[2],2),round(s[3],2),round(s[4],2),s[8]] for s in self.projectiles],'stars':self.stars,'result':self.last_result,'events':self.events,'eventSeq':self.event_seq,'paused':self.paused_at is not None,'locked':self.locked,'mode':self.mode,'playlist':self.playlist,'weather':self.weather,'modifier':self.modifier,'quiz':question,'quizReveal':reveal,'props':self.props if self.phase in ('lobby','free') else [],'finalResults':self.final_results if self.phase=='final' else [],'ornaments':self.ornaments if self.phase=='contest' and self.game=='tree' else [],'belt':[[q[0],q[1],round(q[2],2),q[3],q[4]] for q in self.belt_items] if self.phase=='contest' and self.game=='gifts' else [],'treeDecorations':self.tree_decorations if self.game=='tree' and self.phase in ('contest','results') else [],'treeProgress':min(72,self.tree_count) if self.game=='tree' and self.phase in ('contest','results') else 0,'confetti':[[eid,x,z,round(max(0,t-born),2)] for eid,x,z,born in self.effects if t<born+.8],'toyLoot':self.toys if self.toy_allowed() else [],'pads':BOUNCE_PADS if self.chaos_allowed() else [],'sfx':[e[:6] for e in self.sfx if 0<=t<e[6]+SFX_LIFETIME],'chat':self.chat[-60:],'voiceActive':[q.player.id for q in self.voice_peers.values() if q.player.online and now()<q.last+.5],'progress':self.progress_data(t),'go':round(max(0.,self.race_go()-(t if self.paused_at is None else self.paused_at)),2) if self.phase=='contest' and self.game=='sleigh' else 0,'tosses':[[q[0],q[1],q[2],q[3],q[4],q[5],round(max(0.,t-q[6]),2),round(q[7],2),q[8],q[9]] for q in self.tosses] if self.phase=='contest' and self.game=='treetoss' else [],'santa':round(t-self.santa_flight,2) if self.santa_flying(t) else None,'teamMode':self.team_mode,'teams':self.team_rows(),'teamRound':self.team_round if self.phase in ('results','final') else [],'finalTeams':self.final_teams if self.phase=='final' else [],'krampus':self.krampus_data(t),'stretch':self.stretch,'snowmen':self.snowmen_data() if self.game=='snowman' and self.phase in ('contest','results') else [],'ceremony':self.ceremony_data(t)}
 
 async def send(ws,obj):
  if not ws.closed: await ws.send_str(json.dumps(obj,separators=(',',':'),ensure_ascii=False))
@@ -1127,12 +1326,13 @@ async def socket(request):
     try:
      x,z,a=(float(m.get(k,0)) for k in ('x','z','a'))
      if not all(math.isfinite(v) for v in (x,z,a)): continue
-     mag=max(1,math.hypot(x,z)); p.mx=x/mag; p.mz=z/mag; p.a=p.a if p.seat or t<p.knock_until else a%math.tau; p.run=m.get('run') is True; p.last_input=t
+     mag=max(1,math.hypot(x,z)); p.mx=x/mag; p.mz=z/mag; p.a=p.a if p.seat or t<p.knock_until or room.on_podium(p,t) else a%math.tau; p.run=m.get('run') is True; p.last_input=t
      if abs(p.mx)+abs(p.mz)>.1: p.emote=''
     except (ValueError,TypeError,OverflowError): pass
    elif cmd=='chat': room.chat_message(p,m.get('text'),t)
    elif cmd=='action': room.action(p,m.get('kind'))
    elif cmd=='emote' and room.paused_at is None: p.set_emote(m.get('kind'),t)
+   elif cmd=='rate': room.rate(p,m.get('game'),m.get('stars'),t)
    elif cmd=='ping': await send(ws,{'t':'pong','id':m.get('id')})
    elif cmd=='prefs':
     # Personal Krampus switch: never chased by the roaming Krampus, never jump-scared.
@@ -1140,7 +1340,7 @@ async def socket(request):
     if p.scare_off and room.krampus and room.krampus['target']==p.id: room.krampus['target']=''; room.krampus['path']=[]
    elif cmd=='report' and room.phase=='final' and t>=p.last_report+1:
     p.last_report=t
-    await send(ws,{'t':'report','room':room.code,'durationMinutes':room.duration,'rounds':room.history,'results':[{k:v for k,v in q.items() if k!='id'} for q in room.final_results],'teams':room.final_teams})
+    await send(ws,{'t':'report','room':room.code,'durationMinutes':room.duration,'rounds':room.history,'results':[{k:v for k,v in q.items() if k!='id'} for q in room.final_results],'teams':room.final_teams,'podium':room.honours,'awards':room.final_awards,'ratings':room.rating_report()})
    elif p.id==room.host:
     if cmd=='duration' and room.phase=='lobby' and type(m.get('value'))==int and m['value'] in DURATIONS: room.duration=m['value']
     elif cmd=='start' and room.phase=='lobby': room.start(room.duration)

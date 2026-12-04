@@ -1,7 +1,7 @@
 # Nordpol Chaos — Developer Handover
 
-**Stand:** 03.12.2026 · letzter erstellter Build: `1.0.0-rc.11` (Nordwiese) auf Zweig `rc11-claude` mit Pull Request nach `main`. `main` steht auf rc.10 (`02873a3`, PR #6, Actions-Lauf 47100617833 grün, Image `latest` = rc.10)  
-**Nächster sinnvoller Schritt:** rc.11 prüfen und mergen (nur auf ausdrückliche Ansage des Nutzers), Schlittenrennen und Tannenbaum-Weitwurf mit echten Menschen spielen und Lenkung, Tempo, Kraftkurve und Punkte nachjustieren. Danach Häuser oder Spieltiefe der älteren Disziplinen (Abschnitt 10). Keine vorschnelle Umbenennung in 1.0 final.  
+**Stand:** 04.12.2026 · letzter erstellter Build: `1.0.0-rc.12` (Siegerehrung & Schneemann) auf Zweig `rc12-claude` mit Pull Request nach `main`. `main` steht auf rc.11 (`c991cfb`, PR #7, Actions-Lauf 47162877458 grün, Image `latest` = rc.11)  
+**Nächster sinnvoller Schritt:** rc.12 prüfen und mergen (nur auf ausdrückliche Ansage des Nutzers), eine Partie mit echten Menschen bis zur Siegerehrung spielen, Schneemann-Wachstum und -Punkte nachjustieren und die Sternebewertungen im Export auswerten. Danach Häuser oder Spieltiefe von Bäckerei und Fabrik (Abschnitt 10). Keine vorschnelle Umbenennung in 1.0 final.  
 **Sprache:** Deutsch für Kommunikation, Oberfläche und Anwenderdokumentation; bestehende englische Codebezeichner und Commit-Konventionen beibehalten.
 
 > Diese Datei ist der zentrale Einstieg für einen neuen Entwicklungs-Chat. Sie dokumentiert Projektziele, Entscheidungen, technische Ausgangslage, bereits implementierte Funktionen, bekannte Grenzen und Prioritäten. Sie ersetzt nicht den Quellcode. Den tatsächlichen Repository-Stand vor Änderungen immer mit dem letzten Paket abgleichen. Nach jedem Update diese Datei fortschreiben.
@@ -46,7 +46,7 @@ Leitidee: Die Leute sollen nach den Wettbewerben freiwillig noch im Weihnachtsdo
 |---|---|
 | Letztes vollständiges geliefertes Archiv | `Nordpol-Chaos-v1.0.0-rc.6-GitHub-Unraid.zip` |
 | Letztes Delta | `Nordpol-Chaos-v1.0.0-rc.6-Update.zip` (nur für rc.5 als Ausgangspunkt); rc.7 wird als Git-Zweig statt als ZIP geliefert |
-| Version im Paket | `1.0.0-rc.11` auf Zweig `rc11-claude` (Pull Request, Merge nur auf ausdrückliche Ansage des Nutzers). `main` = rc.10 (PR #6, `02873a3`, Actions-Lauf 47100617833 grün, Image `latest` = rc.10) |
+| Version im Paket | `1.0.0-rc.12` auf Zweig `rc12-claude` (Pull Request, Merge nur auf ausdrückliche Ansage des Nutzers). `main` = rc.11 (PR #7, `c991cfb`, Actions-Lauf 47162877458 grün, Image `latest` = rc.11) |
 | Öffentlicher Repository-Link des Nutzers | https://github.com/McHusky/nordpol-chaos |
 | GitHub Actions | https://github.com/McHusky/nordpol-chaos/actions |
 | Image | `ghcr.io/mchusky/nordpol-chaos:latest` |
@@ -63,6 +63,8 @@ Leitidee: Die Leute sollen nach den Wettbewerben freiwillig noch im Weihnachtsdo
 **rc.10 (03.12.2026):** Der Nutzer hat rc.9 und die Korrektur (PR #5) mergen lassen; der Lauf auf `main` war grün. Danach: „Ich möchte vor allem, dass das Look & Feel besser wird. Es wirkt alles sehr billig.“ rc.10 lässt Regeln und Protokoll unverändert und überarbeitet Oberfläche, Licht, Platz, Baum und Wichtel. Zweig `rc10-claude`, Pull Request nach `main`. Vorher/Nachher-Bilder in `preview/`.
 
 **rc.11 (03.12.2026):** Der Nutzer hat rc.10 (PR #6) gemergt und erfolgreich getestet. Dann: „Das ist ja immer noch alles recht simpel. Cool wäre noch mehr Weihnachtlichkeit. Ein Weihnachtsmann, ein Schlitten mit Rentieren, vielleicht auch als Wettrennen, Tannenbaum-Weitwurf wäre cool.“ rc.11 erweitert die Karte nach Norden um die Nordwiese mit Schlittenbahn und Wurfplatz, stellt den Weihnachtsmann mit Schlitten und Rentieren ins Spiel und bringt die Disziplinen `sleigh` und `treetoss`. Zweig `rc11-claude`, Pull Request nach `main`.
+
+**rc.12 (04.12.2026):** Der Nutzer hat rc.11 (PR #7) gemergt: „Okay, das läuft alles super. Wie können wir das noch verbessern?“ Aus den Vorschlägen hat er „Siegerehrung + Schneemann“ gewählt. rc.12 bringt eine Siegerehrung mit Podest, Pokalen, Feuerwerk und Kamerafahrt, Ehrungen für besondere Leistungen, eine kleine Sternebewertung der Disziplinen im Finale (als Teil des Vorschlags mitgeliefert) und baut „Schneemann bauen“ zu Rollen, Stapeln und Schmücken um. Zweig `rc12-claude`, Pull Request nach `main`.
 
 **Archiv-Identifikation (SHA-256, lokal geprüft):**
 
@@ -129,6 +131,7 @@ nordpol-chaos/
     sfx.js                        synthetische, räumliche Soundeffekte
     nordwiese.js                  Schlittenbahn, Tore, Turbo-Felder, Startaufstellung, Wurfkraft und -bogen; Formeln identisch zu server.py (rc.11)
     santa.js                      Weihnachtsmann, Rentiere, Schlitten, Tanne als Teilmodelle; Flugbahn des Weihnachtsmanns (rc.11)
+    festive.js                    Siegerehrung (Ablauf, Banner, Kamerafahrt, Feuerwerk), Schneemann-Modelle und -Hinweise, Schneeregeln identisch zu server.py (rc.12)
   scripts/
     make_world.py                 Weltgenerator
     vendor.mjs                    Babylon und die Schriften Fredoka/Nunito (OFL) samt Lizenzen nach public/vendor kopieren
@@ -156,7 +159,7 @@ nordpol-chaos/
   handover.md                     diese Datei, neu hinzuzufügen
 ```
 
-## 5. Aktuelles Gameplay und Regeln (rc.11)
+## 5. Aktuelles Gameplay und Regeln (rc.12)
 
 ### Ablauf und Gastgeber
 
@@ -167,7 +170,7 @@ nordpol-chaos/
 | 2 Stunden | 24 |
 | 4 Stunden | 48 |
 
-Je Runde 300 s: 30 s Vorbereitung/freies Chaos, 250 s Wettbewerb, 20 s Auswertung. Lobby und vom Host ausgelöste Pausen zählen nicht zur aktiven Spielzeit. Spieler sammeln Disziplinpunkte; daraus platzierungsabhängig 100–1000 Gesamtpunkte für positive Ergebnisse, Gleichstände gleich behandeln. Am Ende Gesamtwertung und Sieger, keine Eliminierung. Seit rc.9 zählen die letzten 30 s jeder Disziplin doppelt (`STRETCH_US`, alle Disziplinpunkte laufen über `Room.gain`; Snapshot-Feld `stretch`). Klassischer Ablauf (seit rc.11: Baum, Schlittenrennen, Fabrik, Schneeballschlacht, Weitwurf, Plätzchen, danach die übrigen fünf zufällig), gemischter Ablauf aus allen elf oder eigene Auswahl; längere Partien mit Turbo (+25 % Bewegung) und Mondschwerkraft. Tag/Dämmerung/Nacht wechseln nach Runden.
+Je Runde 300 s: 30 s Vorbereitung/freies Chaos, 250 s Wettbewerb, 20 s Auswertung. Lobby und vom Host ausgelöste Pausen zählen nicht zur aktiven Spielzeit. Spieler sammeln Disziplinpunkte; daraus platzierungsabhängig 100–1000 Gesamtpunkte für positive Ergebnisse, Gleichstände gleich behandeln. Am Ende Siegerehrung (seit rc.12), Gesamtwertung und Sieger, keine Eliminierung. Seit rc.9 zählen die letzten 30 s jeder Disziplin doppelt (`STRETCH_US`, alle Disziplinpunkte laufen über `Room.gain`; Snapshot-Feld `stretch`). Klassischer Ablauf (seit rc.11: Baum, Schlittenrennen, Fabrik, Schneeballschlacht, Weitwurf, Plätzchen, danach die übrigen fünf zufällig), gemischter Ablauf aus allen elf oder eigene Auswahl; längere Partien mit Turbo (+25 % Bewegung) und Mondschwerkraft. Tag/Dämmerung/Nacht wechseln nach Runden.
 
 Host kann Start, Pause, Fortsetzen, vorzeitiges Ende, Raumsperre, Entfernen von Spielern und seit rc.9 den Teammodus (nur in der Lobby) steuern. Bekannte Reconnect-Tokens können trotz Raumsperre weiter verbinden. Hostwechsel bei längerer Trennung; JSON-Ergebnisexport inkl. Rundenhistorie. Entfernen eines Spielers widerruft seine Sitzung, ist aber keine dauerhafte IP-Sperre. Spielstände nur im RAM.
 
@@ -205,6 +208,23 @@ Karte 136 × 106 Spieleinheiten (ca. 2,5-fache nominelle Fläche der ersten Kart
 - Weihnachtsmann: Platz (10; 55,8), Blick zum Dorf. Mit E in `chaos_allowed()` ein Geschenk, 45 s Abklingzeit je Spieler (`last_santa`), Reichweite 2,4 m, Hände müssen frei sein. 6 s vor jedem Geschenkeregen Flug von 14 s (`santa_tick`, Raumfeld `santa` = Flugalter oder `null`, Ereignistext). Posen im Client: winken, Fahne (Countdown), Schiedsrichter (Weitwurf).
 - `Player.data()` ist unverändert. Neue Sounds `jingle`, `boost`, `toss`, `thud`, `finish`.
 
+**Siegerehrung, Ehrungen, Bewertung (rc.12, `public/festive.js`, Server-Abschnitt „rc.12 award ceremony“):**
+- `finish()` ist der einzige Weg ins Finale (Zeitablauf über `update_phase`, Gastgeber über `stop`): `award()`, `capture_final()` (inkl. `final_awards`), Phase `final`, Aufräumen, Ereignistext, `begin_ceremony()`, zuletzt `announce_team_winner()` (das Team-Ereignis muss das letzte bleiben, `test_rc9`).
+- Podest südlich des Baums (`world-layout` `podium`: Stufen `[Platz, x, z, Oberkante]` bei z = −8,6, 1,6 × 1,6 m, Oberkanten 0,9/0,65/0,45; Publikum ab z = −12,6 in Reihen zu 15 mit 1,15 m Abstand, Reihen 1,5 m). Die Stufen sind dauerhafte Hindernisse, wie Bänke überspringbar (`JUMPABLE` `podium: 0` in Server und `motion.js`). Siegerblick `PODIUM_FACING` = π (Süden), Publikum schaut nach Norden.
+- `begin_ceremony`: Wettkampf-Rangfolge, `honours` = `[Platz, [Namen], Punkte]` nur mit Punkten > 0; höchstens zwei Online-Gewinner je Stufe (x ± 0,3) per `place_player`, `podium` = `[[id, Platz]]`; alle anderen nach Rang in Reihen von der Mitte nach außen, blockierte Plätze werden übersprungen.
+- Ablauf `CEREMONY_BEATS` (gleiche Liste `BEATS` in `festive.js`): 7 s Platz 3, 10,5 s Platz 2, 14 s Sieg, 18 s Team, 21 s Ehrungen, 26 s Ende (`CEREMONY_SECONDS`). `ceremony_tick` feuert jeden Schritt einmal per Endzeitpunkt. Ehrung: Ereignistext, `fanfare` + Konfetti, `item = 'trophy1..3'`, Emote `cheer`. `on_podium()` friert Gewinner bis zum Ende ein (Tick überspringt Bewegung, Eingabewinkel wird ignoriert).
+- Ehrungen `AWARDS` (17 Kategorien) aus `Player.stats` (`count`, `record`; `lap` als Minimum, Pausen werden aus `lap_at` herausgerechnet). Glöckchen zählen über die Bitmaske. Bis zu vier Namen, Zahlen mit deutschem Komma.
+- Bewertung: Befehl `{t:'rate', game, stars}` nur im Finale, `stars` als echte Ganzzahl 1–5, nur gespielte Disziplinen (`played()` aus der Historie), Abklingzeit 0,2 s; die letzte Stimme je Spieler und Disziplin zählt. Neue Ehrung setzt die Stimmen zurück.
+- Snapshot `ceremony` (nur im Finale): `{age, honours, podium, awards, played, ratings}` (`ratings` = Zählungen 1–5 je Disziplin). Export (`report`) zusätzlich `podium`, `awards`, `ratings` (Durchschnitt, Stimmen, Verteilung).
+- Client: Banner `#ceremony` (`ceremonyBeat`), Kamerafahrt `ceremonyCamera` (aus bei Bewegung, Mausdrehung oder Ziehen nach 1,5 s), Feuerwerk `fireworks`/`fireworkBursts` (deterministisch aus dem Alter, 56 Raketen alle 0,45 s, Funken als leuchtende Thin-Instances `spark:0..4`), Knall mit `spatialMix`. Ergebnisfenster während der Ehrung ausgeblendet; „Gesamtwertung zeigen“ überspringt. Der Gastgeber-Knopf `#reset` wandert während der Ehrung in `#ceremonyActions` und danach zurück ins Ergebnisfenster. Weihnachtsmann steht im Finale mit Pose `cheer` neben dem Podest.
+
+**Schneemann (rc.12, `snowman_interact`, `snowman_done`, Zahlen in `world-layout` `snowman`):**
+- Tiefschnee `snowy(x, z)`: außerhalb des Platzes (r 12,5), der Wege (`WORLD.paths`, auch von `engine.js` gezeichnet), der Eisfläche (r 12,5) und der begehbaren Häuser. Gleiche Funktion in `festive.js`.
+- Leere Hände: an „Herr Frost“ (Station `snowman`) Deko, am Schneehaufen Kugel r 0,45, sonst im Tiefschnee r 0,3. Rollen (nur Wettbewerb, am Boden, im Tiefschnee): `r² += 0,012 · Strecke`, höchstens 1,1; Tempo × `ball_speed(r)` bis 0,65. Client-Vorhersage nutzt `ballSpeed`.
+- Mit Kugel: auf einen erreichbaren Stapel (`r + 1,5` um den Fuß, freie Sicht), wenn `0,4 ≤ r ≤ oberste − 0,1`; sonst als Fuß ab r 0,7 (Mittelpunkt r + 0,45 vor dem Wichtel, Tiefschnee, nicht blockiert, freie Sicht, Kartenrand, 2,4 m Abstand, höchstens 80). R lässt die Kugel fallen (`ball` = 0).
+- Fertig mit drei Kugeln: je Beteiligtem `round(40 · r³)` je eigener Kugel + 15, Riese (Fuß ≥ 0,95) + 10 und Ansage, alles über `gain()`. Deko (`deko`): bis zu drei Teile (Nase, Hut, Schal) an fertigen Schneemännern, 5 Punkte. Rundenwechsel leert `snowmen` und `ball`.
+- Snapshot `snowmen` = `[[id, x, z, Blick, [Radien], Deko]]` in Wettbewerb und Auswertung; `progress[id] = [Kugelradius oder 0, fertige Schneemänner]`. Teile `snow:ball/face/nose/hat/scarf/buttons/arms` als Thin-Instances (Kapazität 360 Kugeln).
+
 **Skalierung (rc.9):** Sterne in Eis-Arena `clamp(online//2, 24, 48)` und Schatzsuche `clamp(online*2//3, 32, 64)`.
 
 | Spiel-ID | Disziplin | Derzeitiger Mechanismus |
@@ -213,7 +233,7 @@ Karte 136 × 106 Spieleinheiten (ca. 2,5-fache nominelle Fläche der ersten Kart
 | `cookies` | Plätzchen backen | Zutaten holen, in der Bäckerei 2 s am Ofen arbeiten, abliefern; 15 Punkte; beim Weglaufen Arbeitsabbruch |
 | `gifts` | Geschenkefabrik | Zwei serverseitig bewegte Fließbänder, Spielzeug aufnehmen, 1,5 s verpacken, passend farbig sortieren; 25 Punkte; vier dekorative animierte NPC-Wichtel |
 | `snowballs` | Schneeballschlacht | 10 Punkte je Treffer; Spielzeugwaffen zugelassen |
-| `snowman` | Schneemann bauen | Schnee sammeln und zum Schneemann bringen, 10 Punkte |
+| `snowman` | Schneemann bauen | Seit rc.12: Kugel im Tiefschnee rollen (wächst mit der Strecke), Fuß ab Ø 1,40 m abstellen, zwei kleinere Kugeln aufsetzen; Punkte erst für den fertigen Schneemann (40·r³ je eigener Kugel + 15, Riese + 10), Deko bei Herrn Frost 5 je Teil |
 | `ice` | Eis-Arena | Goldene Sterne sammeln, 5 Punkte; seit rc.6 Trägheit auf dem Eis |
 | `race` | Nordpol-Rundlauf | Acht Checkpoints in Reihenfolge, seit rc.6 automatisch registriert (E auch möglich); 5 je Checkpoint, 20 Zusatz pro Runde |
 | `hunt` | Sternenschatzsuche | Im Dorf verteilte Sterne finden und einsammeln, 10 Punkte |
@@ -337,7 +357,9 @@ Datei `.github/workflows/docker.yml`:
 
 ### Aktuell nachgewiesen
 
-**rc.11, 03.12.2026, lokal unter Windows 11:** Python **137/137** (22 neue in `test_rc11.py`), `clock_boundaries.py` (137 Tests bei 46 Uhrwerten), `npm test` **74/74** (8 neue in `nordwiese.test.js`), neuer `nordwiese_network.py` und alle bisherigen `*_network.py`, alle Lasttests, `sfx_browser.py` (24 Effekte), `browser_smoke.py` (1 von 1), `voice_browser.py`, Syntax-/Template-Prüfungen bestanden. `load_test.py`: Median 136 ms; abwechselnd mit rc.10 auf demselben Rechner 133–135 ms gegenüber 136–138 ms, also im Rauschen, Snapshots rund 1 % größer. Sichtprüfung mit Grafikkarte und 12 Bots: Nordwiese, Weihnachtsmann (winken, Fahne, Schiedsrichter, Flug), Rennen mit 13 Schlitten bei 240 FPS auf „Hoch“, Weitwurf mit Kraftanzeige und Weitenschildern. Software-Renderer ohne Konsolenfehler. **GitHub Actions, Docker-Image und Unraid für rc.11: noch offen**, siehe Pull Request. Details in `TEST_RESULTS.md`.
+**rc.12, 04.12.2026, lokal unter Windows 11:** Python **175/175** (38 neue in `test_rc12.py`), `clock_boundaries.py` (175 Tests bei 50 Uhrwerten), `npm test` **83/83** (9 neue in `festive.test.js`), neuer `festive_network.py` und alle bisherigen `*_network.py`, alle Lasttests, `sfx_browser.py` (27 Effekte), `browser_smoke.py` (1 von 1 nach Korrektur), `voice_browser.py`, Syntax-/Template-Prüfungen bestanden. `browser_smoke.py` fand einen echten Rückschritt: „Neue Partie vorbereiten“ war während der 26-sekündigen Siegerehrung unerreichbar; der Knopf steht jetzt im Banner. `load_test.py`: Median 136 ms wie rc.11; die Intervalle von `chaos_load.py`/`compression_load.py` schwanken abwechselnd gemessen bei rc.11 und rc.12 gleich (109–138 ms). Sichtprüfung mit Grafikkarte und bis zu 12 Wichteln: Siegerehrung mit Kamerafahrt, Pokalen und Feuerwerk, Schneemänner mit Deko, Riesenschneemann; Software-Renderer ohne Konsolenfehler. **GitHub Actions, Docker-Image und Unraid für rc.12: noch offen**, siehe Pull Request. Details in `TEST_RESULTS.md`.
+
+**rc.11, 03.12.2026, lokal unter Windows 11:** Python **137/137** (22 neue in `test_rc11.py`), `clock_boundaries.py` (137 Tests bei 46 Uhrwerten), `npm test` **74/74** (8 neue in `nordwiese.test.js`), neuer `nordwiese_network.py` und alle bisherigen `*_network.py`, alle Lasttests, `sfx_browser.py` (24 Effekte), `browser_smoke.py` (1 von 1), `voice_browser.py`, Syntax-/Template-Prüfungen bestanden. `load_test.py`: Median 136 ms; abwechselnd mit rc.10 auf demselben Rechner 133–135 ms gegenüber 136–138 ms, also im Rauschen, Snapshots rund 1 % größer. Sichtprüfung mit Grafikkarte und 12 Bots: Nordwiese, Weihnachtsmann (winken, Fahne, Schiedsrichter, Flug), Rennen mit 13 Schlitten bei 240 FPS auf „Hoch“, Weitwurf mit Kraftanzeige und Weitenschildern. Software-Renderer ohne Konsolenfehler. **GitHub Actions nach dem Merge** (PR #7, `c991cfb`, [Lauf 47162877458](https://github.com/McHusky/nordpol-chaos/actions/runs/47162877458)): grün, `latest` veröffentlicht. Unraid nicht bestätigt. Details in `TEST_RESULTS.md`.
 
 **rc.10, 03.12.2026, lokal unter Windows 11:** Python **115/115**, `clock_boundaries.py`, `npm test` **66/66** (7 neue in `look.test.js`), alle `*_network.py`, alle Lasttests, `load_test.py` (Median 115 ms), `sfx_browser.py` bestanden. `browser_smoke.py` **4 von 4**, `voice_browser.py` bestanden. Sichtprüfung mit Grafikkarte in allen drei Tageszeiten, Vorher/Nachher in `preview/`. Menüszene mit Grafikkarte ohne Bildratenbremse: rc.10 braucht 0,012–0,017 ms mehr pro Bild als rc.9 (3–6 % weniger FPS bei über 2.500 FPS). **GitHub Actions, Docker-Image und Unraid für rc.10: noch offen**, siehe Pull Request. Details in `TEST_RESULTS.md`.
 
@@ -387,6 +409,7 @@ python tests/release_network.py
 python tests/team_network.py
 python tests/world_network.py
 python tests/nordwiese_network.py
+python tests/festive_network.py
 python tests/social_network.py
 python tests/chaos_network.py
 python tests/chaos_load.py
@@ -439,6 +462,11 @@ python tests/voice_browser.py --url http://127.0.0.1:8080
 - rc.11: Selbst gebaute Flächen in `engine.js` brauchen die richtige Eckenreihenfolge, sonst zeigt die Normale nach unten und die Fläche ist im Babylon-Licht dunkelblau (Schneewall).
 - rc.11: Die Marktstand-Tests in `test_rc8.py` räumen die 18 zufälligen Geschenke weg. Lag eines direkt am Stand, nahm E zuerst das Geschenk (in `clock_boundaries.py` reproduzierbar).
 - rc.11: Kartengrenzen nicht fest in Tests eintragen. `motion.test.js` und `winter.test.js` prüfen die neuen Grenzen; der Schnee lag nach der Erweiterung im Norden sonst im Zaun.
+- rc.12: Der Gastgeber muss im Finale jederzeit „Neue Partie vorbereiten“ (`#reset`) erreichen. Während der Ehrung ist das Ergebnisfenster ausgeblendet, deshalb wandert der Knopf in `#ceremonyActions`. `browser_smoke.py` wartet nach „Beenden“ höchstens 20 s darauf; den Test nicht verlängern, sondern den Knopf erreichbar halten.
+- rc.12: Ablauf der Ehrung (`CEREMONY_BEATS` ↔ `BEATS`) und Schneeregeln (`snowy`, Wege, Kugeltempo, Größen) stehen in `server.py` und `public/festive.js`. Immer beide ändern; `test_rc12.py` liest die JS-Liste per Regex, `festive.test.js` liest die Python-Liste, beide prüfen dasselbe Schnee-Raster (2015 von 2520 Punkten).
+- rc.12: Das Feuerwerk muss in den Funken-Puffer passen (`capacity('spark:0')` = 200, Spitze 120 je Farbe, `festive.test.js`). Mehr Raketen oder Funken nur mit größerem Puffer.
+- rc.12: Die Kamerafahrt muss über dem Publikum bleiben (Augenhöhe ≥ 3,9 m, Blick nach Norden), sonst verdecken die Reihen das Podest. Gewinner-Namensschilder brauchen die `onPodium`-Ausnahme, weil die Sichtlinie sonst an der eigenen Stufe hängen bleibt.
+- rc.12: Das Podest ist ein dauerhaftes Hindernis südlich des Baums. Nichts Festes darauf oder in die Publikumsreihen stellen; `test_rc12.py` prüft freie Plätze für 100 Wichtel. `test_rc8.py` und `market.test.js` kennen es als überspringbar (`JUMPABLE` `podium: 0`).
 - rc.8: `browser_smoke.py` scheiterte zufällig in etwa 40 % der Läufe beim Warten auf zwei Mützen: Auf Grafik „Niedrig“ zeichnet der Renderer Wichtel ab 19 m Kameraabstand ohne Mütze, und der Gast startet zufällig auf dem Ring um den Baum bis zu ca. 25 m entfernt. Die Mützenprüfung läuft deshalb auf „Mittel“ (32 m). `SmokeTestAssumptions` in `tests/test_rc8.py` schlägt an, wenn jemand die Detailreichweite auf „Mittel“, den Startring oder den maximalen Kamerazoom so ändert, dass das nicht mehr reicht.
 
 ## 9. Versionsgeschichte
@@ -460,7 +488,8 @@ python tests/voice_browser.py --url http://127.0.0.1:8080
 | v1.0.0-rc.9 | Teamgeist: Teams (auto/aus/2/4) mit Durchschnittswertung, Teamleiste, Ringe und Teamsieg; streunender Krampus mit Wegfindung, den man gemeinsam per Schneeball vertreibt; Schlussspurt mit doppelten Punkten; Sterne skalieren mit der Spielerzahl |
 | v1.0.0-rc.10 | Look & Feel: eigene Schriften und Glas-HUD, einklappbare Steuerungshilfe, Medaillen; Tone-Mapping und „blaue Stunde“, farbiger Glow, Lichtkegel, sichtbare Lichthöfe, weiches Nordlicht; Kopfsteinpflaster, neuer Baum mit Stern, runde Wichtel mit Haaren |
 | v1.0.0-rc.11 | Nordwiese: Schlittenbahn und Wurfplatz nördlich des Dorfes; Weihnachtsmann mit Schlitten, Rentieren und Rudolph (Geschenke, Flug vor dem Geschenkeregen); neue Disziplinen Rentierschlitten-Rennen und Tannenbaum-Weitwurf; elf Disziplinen |
-| v1.0.0-rc.12+ | Noch nicht implementiert; Vorschläge/Prioritäten in Abschnitt 10 |
+| v1.0.0-rc.12 | Siegerehrung & Schneemann: Podest südlich des Baums, Pokale, Fanfaren, Feuerwerk und Kamerafahrt; 17 Ehrungen für besondere Leistungen; Sternebewertung der Disziplinen im Finale und im Export; Schneemann neu mit rollenden, wachsenden Kugeln, Stapeln und Deko |
+| v1.0.0-rc.13+ | Noch nicht implementiert; Vorschläge/Prioritäten in Abschnitt 10 |
 
 Die ursprüngliche 0.1–1.0-Roadmap ist als erste Feature-Umsetzung weitgehend abgedeckt, aber der aktuelle RC ist **keine** final freigegebene v1.0. Ein höherer Versionsname macht das Spiel nicht ausgereift.
 
@@ -486,7 +515,7 @@ Die folgenden Punkte sind Arbeitsaufträge/Vorschläge, **keine bereits implemen
 
 - [ ] Baum: unterschiedlich schwierige Sammelorte, sichtbare Dekoration, sinnvolle Anreize für seltene Kugeln, Bonusaufgaben/Serien, mehrere Abgabezugänge statt eines Staus. Bei 100 Spielern Verfügbarkeit und Wege messen. Kein Zurück zum direkt daneben stehenden Abholtisch.
 - [ ] Fabrik: wechselnde Bestellungen, unterschiedliche Spielzeugtypen, arbeitende NPC-Wichtel, mehrere parallele Arbeitsstationen, sinnvolle Produktionskette/Fehlersituationen; Team- oder Gruppenwettbewerb optional. Bäckerei: echte Rezepte, verschiedene Zutaten, Backzeiten, Qualität/Bestellungen statt einfacher Lieferung. Verständliche kurze Tutorial-Aufgaben.
-- [ ] Schneeballschlacht: abwechslungsreiche Ziele, Deckung, Trefferfeedback, faire Power-ups, mehrere Spielvarianten. Eis-Arena: mehr spielerische Entscheidungen, Hindernisse, rutschende Bewegung. Schneemannbau: unterschiedliche Teile/Größen/Zubehör statt derselben Sammelschleife. Schatzsuche: wechselnde Fundorte und Hinweise. Rundlauf: Hindernisparcours. *Schlittenrennen seit rc.11 als eigene Disziplin.* Quiz: deutlich größerer, variabler Fragenpool — *rc.7 erledigt: 113 Fragen, keine Wiederholung je Partie, gemischte Antworten, Lösungseinblendung.* Nächster Schritt: Fragekategorien, Bild-/Schätzfragen oder Tempo-Bonus.
+- [ ] Schneeballschlacht: abwechslungsreiche Ziele, Deckung, Trefferfeedback, faire Power-ups, mehrere Spielvarianten. Eis-Arena: mehr spielerische Entscheidungen, Hindernisse, rutschende Bewegung. Schneemannbau: unterschiedliche Teile/Größen/Zubehör statt derselben Sammelschleife — *rc.12 weitgehend: Kugeln im Tiefschnee rollen und wachsen lassen, stapeln, gemeinsam bauen, Deko bei Herrn Frost, Riesenschneemann. Offen: Spielgefühl mit echten Menschen, Punkteverhältnis, Schneemänner umwerfen oder bewerten.* Schatzsuche: wechselnde Fundorte und Hinweise. Rundlauf: Hindernisparcours. *Schlittenrennen seit rc.11 als eigene Disziplin.* Quiz: deutlich größerer, variabler Fragenpool — *rc.7 erledigt: 113 Fragen, keine Wiederholung je Partie, gemischte Antworten, Lösungseinblendung.* Nächster Schritt: Fragekategorien, Bild-/Schätzfragen oder Tempo-Bonus.
 - [ ] *(rc.9 teilweise: Teams mit Durchschnittswertung und Teamsieg, Sterne in Eis-Arena und Schatzsuche skalieren mit der Spielerzahl. Offen: Engpässe in Bäckerei/Fabrik bei 100 Spielern, teambasierte Disziplinvarianten.)* Für 24/50/100 Teilnehmer skalierende Ressourcen, parallele Bereiche/Teams oder instanzierte Wettbewerbe konzipieren, ohne das gemeinsame Dorf aufzugeben. Balancing und faire Wertung bei unterschiedlichen Gruppengrößen. Alle vier Dauern und Host-Auswahl beibehalten.
 - [ ] *(rc.9 teilweise: Schlussspurt mit doppelten Punkten in jeder Disziplin, Teamwertung über die ganze Partie, Krampus-Jagd in den freien Phasen.)* 30-Minuten-Partie darf nicht nur ein Vorgeschmack auf dieselben 48 Fünf-Minuten-Runden sein: variable Herausforderungen, Teamwechsel, Bonusereignisse, freie Phasen und Pausen, keine Langeweile durch acht Wiederholungen.
 
@@ -494,6 +523,7 @@ Die folgenden Punkte sind Arbeitsaufträge/Vorschläge, **keine bereits implemen
 
 - [ ] *(rc.8 teilweise: Geschenkeregen in Lobby/Vorbereitung. rc.11: Weihnachtsmann mit Geschenken und Flug, Schlitten im Rennen. Offen: Schlitten in der freien Phase.)* Fahrbare Schlitten (ggf. gemeinsam nutzbar), Schneeballkanonen, Bananenschalen/Ausrutschen, Rentier-Ereignisse, Geschenkeregen, Schneestürme, spontane Bonusaufgaben. Neue Gegenstände mit eigenen Sounds und gutem physischem Feedback, immer servervalidiert und begrenzt. Keine wiederholten unfairen Störungen oder blockierten Wege.
 - [x] *(rc.9: streunender 3D-Krampus für alle mit Wegfindung, räumlichem Gebrüll, Fang mit Umfallen, gemeinsamem Vertreiben per Schneeball und serverseitig beachteter Abschaltung. Die private Überraschung aus rc.7 bleibt. Offen: Hörtest, Feinabstimmung mit echten Spielern.)* Krampus als tatsächliches stylisiertes 3D-Monster, das durchs Dorf streunt bzw. einzelne Spieler überrascht, mit räumlichem Geräusch und sinnvoller KI/Wegfindung. Nicht alle gleichzeitig erschrecken; persönliche Abschaltung konsequent respektieren. Derzeit nur Overlay.
+- [x] *(rc.12: Siegerehrung mit Podest, Pokalen, Feuerwerk und Kamerafahrt, Ehrungen für besondere Leistungen, Sternebewertung der Disziplinen. Offen: Hörtest, Ehrung mit vielen echten Spielern im Bild, Auswertung der Bewertungen nach einer echten Feier.)* Gemeinsamer Abschluss der Partie, bei dem alle zusammenkommen, statt nur einer Tabelle.
 - [ ] Ragdoll-ähnliche Animationen verbessern; volle Physik nur mit kontrolliertem Performance-/Synchronisierungsaufwand. Mehr Interaktionen, gemeinsames Sitzen, Tanzen, Gruppenemotes, kleine versteckte Gags, soziale Treffpunkte.
 - [ ] Voice-Komfort verbessern (Sprechindikator, Regelung, Stummschaltungen, ggf. Proximity-Modus als Option); moderations- und barrierefreundlich. Keine Aufnahme ohne explizites Ziel und Zustimmung.
 
@@ -662,13 +692,45 @@ Nach jeder nächsten Version hier einen datierten Eintrag ergänzen und Abschnit
   - Ferne Schlitten vereinfacht (ab Platz 41 nach Abstand), damit 100 Schlitten nicht die Bildrate kosten.
   - Alle Modelle prozedural, alle Sounds synthetisch; keine neuen Fremd-Assets.
 - **Tests:** siehe Abschnitt 8 und `TEST_RESULTS.md`. Angepasst, nicht abgeschwächt: `test_game.py` (Rundenplan), `test_rc8.py` (Geschenke an Ständen), `motion.test.js` und `winter.test.js` (neue Grenzen), `clock_boundaries.py` (neue Zeitkonstanten).
-- **GitHub-/Unraid-Status:** Zweig gepusht, Pull Request offen; CI-Ergebnis siehe Pull Request. Unraid unbekannt.
+- **GitHub-/Unraid-Status:** Zweig gepusht, Pull Request offen; CI-Ergebnis siehe Pull Request. Unraid unbekannt. *Nachtrag 04.12.2026:* Pull Request #7 gemergt (`c991cfb`), Actions-Lauf 47162877458 grün, `latest` = rc.11.
 - **Offen:**
   - Spielgefühl mit echten Menschen: Lenkung, Tempo, Länge von 8 Runden, Kraftkurve, Punkteverhältnis zu den anderen Disziplinen.
   - 100 Schlitten auf schwächeren Rechnern.
   - Schlitten in der freien Phase fahren, Schlittenkollisionen, Hindernisse auf der Bahn.
   - Häuser und Dächer, Idle-Varianten und Gesichtsausdrücke (aus rc.10).
 - **Nächste Aufgaben:** Pull Request prüfen und mergen; mit echten Spielern Rennen und Weitwurf testen und nachjustieren; danach Häuser oder Spieltiefe der älteren Disziplinen, je nach Rückmeldung.
+
+### 04.12.2026 — rc.12 Siegerehrung & Schneemann
+
+- **Basis:** `main` mit `c991cfb` (rc.11, PR #7, Actions-Lauf 47162877458 grün). Arbeit auf Zweig `rc12-claude`, Pull Request nach `main`. Gemergt wird nur auf ausdrückliche Ansage des Nutzers.
+- **Auftrag:** „Okay, das läuft alles super. Wie können wir das noch verbessern?“ Aus den Vorschlägen gewählt: „Siegerehrung + Schneemann“ (Siegerehrung mit dem Weihnachtsmann, Schneemann mit Rollen, Stapeln und Schmücken; eine kleine Bewertungsfunktion im Finale gehörte zum Vorschlag).
+- **Implementiert:**
+  - Siegerehrung: dauerhaftes Podest südlich des Baums, Aufstellung von Gewinnern und Publikum, Ablauf in 26 s mit Banner, Fanfaren, Konfetti, Pokalen, Teamsieg und Ehrungen, Feuerwerk (56 Raketen, deterministisch), Kamerafahrt, Weihnachtsmann jubelt, Überspringen und Gastgeber-Knopf im Banner.
+  - Ehrungen: 17 Kategorien aus serverseitigen Statistiken, in der Gesamtwertung und im Export.
+  - Sternebewertung: 1–5 Sterne je gespielter Disziplin im Finale, Durchschnitt und Stimmen in der Gesamtwertung und im Export.
+  - Schneemann: Kugeln im Tiefschnee anfangen und rollen (wachsen mit der Strecke, bremsen), Fuß abstellen, stapeln, gemeinsam bauen, Punkte für den fertigen Schneemann, Riesenschneemann, Deko bei „Herr Frost“, Hinweise, HUD-Fortschritt, Minimap.
+  - Drei neue Sounds; Kompatibilitätsrenderer zeigt Podest, Pokale, Schneemänner und Feuerwerk.
+- **Dateien:**
+  - Neu: `public/festive.js`, `tests/test_rc12.py`, `tests/festive.test.js`, `tests/festive_network.py`.
+  - Geändert: `server.py`, `scripts/make_world.py`, `public/world-layout.json/.js`, `public/engine.js`, `public/babylon-renderer.js`, `public/game.js`, `public/motion.js`, `public/santa.js`, `public/sfx.js`, `public/index.html`, `public/style.css`, `tests/test_game.py`, `tests/test_rc8.py`, `tests/market.test.js`, `tests/clock_boundaries.py`, `.github/workflows/docker.yml`, `unraid-templates/nordpol-chaos.xml` (nur Beschreibung), `VERSION`, `package.json`, Doku.
+  - Keine Datenmigration. `Player.data()` unverändert; der Raum-Snapshot hat zwei neue Felder (`snowmen`, `ceremony`), neuer Befehl `rate`. Ältere Clients müssen neu laden.
+- **Entscheidungen:**
+  - Podest dauerhaft statt nur im Finale: So gibt es keine plötzlich erscheinende Kollision unter laufenden Wichteln, und man kann auch in den freien Phasen darauf herumspringen. Platz südlich des Baums, weil dort genug freie Fläche für 100 Zuschauer liegt.
+  - Ehrung 26 s mit Überspringen: lang genug für drei Plätze, Team und Ehrungen, aber jeder kann sofort zur Tabelle. Der Gastgeber behält „Neue Partie vorbereiten“ im Banner, damit niemand warten muss.
+  - Feuerwerk aus der Zeit berechnet statt vom Server geschickt: Alle sehen dasselbe, ohne zusätzlichen Netzverkehr.
+  - Gewinner frieren während der Ehrung ein: Sonst laufen sie vom Podest, bevor die Kamera sie zeigt. Jubeln und Emotes gehen weiter.
+  - Schneemann-Punkte erst für den fertigen Schneemann und nach eigener Kugelgröße: belohnt Bauen statt Pendeln und macht gemeinsames Bauen fair. Wachstum über die Fläche (`r²`), damit große Kugeln immer länger dauern. Riesen und Deko als kleine Zusatzziele.
+  - Tiefschnee nur abseits von Platz, Wegen, Eis und Häusern: Die geräumten Wege zeigen, wo man nicht rollen kann. Server und Bild nutzen dieselbe Wegeliste aus `world-layout`.
+  - Bewertung bewusst klein: nur im Finale, nur gespielte Disziplinen, letzte Stimme zählt, keine Namen im Export.
+  - Alle Modelle prozedural, alle Sounds synthetisch; keine neuen Fremd-Assets.
+- **Tests:** siehe Abschnitt 8 und `TEST_RESULTS.md`. Angepasst, nicht abgeschwächt: `test_game.py` (neue Schneemann-Regeln statt 10-Punkte-Lieferung), `test_rc8.py` und `market.test.js` (Podest als überspringbares Hindernis), `clock_boundaries.py` (neue Zeitkonstanten). `browser_smoke.py` unverändert; sein Fehlschlag führte zur Korrektur des Gastgeber-Knopfs.
+- **GitHub-/Unraid-Status:** Zweig gepusht, Pull Request offen; CI-Ergebnis siehe Pull Request. Unraid unbekannt.
+- **Offen:**
+  - Spielgefühl des Schneemanns mit echten Menschen: Wachstum, Tempoabzug, Punkte im Vergleich zu anderen Disziplinen.
+  - Siegerehrung mit vielen echten Spielern im Bild (geprüft bis 12), Hörtest von Fanfare und Feuerwerk.
+  - Firefox und Safari, 100 echte Spieler.
+  - Aus rc.11: Schlitten in der freien Phase, Häuser und Dächer, Idle-Varianten.
+- **Nächste Aufgaben:** Pull Request prüfen und mergen; eine echte Partie bis zur Siegerehrung spielen und die Sternebewertungen im Export ansehen; danach Spieltiefe für Bäckerei und Fabrik oder Häuser, je nach Bewertung und Rückmeldung.
 
 ### Vorlage für den nächsten Eintrag
 

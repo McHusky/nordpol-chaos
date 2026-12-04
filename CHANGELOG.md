@@ -1,3 +1,38 @@
+# 1.0.0-rc.12 - Siegerehrung & Schneemann
+
+Rückmeldung zu rc.11: „Okay, das läuft alles super. Wie können wir das noch verbessern?“ Gewählt wurde „Siegerehrung + Schneemann“: ein richtiges Finale mit Podest und eine Schneemann-Disziplin mit Spieltiefe statt der alten Sammelschleife. Dazu kommt eine kleine Sternebewertung der Disziplinen im Finale.
+
+- **Siegerehrung (neu):**
+  - Am Ende jeder Partie (Zeit abgelaufen oder „Beenden“ durch den Gastgeber) versammeln sich alle Wichtel am Weihnachtsbaum. Südlich des Baums steht dafür dauerhaft ein dreistufiges Podest mit Ziffern und rotem Teppich; man kann wie auf Bänke daraufspringen.
+  - Die Plätze 1–3 stehen auf ihren Stufen und schauen zum Publikum. Gleichstand teilt sich einen Platz (Wettkampf-Rangfolge: zweimal Platz 1, dann Platz 3); höchstens zwei Wichtel pro Stufe, genannt werden alle. Wer offline ist, wird genannt, steht aber nicht oben. Ohne Punkte gibt es kein Podest.
+  - Alle anderen stellen sich in Reihen vor dem Podest auf, die Bestplatzierten vorne in der Mitte. Freie Plätze werden geprüft, auch für 100 Wichtel.
+  - Ablauf in 26 Sekunden: 7 s Platz 3, 10,5 s Platz 2, 14 s Sieg (jeweils Fanfare, Konfetti und Pokal in Bronze, Silber oder Gold in der Hand), 18 s Teamsieg, 21 s Ehrungen, 26 s „Danke fürs Mitspielen!“. Ein Banner oben zeigt den jeweiligen Schritt.
+  - Ab dem Sieg gibt es knapp eine halbe Minute Feuerwerk über dem Baum: 56 Raketen in fünf Farben, für alle gleich (aus der Zeit berechnet), mit räumlichem Knall.
+  - Eine Kamerafahrt zeigt erst das Publikum, dann jeden Platz aus der Nähe und schwenkt zum Schluss hinauf zum Feuerwerk. Maus bewegen oder laufen gibt die Kamera frei.
+  - Die Gewinner bleiben während der Ehrung auf ihrer Stufe stehen und können jubeln (Emote 3), das Publikum kann klatschen und jubeln.
+  - „Gesamtwertung zeigen“ überspringt die Ehrung. Der Gastgeber hat im Banner zusätzlich „Neue Partie vorbereiten“ und kann wie bisher sofort neu starten.
+- **Ehrungen (neu):** Der Server zählt während der Partie mit: weitester Wurf, schnellste Schlittenrunde, Schneeball-Treffer, Baumkugeln, Plätzchen, Geschenke, fertige Schneemänner, höchster Schneemann, Sterne, richtige Quizantworten, Rundlauf-Kontrollpunkte, Treffer am Krampus, Box-Treffer, Glöckchen, Hupen, Emotes und Geschenke vom Weihnachtsmann. Im Finale stehen die Besten jeder Kategorie mit Symbol in der Gesamtwertung (bis zu vier Namen bei Gleichstand), die ersten drei werden in der Siegerehrung angesagt. Eine Pause zählt nicht in die Schlittenrunde.
+- **Sternebewertung (neu, klein):** In der Gesamtwertung kann jeder jede gespielte Disziplin mit 1–5 Sternen bewerten. Die letzte Stimme zählt; Durchschnitt und Anzahl der Stimmen stehen daneben. Der Ergebnisexport (JSON) enthält Podest, Ehrungen und Bewertungen. So sieht der Gastgeber nach der Feier, welche Spiele ankamen.
+- **Neue Regeln für „Schneemann bauen“:**
+  - Vorher: Schnee holen und zum Schneemann tragen, 10 Punkte je Lieferung. Jetzt baut jeder echte Schneemänner.
+  - Im Tiefschnee mit E eine Schneekugel anfangen (Ø 60 cm), am Schneehaufen gibt es eine größere (Ø 90 cm). Wer sie durch den Tiefschnee rollt, lässt sie wachsen (die Fläche wächst mit der Strecke), bis Ø 2,20 m. Große Kugeln sind schwer: bis zu 35 % langsamer.
+  - Kein Tiefschnee auf dem Dorfplatz, auf den geräumten (hellblauen) Wegen, auf dem Eis und in den Häusern. Bild und Server nutzen dafür dieselbe Wegeliste.
+  - Ab Ø 1,40 m lässt sich die Kugel als Fuß abstellen (mit 2,4 m Abstand zu anderen Schneemännern, höchstens 80 je Runde). Darauf kommen zwei weitere Kugeln, jede mindestens 20 cm kleiner im Durchmesser als die darunter und mindestens Ø 80 cm groß. Mehrere Wichtel können an einem Schneemann bauen.
+  - Punkte gibt es erst für den fertigen Schneemann: je eigener Kugel 40 × Radius³ (Radius in Metern), dazu 15 für jeden Beteiligten. Beispiel Ø 160/120/90 cm: 20 + 9 + 4 + 15 = 48. Ein Riesenschneemann (Fuß ab Ø 1,90 m) bringt 10 extra und wird angesagt.
+  - Der große Schneemann heißt jetzt „Herr Frost“ und gibt Deko: Nase, Hut und Schal, 5 Punkte je Teil an einem fertigen Schneemann.
+  - Hinweise zeigen Größe in Zentimetern, ob die Kugel passt und was als Nächstes geht. Mit R lässt man die Kugel fallen. Zur nächsten Runde verschwinden alle Schneemänner.
+  - Fortschritt im HUD: Kugelgröße und Zahl der fertigen Schneemänner; Schneemänner erscheinen auf der Minimap.
+- **Sounds:** drei neue synthetische Effekte (Fanfare, Feuerwerk, Kugel aufsetzen), alle unter 0,5 s. Der Weihnachtsmann jubelt im Finale neben dem Podest.
+- **Technik:**
+  - Neues Modul `public/festive.js`: Ablauf und Texte der Siegerehrung, Kamerafahrt, Feuerwerk, Schneemann-Modelle und -Hinweise sowie die Schneeregeln (identisch zu `server.py`).
+  - Weltdaten (`scripts/make_world.py`): Podest, geräumte Wege und alle Schneemann-Zahlen; die Station „snowman“ heißt „Herr Frost“.
+  - Snapshot: neue Raumfelder `snowmen` und `ceremony`, `progress` für den Schneemann. Neuer Befehl `{t:'rate', game, stars}`. `Player.data()` ist unverändert.
+  - Der Kompatibilitätsrenderer ohne WebGL zeigt Podest, Pokale, Schneemänner und Feuerwerk ebenfalls.
+  - Unraid-Template: Der Beschreibungstext nennt die Siegerehrung; Einstellungen unverändert.
+- **Tests:**
+  - Neu: `tests/test_rc12.py` (38 Tests), `tests/festive.test.js` (9 Tests), `tests/festive_network.py` (echte WebSockets: Schneekugel rollen, gemeinsame Schneemänner, Podest, Pokal, Bewertungen, Export; läuft in der CI).
+  - Angepasst, nicht abgeschwächt: `test_game.py` prüft statt der alten 10-Punkte-Lieferung die neuen Schneemann-Regeln; `test_rc8.py` und `market.test.js` kennen das Podest als neues überspringbares Hindernis; `clock_boundaries.py` kennt die neuen Zeitkonstanten.
+
 # 1.0.0-rc.11 - Nordwiese
 
 Rückmeldung zu rc.10: „Das ist ja immer noch alles recht simpel. Cool wäre noch mehr Weihnachtlichkeit. Ein Weihnachtsmann, ein Schlitten mit Rentieren, vielleicht auch als Wettrennen, Tannenbaum-Weitwurf wäre cool.“ rc.11 erweitert das Dorf nach Norden um die **Nordwiese** und bringt zwei neue Disziplinen sowie den Weihnachtsmann.

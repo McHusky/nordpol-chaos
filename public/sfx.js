@@ -28,6 +28,11 @@ export const SFX_PRESETS=Object.freeze({
  toss:[['noise',900,250,.3,.09,0],['triangle',260,140,.25,.07,0]],
  thud:[['sine',120,45,.28,.15,0],['noise',500,120,.2,.1,0],['triangle',90,60,.2,.08,.02]],
  finish:[['sine',784,790,.14,.07,0],['sine',988,990,.14,.07,.12],['sine',1175,1180,.14,.07,.24],['sine',1568,1570,.3,.07,.36]],
+ // rc.12: a short brass fanfare for each podium place, a firework bang with crackle, a snowball
+ // set onto a snowman (soft crunch).
+ fanfare:[['sawtooth',392,392,.13,.045,0],['sawtooth',523,523,.13,.045,.12],['sawtooth',659,659,.13,.045,.24],['sawtooth',784,784,.42,.05,.36],['square',1047,1047,.4,.022,.38],['triangle',523,523,.42,.05,.38]],
+ firework:[['noise',3000,600,.12,.12,0],['sine',180,60,.3,.1,0],['noise',6000,4000,.45,.035,.1],['triangle',2600,2200,.08,.02,.2],['triangle',3100,2800,.08,.02,.32]],
+ snowstack:[['noise',700,200,.16,.09,0],['sine',150,70,.2,.1,0],['noise',1600,900,.1,.04,.05]],
 });
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function spatialMix(x,z,listener,yaw=0){

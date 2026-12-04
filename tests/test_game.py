@@ -24,7 +24,15 @@ class Rules(unittest.TestCase):
  def test_gifts(self):
   self.r.phase='contest';self.r.game='gifts';self.r.belt_items=[[1,0,34,-29,'red']];self.p.x,self.p.z=34,-27;self.r.action(self.p,'interact');self.assertEqual(self.p.item,'toy-red');self.at('wrap');self.r.advance_work(self.p,1.5);self.at('delivery_red');self.assertEqual(self.p.raw,25)
  def test_snowman(self):
-  self.r.phase='contest';self.r.game='snowman';self.at('snowpile');self.at('snowman');self.assertEqual(self.p.raw,10)
+  # rc.12 rule change: no more "carry snow to the snowman for 10 points". The pile gives a
+  # bigger start ball, Herr Frost gives decoration, and points only come for a finished
+  # three-ball snowman: 40*r^3 per own ball (rounded per ball) plus 15 for finishing.
+  self.r.phase='contest';self.r.game='snowman';self.at('snowpile');self.assertEqual((self.p.item,self.p.ball),('ball',.45))
+  self.p.item='';self.at('snowman');self.assertEqual(self.p.item,'deko')
+  self.p.a=0
+  for r in (.8,.6,.45):
+   self.p.item='ball';self.p.ball=r;self.p.x,self.p.z=-30,40;self.p.last_action=0;self.r.action(self.p,'interact');self.assertEqual(self.p.item,'')
+  self.assertEqual([b[0] for b in self.r.snowmen[0]['balls']],[.8,.6,.45]);self.assertEqual(self.p.raw,20+9+4+15)
  def test_ice(self):
   self.r.phase='contest';self.r.game='ice';self.r.stars=[[0,36,34]];self.p.x,self.p.z=36,34;self.r.action(self.p,'interact');self.assertEqual(self.p.raw,5)
  def test_snowball_hit(self):
