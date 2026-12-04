@@ -1,4 +1,4 @@
-"""Local 100-client load test of the active expanded games, without 30 s setup waits."""
+"""Local 100-client load test of the active expanded games (tree, factory, bakery, snowball fight), without 30 s setup waits."""
 import asyncio, json, math, statistics, sys, time
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
@@ -14,10 +14,13 @@ async def main():
    ws=await session.ws_connect(app.make_url('/ws'));await ws.send_json(data);return ws,await until(ws,'welcome')
   host,h=await conn({'t':'create','name':'Host','duration':30});room=s.ROOMS[h['room']]
   clients=[(host,h)]+await asyncio.gather(*(conn({'t':'join','room':h['room'],'name':f'Bot {i}'}) for i in range(99)))
-  room.mode='custom';room.playlist=['tree','gifts','cookies'];room.start(30)
-  for game,elapsed in [('tree',31),('gifts',331),('cookies',631)]:
+  room.mode='custom';room.playlist=['tree','gifts','cookies','snowballs'];room.start(30)
+  for game,elapsed in [('tree',31),('gifts',331),('cookies',631),('snowballs',931)]:
    room._started_us=s.clock_us(s.now()-elapsed);room.update_phase(s.now());assert room.game==game and room.phase=='contest'
-   if game=='tree': assert len(room.ornaments)==120
+   if game=='tree':
+    # rc.14: all light stages lit and the top star out on the field for everybody to grab.
+    assert len(room.ornaments)==120;room.tree_stage=3;room.spawn_top_star(s.now())
+   if game=='snowballs':assert len(room.targets)==s.SNOWFIGHT['maxTargets'],room.targets
    if game=='gifts':
     # Put bots in legal walking lanes near the factory. They still send only normal controls.
     for i,(_,w) in enumerate(clients):
@@ -45,7 +48,8 @@ async def main():
       assert m.type==WSMsgType.TEXT
       d=json.loads(m.data)
       if d.get('t')=='state' and d['phase']=='contest' and d['game']==game:
-       if game=='tree':assert len(d['ornaments'])==120
+       if game=='tree':assert len(d['ornaments'])==120 and d['treeFest']['stage']==3
+       if game=='snowballs':assert len(d['targets'])<=s.SNOWFIGHT['maxTargets']
        if game=='cookies':assert len(d['orders'])==s.BAKERY['maxOrders'] and len(d['progress'])<=100
        counts[i]+=1;payload[i]+=len(m.data.encode());t=time.monotonic()
        if i==0 and last:gaps.append(t-last)

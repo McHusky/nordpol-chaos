@@ -33,6 +33,7 @@ jobs:
       - run: python tests/nordwiese_network.py
       - run: python tests/festive_network.py
       - run: python tests/workshop_network.py
+      - run: python tests/plaza_network.py
       - run: python tests/social_network.py
       - run: python tests/chaos_network.py
       - run: python tests/team_network.py
@@ -66,6 +67,7 @@ jobs:
           node --check public/santa.js
           node --check public/festive.js
           node --check public/workshop.js
+          node --check public/plaza.js
           node --check scripts/vendor.mjs
           python scripts/validate_template.py
 

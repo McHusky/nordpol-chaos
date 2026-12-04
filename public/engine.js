@@ -215,7 +215,7 @@ export function world(){let m=new Mesh();
  // Giant fir: fewer preinstalled ornaments, so collecting them visibly changes the tree.
  christmasTree(m);podiumCarpet(m);
  for(let i=0;i<12;i++){let a=i*TAU/12,r=2.9;gift(m,Math.cos(a)*r,.02,Math.sin(a)*r,.65,['#bc4e56','#52977d','#528bc4'][i%3],a);}
- treeStar(m,0,11.85,0);
+ // rc.14: the star on the tip is drawn by plaza.js, so the tree contest can leave it empty.
  for(let [key,[x,z,r]] of Object.entries(STATIONS)){if(['tree','ice','snowman','chaos'].includes(key))continue;let c='#d5b888';if(key.startsWith('answer'))c=['#d96f68','#67a685','#6c9cd7']['ABC'.indexOf(key.at(-1))];if(key.startsWith('delivery_'))c={red:'#d75b65',green:'#56a582',blue:'#548ed6'}[key.split('_')[1]];m.disk(x,.14,z,r*.84,r*.84,c,24);m.disk(x,.15,z,r*.47,r*.47,'#e8e4d6',20);if(key==='snowpile')for(let i=0;i<5;i++)m.sphere(x+Math.sin(i*2)*1.3,.35,z+Math.cos(i*2)*1.3,.65,.45,.65,'#f9fcff',7,4);}
  for(const [x,z,s] of WORLD.trees)pine(m,x,z,s,'#2c745e');for(const [x,z] of WORLD.lamps)lamp(m,x,z);
  for(const [x1,z1,x2,z2] of [[-15,-8,15,-8],[-15,8,15,8],[-15,-8,-15,8],[15,-8,15,8]]){let prev=null;for(let i=0;i<=18;i++){let f=i/18,x=x1+(x2-x1)*f,z=z1+(z2-z1)*f,y=5.8-.8*Math.sin(f*Math.PI);if(prev){let [px,py,pz]=prev;m.quad([px,py,pz],[x,y,z],[x,y+.045,z],[px,py+.045,pz],'#6b8c80');}prev=[x,y,z];m.sphere(x,y-.13,z,.12,.15,.12,['#fff0ab','#f47d8b','#73d8bf','#8abcf5'][i%4],8,5);}}
