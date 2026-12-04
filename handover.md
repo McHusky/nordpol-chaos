@@ -1,7 +1,7 @@
 # Nordpol Chaos — Developer Handover
 
-**Stand:** 04.12.2026 · letzter erstellter Build: `1.0.0-rc.14` (Lichterbaum & Schneeballkönig) auf Zweig `rc14-claude` mit Pull Request nach `main`. `main` steht auf rc.13 (`880ebeb`, PR #9, Actions-Lauf 47392271987 grün, Image `latest` = rc.13, laut Nutzer auf Unraid aktualisiert und „läuft super“)  
-**Nächster sinnvoller Schritt:** rc.14 prüfen und mergen (nur auf ausdrückliche Ansage des Nutzers). Dann eine Partie mit echten Menschen spielen und den Bedarf je Lichterstufe, Stufenbonus, Zielscheiben- und Königspunkte nachjustieren (alles in `scripts/make_world.py`). Danach Häuser und Dächer oder die nächste Disziplin mit Spieltiefe (Eis-Arena, Schatzsuche, Rundlauf; Abschnitt 10). Keine vorschnelle Umbenennung in 1.0 final.  
+**Stand:** 04.12.2026 · letzter erstellter Build: `1.0.0-rc.15` (Eisbahn, Schatzkarte & Hürdenlauf) auf Zweig `rc15-claude` mit Pull Request nach `main`. `main` steht auf rc.14 (`8e1fbc7`, PR #10, Actions-Lauf 47403362288 grün, Image `latest` = rc.14, laut Nutzer auf Unraid aktualisiert und „läuft super“)  
+**Nächster sinnvoller Schritt:** rc.15 prüfen und mergen (nur auf ausdrückliche Ansage des Nutzers). Dann eine Partie mit echten Menschen spielen und Kometenpunkte, Kettenfenster, Suchkreis und Hürdenhöhe nachjustieren (alles in `scripts/make_world.py`). Danach Häuser und Dächer, Quiz und Schneemann-Feinschliff oder der Ausbau der sozialen Sandbox (Abschnitt 10). Keine vorschnelle Umbenennung in 1.0 final.  
 **Sprache:** Deutsch für Kommunikation, Oberfläche und Anwenderdokumentation; bestehende englische Codebezeichner und Commit-Konventionen beibehalten.
 
 > Diese Datei ist der zentrale Einstieg für einen neuen Entwicklungs-Chat. Sie dokumentiert Projektziele, Entscheidungen, technische Ausgangslage, bereits implementierte Funktionen, bekannte Grenzen und Prioritäten. Sie ersetzt nicht den Quellcode. Den tatsächlichen Repository-Stand vor Änderungen immer mit dem letzten Paket abgleichen. Nach jedem Update diese Datei fortschreiben.
@@ -46,7 +46,7 @@ Leitidee: Die Leute sollen nach den Wettbewerben freiwillig noch im Weihnachtsdo
 |---|---|
 | Letztes vollständiges geliefertes Archiv | `Nordpol-Chaos-v1.0.0-rc.6-GitHub-Unraid.zip` |
 | Letztes Delta | `Nordpol-Chaos-v1.0.0-rc.6-Update.zip` (nur für rc.5 als Ausgangspunkt); rc.7 wird als Git-Zweig statt als ZIP geliefert |
-| Version im Paket | `1.0.0-rc.14` auf Zweig `rc14-claude` (Pull Request, Merge nur auf ausdrückliche Ansage des Nutzers). `main` = rc.13 (PR #9, `880ebeb`, Actions-Lauf 47392271987 grün, Image `latest` = rc.13) |
+| Version im Paket | `1.0.0-rc.15` auf Zweig `rc15-claude` (Pull Request, Merge nur auf ausdrückliche Ansage des Nutzers). `main` = rc.14 (PR #10, `8e1fbc7`, Actions-Lauf 47403362288 grün, Image `latest` = rc.14) |
 | Öffentlicher Repository-Link des Nutzers | https://github.com/McHusky/nordpol-chaos |
 | GitHub Actions | https://github.com/McHusky/nordpol-chaos/actions |
 | Image | `ghcr.io/mchusky/nordpol-chaos:latest` |
@@ -69,6 +69,8 @@ Leitidee: Die Leute sollen nach den Wettbewerben freiwillig noch im Weihnachtsdo
 **rc.13 (04.12.2026):** Der Nutzer hat rc.12 (PR #8) selbst gemergt und auf dem Server aktualisiert: „Läuft super. Mach bitte mit den nächsten Patches weiter.“ Gewählt wurde der nächste offene Punkt aus Abschnitt 10: Spieltiefe für Bäckerei und Fabrik (Rezepte, Backzeiten, Qualität, Bestellungen; Spielzeugarten, kaputte Spielzeuge, Werkbank, Papierfarben, Wunschzettel), arbeitende NPC-Wichtel und mehr Stationen gegen Engpässe bei 100 Spielern. Zweig `rc13-claude`, Pull Request nach `main`.
 
 **rc.14 (04.12.2026):** Der Nutzer hat rc.13 (PR #9) selbst gemergt und auf dem Server aktualisiert: „Läuft super. Mach bitte mit den nächsten Patches weiter.“ Gewählt wurde der nächste offene P1-Punkt aus Abschnitt 10: Spieltiefe für Baum schmücken (seltene Kugeln weiter draußen, gemeinsame Lichterstufen mit Helferbonus, Spitzenstern) und Schneeballschlacht (hochklappende Zielscheiben, Krone und Kopfgeld auf den Schneeballkönig). Zweig `rc14-claude`, Pull Request nach `main`.
+
+**rc.15 (04.12.2026):** Der Nutzer hat rc.14 (PR #10) selbst gemergt und auf dem Server aktualisiert: „Läuft super. Mach bitte mit den nächsten Patches weiter.“ Gewählt wurden die nächsten offenen P1-Punkte aus Abschnitt 10: Spieltiefe für die Eis-Arena (Schneepoller, Kometen, Sternenkette), die Schatzsuche (Truhen mit Hinweisen, schrumpfender Suchkreis, Lichtstrahl) und den Rundlauf (Hürden mit sauberem Sprung oder Stolpern, Rundenzeiten, Raumrekord). Zweig `rc15-claude`, Pull Request nach `main`.
 
 **Archiv-Identifikation (SHA-256, lokal geprüft):**
 
@@ -137,6 +139,7 @@ nordpol-chaos/
     santa.js                      Weihnachtsmann, Rentiere, Schlitten, Tanne als Teilmodelle; Flugbahn des Weihnachtsmanns (rc.11)
     festive.js                    Siegerehrung (Ablauf, Banner, Kamerafahrt, Feuerwerk), Schneemann-Modelle und -Hinweise, Schneeregeln identisch zu server.py (rc.12)
     plaza.js                      Lichterbaum & Schneeballkönig: Tafeln, Hinweise, Lichterketten, Spitzenstern, Zielscheiben, Krone; Zahlen aus world-layout wie server.py (rc.14)
+    parcours.js                   Eisbahn, Schatzkarte & Hürdenlauf: gespiegelte Regeln (Kette, Abprallen, Kometenbahn, Suchkreis, Hürdenlinie), Tafeln, Hinweise, Poller, Kometen, Truhen, Lichtstrahl, Hürden; Zahlen aus world-layout wie server.py (rc.15)
     workshop.js                   Backstube & Werkstatt: Gegenstände lesen, Namen, Backzeiten, Punkte, Hinweise, HUD-Texte, Modelle, Fabrikwichtel; Zahlen aus world-layout wie server.py (rc.13)
   scripts/
     make_world.py                 Weltgenerator
@@ -165,7 +168,7 @@ nordpol-chaos/
   handover.md                     diese Datei, neu hinzuzufügen
 ```
 
-## 5. Aktuelles Gameplay und Regeln (rc.14)
+## 5. Aktuelles Gameplay und Regeln (rc.15)
 
 ### Ablauf und Gastgeber
 
@@ -219,7 +222,7 @@ Karte 136 × 106 Spieleinheiten (ca. 2,5-fache nominelle Fläche der ersten Kart
 - Podest südlich des Baums (`world-layout` `podium`: Stufen `[Platz, x, z, Oberkante]` bei z = −8,6, 1,6 × 1,6 m, Oberkanten 0,9/0,65/0,45; Publikum ab z = −12,6 in Reihen zu 15 mit 1,15 m Abstand, Reihen 1,5 m). Die Stufen sind dauerhafte Hindernisse, wie Bänke überspringbar (`JUMPABLE` `podium: 0` in Server und `motion.js`). Siegerblick `PODIUM_FACING` = π (Süden), Publikum schaut nach Norden.
 - `begin_ceremony`: Wettkampf-Rangfolge, `honours` = `[Platz, [Namen], Punkte]` nur mit Punkten > 0; höchstens zwei Online-Gewinner je Stufe (x ± 0,3) per `place_player`, `podium` = `[[id, Platz]]`; alle anderen nach Rang in Reihen von der Mitte nach außen, blockierte Plätze werden übersprungen.
 - Ablauf `CEREMONY_BEATS` (gleiche Liste `BEATS` in `festive.js`): 7 s Platz 3, 10,5 s Platz 2, 14 s Sieg, 18 s Team, 21 s Ehrungen, 26 s Ende (`CEREMONY_SECONDS`). `ceremony_tick` feuert jeden Schritt einmal per Endzeitpunkt. Ehrung: Ereignistext, `fanfare` + Konfetti, `item = 'trophy1..3'`, Emote `cheer`. `on_podium()` friert Gewinner bis zum Ende ein (Tick überspringt Bewegung, Eingabewinkel wird ignoriert).
-- Ehrungen `AWARDS` (17 Kategorien, seit rc.13 20 mit `orders`, `wishes`, `repairs`, seit rc.14 23 mit `topstars`, `targets`, `kinghits`) aus `Player.stats` (`count`, `record`; `lap` als Minimum, Pausen werden aus `lap_at` herausgerechnet). Glöckchen zählen über die Bitmaske. Bis zu vier Namen, Zahlen mit deutschem Komma.
+- Ehrungen `AWARDS` (17 Kategorien, seit rc.13 20 mit `orders`, `wishes`, `repairs`, seit rc.14 23 mit `topstars`, `targets`, `kinghits`, seit rc.15 27 mit `comets`, `chests`, `runlap` als Minimum, `hurdles`) aus `Player.stats` (`count`, `record`; `lap` als Minimum, Pausen werden aus `lap_at` herausgerechnet). Glöckchen zählen über die Bitmaske. Bis zu vier Namen, Zahlen mit deutschem Komma.
 - Bewertung: Befehl `{t:'rate', game, stars}` nur im Finale, `stars` als echte Ganzzahl 1–5, nur gespielte Disziplinen (`played()` aus der Historie), Abklingzeit 0,2 s; die letzte Stimme je Spieler und Disziplin zählt. Neue Ehrung setzt die Stimmen zurück.
 - Snapshot `ceremony` (nur im Finale): `{age, honours, podium, awards, played, ratings}` (`ratings` = Zählungen 1–5 je Disziplin). Export (`report`) zusätzlich `podium`, `awards`, `ratings` (Durchschnitt, Stimmen, Verteilung).
 - Client: Banner `#ceremony` (`ceremonyBeat`), Kamerafahrt `ceremonyCamera` (aus bei Bewegung, Mausdrehung oder Ziehen nach 1,5 s), Feuerwerk `fireworks`/`fireworkBursts` (deterministisch aus dem Alter, 56 Raketen alle 0,45 s, Funken als leuchtende Thin-Instances `spark:0..4`), Knall mit `spatialMix`. Ergebnisfenster während der Ehrung ausgeblendet; „Gesamtwertung zeigen“ überspringt. Der Gastgeber-Knopf `#reset` wandert während der Ehrung in `#ceremonyActions` und danach zurück ins Ergebnisfenster. Weihnachtsmann steht im Finale mit Pose `cheer` neben dem Podest.
@@ -266,6 +269,29 @@ Karte 136 × 106 Spieleinheiten (ca. 2,5-fache nominelle Fläche der ersten Kart
   - Renderer: `plazaParts(view, t, add)` zeichnet für Babylon und den Software-Pfad. Dazu gehören Lichterketten (`bulbPositions`/`beadPositions`, Birnen mit eigenem unbeleuchtetem Material und Glow), Stern am Boden, Stern mit Lichterkranz, Zielscheiben (`targetPitch`: 0,35 s hoch, 0,4 s weg) und Krone.
   - Der Stern auf der Baumspitze ist **nicht mehr im Dorfmodell** (`engine.js`), sondern kommt aus `plazaParts`. `view.top=false` lässt die Spitze leer, das gilt nur beim Schmücken bis zum Aufsetzen.
 
+**Eisbahn, Schatzkarte & Hürdenlauf (rc.15, `public/parcours.js`, Server-Abschnitte „rc.15“ nach `update_king` und `race_checkpoint`, Zahlen in `world-layout` `icerink`, `treasure` und `hurdles`):**
+- Gespiegelte Helfer (gleiche Formeln in `server.py` und `parcours.js`, Referenzwerte in `test_rc15.py` und `parcours.test.js`): `on_ice`/`onIce`, `chain_points`/`chainPoints`, `bumper_bounce`/`bumperBounce`, `comet_step`/`cometStep`, `zone_radius`/`zoneRadius`, `hurdle_cross`/`hurdleCross`. Die Eisfläche ist `icerink.center` (36/34) mit Radius 12, wie die alte Eis-Station.
+- Schneepoller: fünf Kreise in `icerink.bumpers` (`[x, z, r]`). `bollards()` läuft nur im Eis-Wettbewerb unter 1 m Höhe, stößt den Wichtel hinaus und spiegelt den Rutsch-Schwung (`bounce` 0,9). Sound `bump` nur bei Aufprall über 3 m/s und höchstens alle 0,25 s (`last_bump`). Die Client-Vorhersage macht dasselbe für den eigenen Wichtel. Sterne (`new_star`) liegen mindestens 0,8 m neben den Pollern.
+- Kometen: `room.comets` = `[id, x, z, vx, vz, sichtbar ab]`. Anzahl `clamp(1 + online//10, 1, 4)`. `comets_tick` bewegt sie mit `comet_step` (Rand bei Radius − 1, Poller mit Radius 0,5, kein Tempoverlust) und füllt auf.
+  - `catch_comet` (E, vor den Sternen in `interact`): nächster sichtbarer Komet innerhalb `cometReach` (2,4 m). Punkte über `ice_points`, Zähler `comets`, Burst und Sound `comet`. Der Ersatz startet am Rand und ist 3 s unsichtbar (`cometRespawn`).
+  - Sternenkette `ice_points(p, t, base)`: Fang vor `chain_at + chain` (4 s, Endzeitpunkt) verlängert `p.chain` bis `chainMax` (5), sonst beginnt sie bei 1. Punkte `base + 2 · (Kette − 1)`. Gilt für Sterne (5) und Kometen (20), alles über `gain()`.
+  - `progress` im Eis-Wettbewerb: `{id: [Kette, Restsekunden]}` nur für laufende Ketten.
+- Schatztruhen: `room.chests` = `[id, x, z, Kreis-x, Kreis-z, versteckt bis, Ort]`. Anzahl `clamp(1 + online//8, 1, 5)`. `new_chest` wählt einen freien Ort aus `treasure.spots` (15 × `[x, z, Hinweis]`), sucht bis 4,5 m daneben einen freien Platz im Freien und setzt den Kreismittelpunkt höchstens `zone[1] · 0,6` daneben, damit auch der kleinste Kreis die Truhe enthält.
+  - Suchkreis `zone_radius(Alter)`: linear von 16 auf 6 m bis `reveal` (45 s), danach Lichtstrahl im Client.
+  - `open_chest` (E, vor den Sternen): Reichweite 1,8 m, freie Sicht. +40, Zähler `chests`, Burst, Sound `chest`, Meldung 🗝️ mit dem Hinweis. Der Ersatz liegt an einem anderen Ort und bleibt 2 s versteckt. Sterne der Schatzsuche geben weiter 10 (`treasure.star`).
+- Hürden: `hurdles.list` = `[x, z, Laufrichtung, Teilstrecke]`, eine je Teilstrecke zwischen zwei Checkpoints, erzeugt von `_hurdle()` in `make_world.py`. Breite 5 m, Latte 0,5 m.
+  - `hurdle_check(p, alt_x, alt_z, t)` im Tick vor `race_checkpoint`: Teilstrecke `(checkpoint − 1) % 8`, Überqueren nur vorwärts und innerhalb der Breite (`hurdle_cross`). Jede Hürde zählt je Runde einmal (`hurdle_mark[i] = checkpoint`).
+  - Bei `p.y ≥ clear` (0,3 m): +3, Zähler `hurdles`, Sound `hop`. Sonst: `hurdles_down[i] = t`, `knock_until` um 0,6 s, Rutsch-Schwung weg, Sound `hurdle`. Eine liegende Hürde ist bis `down + reset` (2,5 s) für alle neutral.
+- Rundenzeiten: `finish_lap` bei jeder vollen Runde. Die erste volle Runde startet nur die Uhr (`run_at`). Danach Zeit auf 0,1 s, `record('runlap', …, low)`, `run_best`, Raumrekord `room.run_record = [Name, Sekunden]` mit Sound `bonus` und Meldung ⏱️. `progress` im Rundlauf: `[Checkpoint, laufende Rundenzeit oder −1, Bestzeit]`.
+- Pause: `resume()` verschiebt `chain_at`, `run_at`, Kometen- und Truhenzeiten und `hurdles_down`. Ergebnisphase und Finale räumen Kometen, Truhen und liegende Hürden weg; `runRecord` bleibt in den Ergebnissen sichtbar.
+- Snapshot: `comets` (nur Eis-Wettbewerb, sichtbare als `[id, x, z, vx, vz]`), `chests` (nur Schatzsuche im Wettbewerb, sichtbare mit Alter), `hurdles` (`[[i, Alter]]` liegender Hürden, nur Rundlauf im Wettbewerb), `runRecord` (Rundlauf in Wettbewerb und Ergebnis). `Player.data()` unverändert.
+- Client:
+  - `icePanel`/`huntPanel`/`racePanel` im Aufgabenfeld. `iceHint`/`huntHint`/`raceHint` zeigen „[ E ]“ nur bei `< r − 0,05`. Die Schatzsuche zeigt im Kreis „kalt“ bis „heiß“ (`heat`), eine Truhe im Lichtstrahl führt direkt zur Truhe.
+  - `cometsNow` rechnet die Kometen zwischen Snapshots in 0,05-s-Schritten weiter, `chestsNow`/`hurdlesNow` lassen das Alter laufen.
+  - Renderer: `parcoursParts(view, t, add)` für Babylon und den Software-Pfad (`fallbackParcours`, ab 60 m ausgeblendet). Modelle `parc:bumper`, `parc:chest`, `parc:hurdle`, leuchtend mit Glow `parc:comet`, `parc:spark`, `parc:beam`. `hurdleTilt`: 0,25 s umfallen, liegen, in den letzten 0,4 s aufrichten.
+  - Minimap: Poller und Kometen (orange) auf dem Eis, gestrichelte goldene Suchkreise und Truhen im Lichtstrahl, rote Hürdenlinien im Rundlauf.
+- Behoben: `server.py` liest `world-layout.json` mit `encoding='utf-8'`. Vorher hing es von der Systemkodierung ab, unter Windows wurden die Hinweise zu Mojibake.
+
 **Skalierung (rc.9):** Sterne in Eis-Arena `clamp(online//2, 24, 48)` und Schatzsuche `clamp(online*2//3, 32, 64)`.
 
 | Spiel-ID | Disziplin | Derzeitiger Mechanismus |
@@ -275,14 +301,14 @@ Karte 136 × 106 Spieleinheiten (ca. 2,5-fache nominelle Fläche der ersten Kart
 | `gifts` | Geschenkefabrik | Seit rc.13: vier Spielzeugarten auf zwei serverseitigen Fließbändern, 15 % kaputt (erst Werkbank, +5), drei Packtische bestimmen die Papierfarbe, Lieferung in die Zone der Papierfarbe; 25 Punkte, Wunsch +15; vier NPC-Wichtel legen auf und fangen ab (Dekoration) |
 | `snowballs` | Schneeballschlacht | 10 Punkte je Treffer; Spielzeugwaffen zugelassen. Seit rc.14: Holzwichtel-Zielscheiben (+5, golden +15, 4–16 Stück, 9 s Standzeit), Schneeballkönig ab 30 Punkten (Treffer auf ihn +15 extra) |
 | `snowman` | Schneemann bauen | Seit rc.12: Kugel im Tiefschnee rollen (wächst mit der Strecke), Fuß ab Ø 1,40 m abstellen, zwei kleinere Kugeln aufsetzen; Punkte erst für den fertigen Schneemann (40·r³ je eigener Kugel + 15, Riese + 10), Deko bei Herrn Frost 5 je Teil |
-| `ice` | Eis-Arena | Goldene Sterne sammeln, 5 Punkte; seit rc.6 Trägheit auf dem Eis |
-| `race` | Nordpol-Rundlauf | Acht Checkpoints in Reihenfolge, seit rc.6 automatisch registriert (E auch möglich); 5 je Checkpoint, 20 Zusatz pro Runde |
-| `hunt` | Sternenschatzsuche | Im Dorf verteilte Sterne finden und einsammeln, 10 Punkte |
+| `ice` | Eis-Arena | Goldene Sterne sammeln, 5 Punkte; seit rc.6 Trägheit auf dem Eis. Seit rc.15: fünf Schneepoller zum Abprallen, 1–4 Kometen (+20), Sternenkette binnen 4 s (+2 je Glied, bis +8) |
+| `race` | Nordpol-Rundlauf | Acht Checkpoints in Reihenfolge, seit rc.6 automatisch registriert (E auch möglich); 5 je Checkpoint, 20 Zusatz pro Runde. Seit rc.15: acht Hürden (sauber +3, zu tief 0,6 s stolpern), Rundenzeiten ab der ersten vollen Runde, Bestzeit und Raumrekord |
+| `hunt` | Sternenschatzsuche | Im Dorf verteilte Sterne finden und einsammeln, 10 Punkte. Seit rc.15: 1–5 Schatztruhen an 15 Orten mit Hinweis, Suchkreis 16 → 6 m in 45 s, dann Lichtstrahl; +40 |
 | `sleigh` | Rentierschlitten-Rennen | 8 Runden auf der Nordwiese aus der Startaufstellung, Tore in Reihenfolge, Tiefschnee bremst, Turbo-Felder; 5 je Tor, +20 je Runde, Zielbonus 60–20 bzw. 15 (rc.11) |
 | `treetoss` | Tannenbaum-Weitwurf | Tanne holen, Kraft per Halten/Loslassen, Weite ab der Linie in Metern, jede gültige Weite zählt (rc.11) |
 | `quiz` | Weihnachtsquiz | Fünf Fragen je Runde, Feld A/B/C und E; einmal antworten, 20 Punkte für richtige Antwort. Seit rc.7: 113 Fragen, keine Wiederholung je Partie (`quiz_seen`), gemischte Antworten (`quiz_perm`), Lösung der Vorfrage im Snapshot (`quizReveal`) |
 
-Keine separaten Instanzen; Teams seit rc.9 nur als gemeinsame Wertung, nicht als getrennte Spielfelder. Seit rc.11 ein Schlittenrennen mit einfacher Schwung-/Haftungsphysik (keine Kollision zwischen Schlitten); seit rc.13 Rezeptkette in der Bäckerei, Fehlerfall und Wünsche in der Fabrik und arbeitende (dekorative) NPC-Wichtel. Gegen Engpässe hat die Bäckerei 12 statt 3 Stationen und die Fabrik 5 statt 2 Arbeitsplätze; ein Lasttest mit 100 Bots in der Bäckerei ist grün, ob sich 100 Menschen dort wohlfühlen, ist nicht geprüft.
+Keine separaten Instanzen; Teams seit rc.9 nur als gemeinsame Wertung, nicht als getrennte Spielfelder. Seit rc.11 ein Schlittenrennen mit einfacher Schwung-/Haftungsphysik (keine Kollision zwischen Schlitten); seit rc.13 Rezeptkette in der Bäckerei, Fehlerfall und Wünsche in der Fabrik und arbeitende (dekorative) NPC-Wichtel; seit rc.15 Abprallen an Pollern auf dem Eis und Hürden im Rundlauf (keine Kollision zwischen Wichteln). Gegen Engpässe hat die Bäckerei 12 statt 3 Stationen und die Fabrik 5 statt 2 Arbeitsplätze; ein Lasttest mit 100 Bots in der Bäckerei ist grün, ob sich 100 Menschen dort wohlfühlen, ist nicht geprüft.
 
 ### Social & Chaos
 
@@ -398,6 +424,16 @@ Datei `.github/workflows/docker.yml`:
 
 ### Aktuell nachgewiesen
 
+**rc.15, 04.12.2026, lokal unter Windows 11:**
+- Python **285/285** (43 neue in `test_rc15.py`, `test_rc14.py` erwartet 27 statt 23 Ehrungen), `clock_boundaries.py` (285 Tests bei 64 Uhrwerten), `npm test` **117/117** (9 neue in `parcours.test.js`).
+- Neuer `parcours_network.py` (fünfmal hintereinander bestanden), alle bisherigen `*_network.py` und alle Lasttests bestanden. `world_load.py` jetzt mit Eisbahn (4 Kometen), Schatzsuche (5 Truhen) und Hürdenlauf: je 100 Bots, Median 110–136 ms. `load_test.py` 30 s: Median 136 ms.
+- `sfx_browser.py` (38 Effekte), `browser_smoke.py` (1 von 1), `voice_browser.py`, Syntax-/Template-Prüfungen bestanden.
+- Sichtprüfung mit Grafikkarte: Poller, Kometen, Truhen mit Lichtstrahl, Hürden stehend und umgekippt, Tafeln und Hinweise.
+  - Dabei nachgebessert: Der Komet ist größer und schwebt auf 1,25 m. Der Lichtstrahl ist jetzt eine leuchtende Säule statt einzelner Funken. Der Hinweis führt bei einer Truhe im Lichtstrahl direkt zur Truhe.
+  - Gefunden: kaputte Umlaute in den Schatzhinweisen unter Windows, weil `server.py` die Weltdaten mit der Systemkodierung las. Jetzt immer UTF-8.
+  - Software-Renderer ohne Konsolenfehler.
+- **GitHub Actions, Docker-Image und Unraid für rc.15: noch offen**, siehe Pull Request. Details in `TEST_RESULTS.md`.
+
 **rc.14, 04.12.2026, lokal unter Windows 11:**
 - Python **242/242** (40 neue in `test_rc14.py`), `clock_boundaries.py` (242 Tests bei 58 Uhrwerten), `npm test` **108/108** (10 neue in `plaza.test.js`).
 - Neuer `plaza_network.py` (fünfmal hintereinander bestanden), alle bisherigen `*_network.py` und alle Lasttests bestanden. `world_load.py` jetzt mit Schneeballschlacht: 100 Bots, 16 Zielscheiben, Median 115 ms. `load_test.py` 30 s: Median 135 ms.
@@ -407,7 +443,7 @@ Datei `.github/workflows/docker.yml`:
   - Der feste Stern auf der Spitze kam aus dem Dorfmodell heraus, sonst hätte „Spitzenstern aufsetzen“ keinen Sinn ergeben.
   - Das Aufgabenfeld ist jetzt in der Schneeballschlacht sichtbar.
   - Software-Renderer ohne Konsolenfehler.
-- **GitHub Actions, Docker-Image und Unraid für rc.14: noch offen**, siehe Pull Request. Details in `TEST_RESULTS.md`.
+- GitHub Actions nach dem Merge von PR #10 (`8e1fbc7`, Lauf 47403362288): grün, `latest` = rc.14. Laut Nutzer auf Unraid aktualisiert: „Läuft super.“
 
 **rc.13, 04.12.2026, lokal unter Windows 11:**
 - Python **202/202** (27 neue in `test_rc13.py`), `clock_boundaries.py` (202 Tests bei 56 Uhrwerten), `npm test` **98/98** (15 neue in `workshop.test.js`).
@@ -472,6 +508,8 @@ python tests/world_network.py
 python tests/nordwiese_network.py
 python tests/festive_network.py
 python tests/workshop_network.py
+python tests/plaza_network.py
+python tests/parcours_network.py
 python tests/social_network.py
 python tests/chaos_network.py
 python tests/chaos_load.py
@@ -537,6 +575,11 @@ python tests/voice_browser.py --url http://127.0.0.1:8080
 - rc.14: Der Spitzenstern auf der Baumspitze gehört nicht ins Dorfmodell (`plaza.test.js` prüft das). Sonst steht beim Schmücken schon ein Stern oben.
 - rc.14: Zielscheiben verfallen nach `life` Sekunden. Tests und Debug-Werkzeuge, die feste Scheiben setzen, müssen sofort prüfen oder die Startzeit selbst setzen.
 - rc.14: Die Aufgabentafel am Baum muss „Gold 35“ enthalten (`browser_smoke.py`, festgehalten in `plaza.test.js`).
+- rc.15: Eisbahn, Schatzsuche und Hürden haben ihre Zahlen nur in `world-layout.json` (`icerink`, `treasure`, `hurdles`, erzeugt von `scripts/make_world.py`). Die gespiegelten Formeln (`chain_points`, `bumper_bounce`, `comet_step`, `zone_radius`, `hurdle_cross`) immer in `server.py` und `parcours.js` gleich ändern; `test_rc15.py` und `parcours.test.js` vergleichen dieselben Referenzwerte.
+- rc.15: `world-layout.json` immer mit `encoding='utf-8'` lesen. Die Hinweise der Schatzorte haben Umlaute; mit der Systemkodierung wurden sie unter Windows zu „MÃ¶hrennase“.
+- rc.15: Jede Teilstrecke braucht genau eine Hürde mit freiem Anlauf (`test_rc15.py`). Wer Checkpoints verschiebt, muss die Hürden in `make_world.py` mitziehen. Die erste Runde beginnt auf Teilstrecke 7 (Checkpoint 0 noch nicht erreicht).
+- rc.15: Die Kette ist ein Endzeitpunkt (`t < chain_at + chain`), keine Differenz. Tests mit der Uhr rufen `catch_comet(p, t)`, `open_chest(p, t)` oder `ice_points(p, t, base)` direkt mit fester Zeit auf, weil `action()` `now()` nimmt.
+- rc.15: Truhen müssen auch im kleinsten Suchkreis liegen (Kreismittelpunkt höchstens `zone[1] · 0,6` neben der Truhe). Nicht größer machen, sonst zeigt der Kreis an der falschen Stelle.
 - rc.13: Tests mit fester Punktzahl in der Fabrik oder Bäckerei setzen `room.orders` selbst, sonst bringt ein zufällig passender Wunsch oder eine passende Bestellung Bonuspunkte (`world_network.py`, `test_game.py`).
 - rc.8: `browser_smoke.py` scheiterte zufällig in etwa 40 % der Läufe beim Warten auf zwei Mützen: Auf Grafik „Niedrig“ zeichnet der Renderer Wichtel ab 19 m Kameraabstand ohne Mütze, und der Gast startet zufällig auf dem Ring um den Baum bis zu ca. 25 m entfernt. Die Mützenprüfung läuft deshalb auf „Mittel“ (32 m). `SmokeTestAssumptions` in `tests/test_rc8.py` schlägt an, wenn jemand die Detailreichweite auf „Mittel“, den Startring oder den maximalen Kamerazoom so ändert, dass das nicht mehr reicht.
 
@@ -562,7 +605,8 @@ python tests/voice_browser.py --url http://127.0.0.1:8080
 | v1.0.0-rc.12 | Siegerehrung & Schneemann: Podest südlich des Baums, Pokale, Fanfaren, Feuerwerk und Kamerafahrt; 17 Ehrungen für besondere Leistungen; Sternebewertung der Disziplinen im Finale und im Export; Schneemann neu mit rollenden, wachsenden Kugeln, Stapeln und Deko |
 | v1.0.0-rc.13 | Backstube & Werkstatt: Bäckerei mit Teigen, Ausstechern, drei Öfen mit Backzeiten (hell/goldbraun/verbrannt), Verzierungen und Bestellungen; Fabrik mit vier Spielzeugarten, kaputten Spielzeugen und Werkbank, Papierfarben und Wunschzettel; 12 bzw. 5 Arbeitsplätze statt 3 bzw. 2; arbeitende NPC-Wichtel; drei neue Ehrungen (20) |
 | v1.0.0-rc.14 | Lichterbaum & Schneeballkönig: seltene Kugeln weiter draußen, drei gemeinsame Lichterstufen mit Helferbonus, Spitzenstern zum Holen und Aufsetzen; hochklappende Holzwichtel-Zielscheiben, Krone und Bonus auf den Schneeballkönig; drei neue Ehrungen (23) |
-| v1.0.0-rc.15+ | Noch nicht implementiert; Vorschläge/Prioritäten in Abschnitt 10 |
+| v1.0.0-rc.15 | Eisbahn, Schatzkarte & Hürdenlauf: Schneepoller zum Abprallen, gleitende Kometen und Sternenkette auf dem Eis; Schatztruhen an 15 Orten mit Hinweisen, schrumpfendem Suchkreis und Lichtstrahl; Hürden mit sauberem Sprung oder Stolpern, Rundenzeiten und Raumrekord im Rundlauf; vier neue Ehrungen (27); UTF-8-Fix beim Lesen der Weltdaten |
+| v1.0.0-rc.16+ | Noch nicht implementiert; Vorschläge/Prioritäten in Abschnitt 10 |
 
 Die ursprüngliche 0.1–1.0-Roadmap ist als erste Feature-Umsetzung weitgehend abgedeckt, aber der aktuelle RC ist **keine** final freigegebene v1.0. Ein höherer Versionsname macht das Spiel nicht ausgereift.
 
@@ -588,7 +632,7 @@ Die folgenden Punkte sind Arbeitsaufträge/Vorschläge, **keine bereits implemen
 
 - [x] *(rc.14 weitgehend: seltene Kugeln weiter draußen, gemeinsame Lichterstufen mit Helferbonus und sichtbaren Lichterketten, Spitzenstern als Wettlauf zum Schluss. Offen: Spielgefühl mit echten Menschen, Bedarf je Stufe, mehrere Abgabeseiten bei 100 Spielern.)* Baum: unterschiedlich schwierige Sammelorte, sichtbare Dekoration, sinnvolle Anreize für seltene Kugeln, Bonusaufgaben/Serien, mehrere Abgabezugänge statt eines Staus. Bei 100 Spielern Verfügbarkeit und Wege messen. Kein Zurück zum direkt daneben stehenden Abholtisch.
 - [x] *(rc.13 weitgehend: Bäckerei mit zwei Teigen, drei Formen, Backzeiten und Qualität, zwei Verzierungen, Bestellungen; Fabrik mit vier Spielzeugarten, kaputten Spielzeugen und Werkbank, Papierfarben, Wunschzettel; Schritt-für-Schritt-Hinweise; arbeitende NPC-Wichtel als Dekoration; 12 bzw. 5 Arbeitsplätze. Offen: Spielgefühl und Punkteverhältnis mit echten Menschen, Team- oder Gruppenaufträge, NPCs mit eigener Aufgabe im Spiel.)* Fabrik: wechselnde Bestellungen, unterschiedliche Spielzeugtypen, arbeitende NPC-Wichtel, mehrere parallele Arbeitsstationen, sinnvolle Produktionskette/Fehlersituationen; Team- oder Gruppenwettbewerb optional. Bäckerei: echte Rezepte, verschiedene Zutaten, Backzeiten, Qualität/Bestellungen statt einfacher Lieferung. Verständliche kurze Tutorial-Aufgaben.
-- [ ] *(rc.14 teilweise: hochklappende Holzwichtel-Zielscheiben, goldene Scheiben, Schneeballkönig mit Krone und Bonus. Offen: Deckung, Power-ups, Spielvarianten.)* Schneeballschlacht: abwechslungsreiche Ziele, Deckung, Trefferfeedback, faire Power-ups, mehrere Spielvarianten. Eis-Arena: mehr spielerische Entscheidungen, Hindernisse, rutschende Bewegung. Schneemannbau: unterschiedliche Teile/Größen/Zubehör statt derselben Sammelschleife — *rc.12 weitgehend: Kugeln im Tiefschnee rollen und wachsen lassen, stapeln, gemeinsam bauen, Deko bei Herrn Frost, Riesenschneemann. Offen: Spielgefühl mit echten Menschen, Punkteverhältnis, Schneemänner umwerfen oder bewerten.* Schatzsuche: wechselnde Fundorte und Hinweise. Rundlauf: Hindernisparcours. *Schlittenrennen seit rc.11 als eigene Disziplin.* Quiz: deutlich größerer, variabler Fragenpool — *rc.7 erledigt: 113 Fragen, keine Wiederholung je Partie, gemischte Antworten, Lösungseinblendung.* Nächster Schritt: Fragekategorien, Bild-/Schätzfragen oder Tempo-Bonus.
+- [ ] *(rc.14 teilweise: hochklappende Holzwichtel-Zielscheiben, goldene Scheiben, Schneeballkönig mit Krone und Bonus. Offen: Deckung, Power-ups, Spielvarianten. rc.15 weitgehend für Eis-Arena, Schatzsuche und Rundlauf: Schneepoller, Kometen und Sternenkette; Truhen mit Hinweisen, schrumpfendem Suchkreis und Lichtstrahl; Hürden, Rundenzeiten und Raumrekord. Offen: Spielgefühl mit echten Menschen, Kettenfenster, Suchkreis und Hürdenhöhe nachjustieren.)* Schneeballschlacht: abwechslungsreiche Ziele, Deckung, Trefferfeedback, faire Power-ups, mehrere Spielvarianten. Eis-Arena: mehr spielerische Entscheidungen, Hindernisse, rutschende Bewegung. Schneemannbau: unterschiedliche Teile/Größen/Zubehör statt derselben Sammelschleife — *rc.12 weitgehend: Kugeln im Tiefschnee rollen und wachsen lassen, stapeln, gemeinsam bauen, Deko bei Herrn Frost, Riesenschneemann. Offen: Spielgefühl mit echten Menschen, Punkteverhältnis, Schneemänner umwerfen oder bewerten.* Schatzsuche: wechselnde Fundorte und Hinweise. Rundlauf: Hindernisparcours. *Schlittenrennen seit rc.11 als eigene Disziplin.* Quiz: deutlich größerer, variabler Fragenpool — *rc.7 erledigt: 113 Fragen, keine Wiederholung je Partie, gemischte Antworten, Lösungseinblendung.* Nächster Schritt: Fragekategorien, Bild-/Schätzfragen oder Tempo-Bonus.
 - [ ] *(rc.9 teilweise: Teams mit Durchschnittswertung und Teamsieg, Sterne in Eis-Arena und Schatzsuche skalieren mit der Spielerzahl. rc.13: Bäckerei 12 statt 3 Stationen, Fabrik 5 statt 2 Arbeitsplätze, Bestellungen und Wünsche wachsen mit der Spielerzahl, Lasttest mit 100 Bots in der Bäckerei. Offen: Engpässe mit 100 echten Menschen beobachten, teambasierte Disziplinvarianten.)* Für 24/50/100 Teilnehmer skalierende Ressourcen, parallele Bereiche/Teams oder instanzierte Wettbewerbe konzipieren, ohne das gemeinsame Dorf aufzugeben. Balancing und faire Wertung bei unterschiedlichen Gruppengrößen. Alle vier Dauern und Host-Auswahl beibehalten.
 - [ ] *(rc.9 teilweise: Schlussspurt mit doppelten Punkten in jeder Disziplin, Teamwertung über die ganze Partie, Krampus-Jagd in den freien Phasen.)* 30-Minuten-Partie darf nicht nur ein Vorgeschmack auf dieselben 48 Fünf-Minuten-Runden sein: variable Herausforderungen, Teamwechsel, Bonusereignisse, freie Phasen und Pausen, keine Langeweile durch acht Wiederholungen.
 
@@ -871,6 +915,37 @@ Nach jeder nächsten Version hier einen datierten Eintrag ergänzen und Abschnit
   - Firefox und Safari.
   - Aus früheren Ständen: `ui_isolated.py` veraltet, Schlitten in der freien Phase, Häuser und Dächer, Idle-Varianten.
 - **Nächste Aufgaben:** Pull Request prüfen und mergen; eine echte Partie mit Baum und Schneeballschlacht spielen und die Sternebewertungen ansehen; danach Häuser oder Spieltiefe für Eis-Arena, Schatzsuche oder Rundlauf.
+- **Nachtrag:** Der Nutzer hat PR #10 selbst gemergt (`8e1fbc7`), der Actions-Lauf 47403362288 auf `main` war grün, und rc.14 läuft auf dem Unraid-Server („Läuft super“).
+
+### 04.12.2026 — rc.15 Eisbahn, Schatzkarte & Hürdenlauf
+
+- **Basis:** `main` mit `8e1fbc7` (rc.14, PR #10, Actions-Lauf 47403362288 grün). Arbeit auf Zweig `rc15-claude`, Pull Request nach `main`. Gemergt wird nur auf ausdrückliche Ansage des Nutzers.
+- **Auftrag:** „Ich hab schon gemerged und auf dem Server geupdatet. Läuft super. Mach bitte mit den nächsten Patches weiter.“ Ohne Rückfrage gewählt: die nächsten offenen P1-Punkte aus Abschnitt 10, Spieltiefe für Eis-Arena, Schatzsuche und Rundlauf.
+- **Implementiert:**
+  - Eis-Arena: fünf Schneepoller, an denen rutschende Wichtel abprallen. 1 bis 4 leuchtende Kometen gleiten über das Eis (+20 mit E). Sternenkette: Jeder Fang binnen 4 s nach dem letzten bringt +2 je Glied, bis +8.
+  - Schatzsuche: 1 bis 5 Schatztruhen an 15 Orten im Dorf, jeder mit eigenem Hinweis. Gestrichelter Suchkreis auf der Minimap, der in 45 s von 16 auf 6 m schrumpft, danach ein Lichtstrahl. Im Kreis „kalt“ bis „heiß“. +40 und eine Meldung für alle.
+  - Rundlauf: acht Hürden, eine je Teilstrecke. Sauber drüber +3, zu tief 0,6 s stolpern, die Hürde liegt 2,5 s. Rundenzeiten ab der ersten vollen Runde, eigene Bestzeit und Raumrekord mit Meldung.
+  - Tafeln im Aufgabenfeld (jetzt auch auf dem Eis), Hinweise, Minimap. Fünf neue Sounds (38), vier neue Ehrungen (27). Kompatibilitätsrenderer zeigt alles.
+  - Behoben: `server.py` las `world-layout.json` mit der Systemkodierung. Unter Windows wurden Umlaute falsch gelesen; im Docker-Image (`LANG=C.UTF-8`) fiel das nicht auf.
+- **Dateien:**
+  - Neu: `public/parcours.js`, `tests/test_rc15.py`, `tests/parcours.test.js`, `tests/parcours_network.py`.
+  - Geändert: `server.py`, `scripts/make_world.py`, `public/world-layout.json/.js`, `public/babylon-renderer.js`, `public/game.js`, `public/sfx.js`, `public/index.html`, `tests/test_rc14.py` (27 Ehrungen), `tests/world_load.py`, `tests/clock_boundaries.py`, `.github/workflows/docker.yml`, `unraid-templates/nordpol-chaos.xml` (nur Beschreibung), `VERSION`, `package.json`, Doku.
+  - Keine Datenmigration. `Player.data()` unverändert; neue Snapshot-Felder `comets`, `chests`, `hurdles`, `runRecord`, erweitertes `progress` für Eis und Rundlauf. Ältere Clients müssen neu laden.
+- **Entscheidungen:**
+  - Kometen statt mehr Sterne: Ein bewegtes Ziel verlangt Rutschen mit Plan und früh bremsen, das nutzt die Eisphysik endlich aus. Die Poller geben Bande und Hindernis zugleich.
+  - Kette mit kurzem Fenster: belohnt Tempo und Risiko auf dem Eis, ohne dass einzelne Fänge wertlos werden. Gedeckelt bei +8, damit ein Lauf die Runde nicht allein entscheidet.
+  - Truhen mit Hinweis und schrumpfendem Kreis: Die Schatzsuche wird zum Rätsel, das alle gleichzeitig lösen; die Meldung verrät nach jedem Fund den gelösten Hinweis. Der Lichtstrahl nach 45 s verhindert, dass eine Truhe ewig liegen bleibt.
+  - Hürden mit Stolpern statt Punktabzug: Fehler kosten Zeit, nicht Punkte. Eine umgestoßene Hürde bleibt kurz liegen und ist dann für alle frei. Das macht dichte Gruppen lustig statt frustrierend.
+  - Rundenzeit erst ab der ersten vollen Runde: Der Start liegt nicht an einem Checkpoint, so ist jede gemessene Runde gleich lang und fair.
+  - Alle Zahlen in `world-layout.json` über `make_world.py`, alle Modelle prozedural, alle Sounds synthetisch; keine neuen Fremd-Assets.
+- **Tests:** siehe Abschnitt 8 und `TEST_RESULTS.md`. `world_load.py` hat Phasen für Eisbahn, Schatzsuche und Hürdenlauf dazubekommen, `clock_boundaries.py` kennt die neuen Fristen. `test_rc14.py` erwartet 27 statt 23 Ehrungen, sonst wurde kein Test geändert oder abgeschwächt.
+- **GitHub-/Unraid-Status:** Zweig gepusht, Pull Request offen; CI-Ergebnis siehe Pull Request. Unraid unbekannt.
+- **Offen:**
+  - Spielgefühl mit echten Menschen: Kettenfenster (4 s), Kometenpunkte, Größe und Tempo des Suchkreises, Hürdenhöhe und Stolperzeit.
+  - 100 echte Wichtel auf dem Eis und im Hürdenlauf (im Lasttest 100 Bots), Hörtest der neuen Sounds.
+  - Firefox und Safari.
+  - Aus früheren Ständen: `ui_isolated.py` veraltet, Schlitten in der freien Phase, Häuser und Dächer, Idle-Varianten, Deckung und Power-ups in der Schneeballschlacht, Quiz-Kategorien.
+- **Nächste Aufgaben:** Pull Request prüfen und mergen; eine echte Partie mit Eis, Schatzsuche und Rundlauf spielen und die Sternebewertungen ansehen; danach Häuser und Dächer oder Quiz und Schneemann-Feinschliff.
 
 ### Vorlage für den nächsten Eintrag
 

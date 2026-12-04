@@ -43,6 +43,14 @@ export const SFX_PRESETS=Object.freeze({
  targethit:[['triangle',420,210,.09,.1,0],['noise',1400,380,.08,.07,0],['sine',1319,1310,.22,.045,.06],['sine',1976,1970,.18,.025,.06]],
  treestage:[['sine',784,788,.2,.06,0],['sine',988,992,.2,.06,.1],['sine',1175,1180,.2,.06,.2],['sine',1568,1572,.36,.06,.3],['triangle',3136,3300,.3,.02,.32],['noise',6000,4200,.3,.02,.34]],
  crown:[['sawtooth',523,523,.12,.045,0],['sawtooth',784,784,.3,.05,.11],['triangle',1047,1047,.3,.04,.11],['sine',2093,2400,.25,.025,.2]],
+ // rc.15 Eisbahn, Schatzkarte & Hürdenlauf: a comet caught on the ice (rising sparkle), an elf
+ // bouncing off a snow bollard (soft boing), a treasure chest opening (creaking lid and coins),
+ // a knocked-over hurdle (wooden clatter) and a clean jump over one (light whoosh).
+ comet:[['sine',1319,1760,.18,.06,0],['sine',1760,2349,.22,.05,.08],['triangle',2637,3136,.25,.03,.16],['noise',7000,5000,.2,.02,.05]],
+ bump:[['sine',220,140,.16,.1,0],['triangle',330,520,.12,.05,.03],['noise',900,300,.08,.05,0]],
+ chest:[['sawtooth',180,240,.18,.035,0],['noise',1200,500,.12,.05,0],['sine',1568,1560,.3,.06,.16],['sine',2093,2090,.3,.05,.24],['sine',2637,2630,.35,.04,.32]],
+ hurdle:[['noise',1600,400,.1,.09,0],['triangle',300,160,.12,.08,0],['noise',1300,350,.09,.07,.12],['triangle',260,140,.1,.06,.12]],
+ hop:[['noise',2400,1200,.08,.04,0],['sine',660,990,.1,.04,0]],
 });
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function spatialMix(x,z,listener,yaw=0){

@@ -435,8 +435,9 @@ class SnowKing(unittest.TestCase):
 class Honours(unittest.TestCase):
     def test_new_awards(self):
         keys = [row[0] for row in s.AWARDS]
-        self.assertEqual(len(keys), 23)
-        self.assertEqual(len(set(keys)), 23)
+        # 23 rows up to rc.14; rc.15 adds comets, chests, runlap and hurdles (tests/test_rc15.py).
+        self.assertEqual(len(keys), 27)
+        self.assertEqual(len(set(keys)), 27)
         rows = {row[0]: row for row in s.AWARDS}
         self.assertEqual(rows['topstars'][1:3], ('🌟', 'Spitzenstern-Bringer'))
         self.assertEqual(rows['targets'][1:3], ('🎯', 'Zielscheiben-Ass'))
