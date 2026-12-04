@@ -1,7 +1,7 @@
 # Nordpol Chaos — Developer Handover
 
-**Stand:** 04.12.2026 · letzter erstellter Build: `1.0.0-rc.16` (Quizshow & Schneeburg) auf Zweig `rc16-claude` mit Pull Request nach `main`. `main` steht auf rc.15 (`7134247`, PR #11, Actions-Lauf 47426804747 grün, Image `latest` = rc.15, laut Nutzer auf Unraid aktualisiert und „läuft super“)  
-**Nächster sinnvoller Schritt:** rc.16 prüfen und mergen (nur auf ausdrückliche Ansage des Nutzers). Dann eine Partie mit echten Menschen spielen und Tempo-Bonus, Punkte der Schätzfrage, Trefferzahl und Wiederaufbau der Schneeblöcke nachjustieren (alles in `scripts/make_world.py`, die Schätzfragen in `server.py`). Danach Häuser und Dächer, Schneemann-Feinschliff, Power-ups in der Schneeballschlacht oder der Ausbau der sozialen Sandbox (Abschnitt 10). Keine vorschnelle Umbenennung in 1.0 final.  
+**Stand:** 04.12.2026 · letzter erstellter Build: `1.0.0-rc.17` (Rodelhang & Fachwerkdorf) auf Zweig `rc17-claude` mit Pull Request nach `main`. `main` steht auf rc.16 (`d7e1ba4`, PR #12, vom Nutzer selbst gemergt, Actions-Lauf 47436134610 grün, Image `latest` = rc.16; Unraid-Rückmeldung zu rc.16 steht aus, der Nutzer „geht davon aus, dass alles gut ist“)  
+**Nächster sinnvoller Schritt:** rc.17 prüfen und mergen (der Nutzer merged selbst; nie ohne ausdrückliche Ansage mergen). Dann mit echten Menschen rodeln und Hangform, Zug, Haftung und Tempo nachjustieren (alles in `scripts/make_world.py` unter `sledding`), Mimik und Leerlaufaktionen auf echten Rechnern ansehen. Danach Schneemann-Feinschliff, Power-ups in der Schneeballschlacht, Innenräume oder Marktstände im Dorf oder der Ausbau der sozialen Sandbox (Abschnitt 10). Der Nutzer hat wenig Zeit zum Prüfen und wünscht größere, gebündelte Updates. Keine vorschnelle Umbenennung in 1.0 final.  
 **Sprache:** Deutsch für Kommunikation, Oberfläche und Anwenderdokumentation; bestehende englische Codebezeichner und Commit-Konventionen beibehalten.
 
 > Diese Datei ist der zentrale Einstieg für einen neuen Entwicklungs-Chat. Sie dokumentiert Projektziele, Entscheidungen, technische Ausgangslage, bereits implementierte Funktionen, bekannte Grenzen und Prioritäten. Sie ersetzt nicht den Quellcode. Den tatsächlichen Repository-Stand vor Änderungen immer mit dem letzten Paket abgleichen. Nach jedem Update diese Datei fortschreiben.
@@ -46,7 +46,7 @@ Leitidee: Die Leute sollen nach den Wettbewerben freiwillig noch im Weihnachtsdo
 |---|---|
 | Letztes vollständiges geliefertes Archiv | `Nordpol-Chaos-v1.0.0-rc.6-GitHub-Unraid.zip` |
 | Letztes Delta | `Nordpol-Chaos-v1.0.0-rc.6-Update.zip` (nur für rc.5 als Ausgangspunkt); rc.7 wird als Git-Zweig statt als ZIP geliefert |
-| Version im Paket | `1.0.0-rc.16` auf Zweig `rc16-claude` (Pull Request, Merge nur auf ausdrückliche Ansage des Nutzers). `main` = rc.15 (PR #11, `7134247`, Actions-Lauf 47426804747 grün, Image `latest` = rc.15) |
+| Version im Paket | `1.0.0-rc.17` auf Zweig `rc17-claude` (Pull Request, Merge nur auf ausdrückliche Ansage des Nutzers). `main` = rc.16 (PR #12, `d7e1ba4`, Actions-Lauf 47436134610 grün, Image `latest` = rc.16) |
 | Öffentlicher Repository-Link des Nutzers | https://github.com/McHusky/nordpol-chaos |
 | GitHub Actions | https://github.com/McHusky/nordpol-chaos/actions |
 | Image | `ghcr.io/mchusky/nordpol-chaos:latest` |
@@ -73,6 +73,8 @@ Leitidee: Die Leute sollen nach den Wettbewerben freiwillig noch im Weihnachtsdo
 **rc.15 (04.12.2026):** Der Nutzer hat rc.14 (PR #10) selbst gemergt und auf dem Server aktualisiert: „Läuft super. Mach bitte mit den nächsten Patches weiter.“ Gewählt wurden die nächsten offenen P1-Punkte aus Abschnitt 10: Spieltiefe für die Eis-Arena (Schneepoller, Kometen, Sternenkette), die Schatzsuche (Truhen mit Hinweisen, schrumpfender Suchkreis, Lichtstrahl) und den Rundlauf (Hürden mit sauberem Sprung oder Stolpern, Rundenzeiten, Raumrekord). Zweig `rc15-claude`, Pull Request nach `main`.
 
 **rc.16 (04.12.2026):** Der Nutzer hat rc.15 (PR #11) selbst gemergt und auf dem Server aktualisiert: „Läuft super. Mach bitte mit den nächsten Patches weiter.“ Gewählt wurden die offenen Punkte aus Abschnitt 10, die dort ausdrücklich als nächster Schritt standen: Tempo-Bonus und Schätzfragen im Quiz sowie Deckung in der Schneeballschlacht (Schneeburgen, die einstürzen und wieder aufgebaut werden). Zweig `rc16-claude`, Pull Request nach `main`.
+
+**rc.17 (04.12.2026):** Der Nutzer hat rc.16 (PR #12) selbst gemergt: „Ich krieg das ja alleine gemerged. Ich gehe mal davon aus, dass alles gut ist. Ich hab leider nicht so viel Zeit um am PC zu checken. Könntest du die nächsten Patches in ein großes Update packen?“ Er nannte drei offene Punkte: Schlittenfahren in der freien Zeit mit kleinem Rodelhang, ein schöneres Dorf (Fachwerk, verschneite Schindeldächer, Schilder, Kränze) und lebendigere Wichtel (Gesichtsausdrücke, Bewegungen im Stehen, Sturz- und Aufstehanimation). Alles kam in ein Update. Zweig `rc17-claude`, Pull Request nach `main`.
 
 **Archiv-Identifikation (SHA-256, lokal geprüft):**
 
@@ -143,6 +145,8 @@ nordpol-chaos/
     plaza.js                      Lichterbaum & Schneeballkönig: Tafeln, Hinweise, Lichterketten, Spitzenstern, Zielscheiben, Krone; Zahlen aus world-layout wie server.py (rc.14)
     arena.js                      Quizshow & Schneeburg: gespiegelte Regeln (Tempo-Bonus, Zahlenstrahl, Schätzpunkte, Blockhöhe, Mauer-Schub), Tafeln, Hinweise, Schneeblöcke, Zahlenstrahl, Lösungsstern; Zahlen aus world-layout wie server.py (rc.16)
     parcours.js                   Eisbahn, Schatzkarte & Hürdenlauf: gespiegelte Regeln (Kette, Abprallen, Kometenbahn, Suchkreis, Hürdenlinie), Tafeln, Hinweise, Poller, Kometen, Truhen, Lichtstrahl, Hürden; Zahlen aus world-layout wie server.py (rc.15)
+    rodel.js                      Rodelhang & freie Schlitten: Höhenprofil, Hangneigung, Schlittenphysik und Ständer gespiegelt zu server.py, Hinweise, Schlittenmodell, Sitzpose, Hang, Ständer, Stangen, Startbogen; Zahlen aus world-layout `sledding` (rc.17)
+    village.js                    Fachwerkdorf: Fachwerk, Schindeldächer mit Schnee und Eiszapfen, Giebel, Schornsteine, Fensterläden, Blumenkästen, Kränze, Girlanden, hängende Schilder mit Symbolen (rc.17)
     workshop.js                   Backstube & Werkstatt: Gegenstände lesen, Namen, Backzeiten, Punkte, Hinweise, HUD-Texte, Modelle, Fabrikwichtel; Zahlen aus world-layout wie server.py (rc.13)
   scripts/
     make_world.py                 Weltgenerator
@@ -171,7 +175,7 @@ nordpol-chaos/
   handover.md                     diese Datei, neu hinzuzufügen
 ```
 
-## 5. Aktuelles Gameplay und Regeln (rc.16)
+## 5. Aktuelles Gameplay und Regeln (rc.17)
 
 ### Ablauf und Gastgeber
 
@@ -318,6 +322,24 @@ Karte 136 × 106 Spieleinheiten (ca. 2,5-fache nominelle Fläche der ersten Kart
   - `fortLine` unter der Schneeball-Tafel, `fortHint` hat Vorrang vor dem Wurf-Hinweis („[ E ]“ bei Reichweite − 0,05). `fortsNow` lässt eingestürzte Blöcke zwischen Snapshots altern. Minimap mit Strahl und Blöcken.
   - Renderer: `arenaParts(view, t, add)` für Babylon und den Software-Pfad (`fallbackArena`, ab 60 m ausgeblendet). Modelle `arena:block:1` bis `arena:block:4` (Höhe = Kollisionshöhe), `arena:heap`, `arena:line`, `arena:pole`, `arena:flag`, leuchtend `arena:star`. In der Leuchtliste steht `arena:star` vor `parc:beam`; `parcours.test.js` prüft das Listenende.
 
+**Rodelhang & Fachwerkdorf (rc.17, `public/rodel.js`, `public/village.js`, Server-Abschnitt „rc.17 Rodelhang“ hinter `on_path`, Zahlen in `world-layout` `sledding`):**
+- Hang: `hill_height(x, z)`/`hillHeight` mit Plateau (`top` ist sein Westrand, 3 m), Kosinus-Abfahrt `length` = 16 m nach −x, steiler Rücken `back` = 2,4 m, volle Breite 9 m und weiche Flanken `side` = 2,2 m; Höhe 3,6 m. `hill_slope`/`hillSlope` mit zentralen Differenzen (±0,05). Der ganze Fußabdruck (x 24 bis 45,4, z 78,8 bis 92,2) liegt im Innenfeld: mindestens 0,3 m innerhalb der Randpfosten der Bahn (Mittellinie ± 6,85 m) und östlich vom Ende des Wurffelds (x 23). `test_rc17.py` und `rodel.test.js` prüfen das.
+- Positionen bleiben bodenbezogen: Server-Logik mit `p.y < .15`, Sprünge, Treffer, Bänke und Hindernisse sehen den Hang nicht. Die Höhe kommt nur in der Darstellung (`p.ground` in `game.js`, Renderer, Labels, Atemwolken, Geschosse und Geschenke), in der Kamera (Augenhöhe über dem Hang) und im Hangzug der Schlitten dazu.
+- Schlitten: `p.sled` (Player), Ständer `SLED_RACKS` (oben auf dem Plateau, unten neben dem Hang, Nordende der Dorfstraße, Dorfplatz), Reichweite 2,2 m mit freier Sicht. `toggle_sled` läuft bei E außerhalb von Wettbewerben vor allem anderen (vor Geschenken, Kiste, Weihnachtsmann, Glöckchen und Ständen): auf dem Schlitten immer absteigen, sonst nur am Ständer, nicht sitzend, nicht in der Luft, nicht bei der Arbeit. Nur bei `chaos_allowed()` (Lobby/Vorbereitung ohne Pause).
+- `sled_velocity(p, dt, scale)`/`sledVelocity`: Ziel = Eingabe × (7,5 bzw. 9,5 mit Shift) × Turbo/Kakao × 0,6 auf geräumten Wegen − Gefälle × `pull` (30); die Geschwindigkeit folgt mit `grip` 1,6. Am steilsten Stück ist der Zug (10,6 m/s) stärker als der Sprint, bergauf geht es nur zu Fuß. Kollision wie beim Laufen (`move_axis`), Anstoßen setzt die Achse auf 0. Rekord `sledspeed` in km/h.
+- Ende der Fahrt im Tick: Phase nicht mehr Lobby/Vorbereitung, Umboxen (`knock_until`) oder Sitzen; `clear_chaos()` setzt `p.sled` zurück, `sit()` geht auf dem Schlitten nicht.
+- Snapshot `sleds`: IDs der verbundenen Wichtel auf einem Schlitten, nur in Lobby/Vorbereitung, sonst `[]`. `Player.data()` unverändert.
+- Client: `p.sledding` aus `sleds`; Vorhersage mit `predict(…, {free: true})` → `sledVelocity`. Verfolgerkamera und geglättete Fahrtrichtung wie im Rennen. `sledHint`: am Ständer „[ E ] Schlitten nehmen“ (oben mit „· ab den Rodelhang hinunter!“, nur bei Reichweite − 0,05), auf dem Schlitten km/h oder „⛰️ Bergauf geht es zu Fuß“. Er ist die letzte Überschreibung des Hinweises.
+- Renderer: `sledParts` (Schatten, Schlitten mit `sledPitch` nach dem Gefälle, Wichtel in Sitzpose `seat: 'sled'` mit `SLED_SEAT` −0,40 und Neigung `tilt`), Pulverschnee ab 4 m/s. Modelle `rodel:sled`, `rodel:shadow`; im Software-Renderer `fallbackSled`. Hang, Ständer, Stangen, Laternen (Glow `#f9d381`), Startbogen und Schild sind statische Weltgeometrie (`rodelWorld`).
+- Dorf (`village.js`): `house(m, x, z, w, d, h, c, roofc, key)` mit Steinsockel, Putz `mix(c, '#f6ecdc', .55)`, Fachwerk (`timber`) auf allen vier Seiten mit Aussparungen für Fenster und Tür, Fenster mit Läden und Blumenkästen, Plankentür, Kranz, Girlande, Giebel mit rundem Dachfenster, `shingleRoof` (Schindelreihen nur unterhalb der Schneegrenze, wellige Schneedecke, Firstwehen, Ortgangbretter, Eiszapfen), Schornstein, Traufenlichter und `hangingSign` mit `icon` je Haus (`SIGNS`). `openRoof`/`openFacade` für Backstube und Fabrik.
+  - Leuchtende Scheiben behalten `#f9d783`, Lämpchen `#fce096`/`#e76c58`/`#80d7bd` (Glow-Liste `GLOW_COLORS`). Andere Teile dürfen diese Farben nicht benutzen.
+  - Unter 2,6 m Höhe ragt nichts mehr als 0,45 m aus dem Mauerumriss (Kollisionsabstand der Wichtel), `village.test.js` prüft das.
+  - Budget: `world().a.length / 9 < 350000` bleibt (jetzt rund 331.000). Dafür hat `Mesh.cyl` einen Parameter `caps` (Bit 1 oben, Bit 2 unten), verdeckte Deckel von Stämmen, Tannenstufen, Bahnpfosten und Bändern fallen weg, Glühbirnen sind gröber.
+- Wichtel (`avatar.js`):
+  - Gesicht als eigenes Teil `elf:face:<Ausdruck>` (10 `FACES`, 63 geteilte Meshes statt 53), platziert wie der Kopf. `expression(p, t)` wählt nach Zustand: benommen beim Umfallen, Emote-Gesichter, fröhlich/überrascht nach Schlitten-/Rennschlitten-Tempo, fröhlich für 1,8 s nach Punkten (`joyUntil` in `game.js`), überrascht im hohen Sprung, konzentriert beim Boxen und Sprinten, frierend/gähnend in den passenden Leerlaufaktionen, sonst neutral mit Blinzeln je Wichtel (`seedOf`).
+  - `advanceAnimation` zählt `idle` (Sekunden Stillstand). Ruhepose mit Atmen, Gewichtsverlagerung und Umsehen. `idleAction(p, idle)`: ab 3 s je 7-s-Fenster eine Aktion für 2,6 s (`look`, `stretch`, `rub`, `tap`, `scratch`, `yawn`), deterministisch je Wichtel, mit Gegenstand in der Hand nur `look`.
+  - `knockPose(p)`: Kippen (30 % der Zeit, höchstens 0,3 s) mit rudernden Armen, Liegen mit Nachfedern (beginnt flach bei −1,5 rad, ohne Sprung), Aufstehen über ein Knie (45 %, höchstens 0,55 s). Die Gesamtdauer kommt aus `knockTotal` (erste gesehene Restzeit in `game.js`), ohne sie 1,05 s.
+
 **Skalierung (rc.9):** Sterne in Eis-Arena `clamp(online//2, 24, 48)` und Schatzsuche `clamp(online*2//3, 32, 64)`.
 
 | Spiel-ID | Disziplin | Derzeitiger Mechanismus |
@@ -343,7 +365,7 @@ Keine separaten Instanzen; Teams seit rc.9 nur als gemeinsame Wertung, nicht als
 - **12 Sitzplätze** (6 Bänke à 2), serverseitig reserviert; Bewegung/Sprung steht auf; sitzende Wichtel vor Boxen geschützt.
 - **Globaler Raumchat:** begrenzter Verlauf, Rate-Limit, Reconnect. Spieler-Liste, Voice-Status, Mute einzeln/alle.
 - **Drei Spielzeuge** mit zufälligen Pickups: Schneeball-Minigun (48 Schuss, etwa 7–8/s), Geschenkewerfer (6 Geschenke, Konfetti), Dreifach-Blaster (18 Salven). Munition, Treffer, Cooldowns und Phasenbeschränkung serverseitig. Lobby/Vorbereitung und Schneeballschlacht; nicht in anderen Wettbewerben.
-- **Boxen:** Q, Schlag, kurzer Rückstoß, Umfallen ca. 1 s, Sterne, Wiederaufstehen, Schutz vor Dauerschlägen. Sichtlinie und Reichweite beachten. Seit rc.8 mit Laufzeitausgleich: Eine 0,45-s-Positionsspur je Spieler (`trail`) lässt Treffer auch dort zählen, wo das Ziel vor 0,1–0,2 s stand. Dazu Reichweite 2,6 m, Kegel 0,45, Drehung zum Getroffenen und sofortige eigene Schlaganimation. Weiterhin nur in Lobby/Vorbereitung; ein Hinweis erklärt das während Disziplinen. Rechtsklick bleibt Schubsen. Cartoon-Sturzpose, keine echte Ragdoll. Chaosaktionen in dafür vorgesehenen freien Phasen, keine unfaire Störung von Aufgaben.
+- **Boxen:** Q, Schlag, kurzer Rückstoß, Umfallen ca. 1 s, Sterne, Wiederaufstehen, Schutz vor Dauerschlägen. Sichtlinie und Reichweite beachten. Seit rc.8 mit Laufzeitausgleich: Eine 0,45-s-Positionsspur je Spieler (`trail`) lässt Treffer auch dort zählen, wo das Ziel vor 0,1–0,2 s stand. Dazu Reichweite 2,6 m, Kegel 0,45, Drehung zum Getroffenen und sofortige eigene Schlaganimation. Weiterhin nur in Lobby/Vorbereitung; ein Hinweis erklärt das während Disziplinen. Rechtsklick bleibt Schubsen. Cartoon-Sturzpose, keine echte Ragdoll; seit rc.17 in drei Phasen (hinfallen mit rudernden Armen, liegen, über ein Knie aufstehen). Chaosaktionen in dafür vorgesehenen freien Phasen, keine unfaire Störung von Aufgaben.
 - **Geschenke:** frei liegende gemeinsam nutzbare Gegenstände. Aufheben/ablegen/werfen. Öffnen mit H: Konfetti, Sprungfeder oder Spielzeugbonus. Vier Sprungbretter, Partyhupe (3 s Cooldown).
 - **Krampus:** privates Ereignis an eine zufällige Person, ungefähr alle 50–110 s je Raum nach Anfangswarten, mindestens 4 min je Spieler. Kein Punkt-/Steuerungsverlust, abschaltbar. rc.6 ergänzt tieferes Knurren/Rasseln, animierte Annäherung; kein Sound bei ausgeblendetem Tab. Seit rc.7 im Babylon-Renderer ein prozeduraler 3D-Krampus nur beim betroffenen Client (steigt vor der Kamera aus dem Schnee, brüllt, läuft weg, 2,7 s), aufgenommenes Gebrüll mit Synth-Fallback, Musik-Ducking. Seit rc.9 zusätzlich ein streunender Krampus für alle (siehe oben); die private Überraschung läuft unverändert weiter. Der Nutzer hatte zuvor ausdrücklich fehlenden Sound bemängelt; tatsächlichen Hörtest auf Zielbrowser nach Update noch durchführen.
 
@@ -360,7 +382,7 @@ Keine separaten Instanzen; Teams seit rc.9 nur als gemeinsame Wertung, nicht als
 | Ziehen mit linker oder mittlerer Taste | Kamera drehen ohne Mausfang (ab 5 px Weg ist es kein Klick mehr) |
 | Mausrad | Kamera zoomen |
 | Shift / Leertaste | Sprinten / springen (auf und über Bänke, mit Lebkuchen über Zäune) |
-| E / R | Interagieren (auch Marktstände, Glöckchen) bzw. Gegenstand ablegen |
+| E / R | Interagieren (auch Marktstände, Glöckchen, seit rc.17 Schlittenständer: nehmen und zurückstellen) bzw. Gegenstand ablegen |
 | Q | Boxen |
 | G / X | Spielzeug aufnehmen / verwerfen |
 | H / J | Überraschungsgeschenk öffnen / Partyhupe |
@@ -381,10 +403,10 @@ Seit rc.10 („Look & Feel“):
 - Glow: Kernel 16; Lichterketten und Fenster werden mit ihrem eigenen Material in die Glow-Ebene gezeichnet (`referenceMeshToUseItsOwnMaterial`), sonst glüht alles weiß. `vivid()` sättigt kräftige Lampenfarben.
 - Lichthöfe und neue Lichtkegel am Boden sind Quads mit Texturkoordinaten (`planarUV`); Nordlicht mit Vertex-Alpha.
 - Welt: Kopfsteinpflaster (`plaza()` in `engine.js`, höchstens 6,6 cm hoch), Baum aus `christmasTree()`/`treeStar()` mit gleicher Hülle wie vorher (`treeRadius()` setzt die gesammelten Kugeln), Lampen an `treeTips()`.
-- Wichtel: runde Teile, Haare, Augenbrauen; weiterhin 53 geteilte Meshes.
+- Wichtel: runde Teile, Haare, Augenbrauen; 53 geteilte Meshes (seit rc.17 63 mit zehn Gesichtern).
 - Oberfläche: Fredoka/Nunito (OFL, lokal), Glas-Panels (Unschärfe nur auf „Hoch“), Medaillen, einklappbare Steuerungshilfe (`chaosControls` in `localStorage`, automatisches Einklappen nach 75 s).
 
-Synthetische Soundeffekte (seit rc.11: 24 im Browser-Test, darunter Schlittenglocken, Turbo, Wurf, Aufprall und Zielfanfare), einschließlich eigener Waffen-, Treffer-, Box-, Umfall-, Konfetti-, Sprung- und Krampus-Effekte; Distanzabschwächung und Stereo-Panning; separate Spielsound- und Voice-Einstellungen. Seit rc.7 zwei Wettkampf-Musikstücke und ein Krampus-Gebrüll, erzeugt mit dem PixelLab-Konto des Nutzers (Herkunft in `public/audio/README.md`), eigener Musikregler. Seit rc.8 zwei ruhige Dorfstücke (`village-1/2.mp3`, ca. −18,5 LUFS, leiser als die Wettkampfmusik) in Lobby und Vorbereitung, Atemwölkchen (Mittel/Hoch) und eigene Töne für Leckereien (`treat`) und Glöckchen (`bell`). Seit rc.13 30 Effekte im Browser-Test (neu: Blech `clank`, Bestellglocke `order`, Reparatur `repair`). Seit rc.16 40 Effekte (zuletzt neu: einstürzender Schneeblock `crumble`, eingerasteter Tipp `lockin`). Tatsächlicher subjektiver Hörtest und Mischqualität noch offen.
+Synthetische Soundeffekte (seit rc.11: 24 im Browser-Test, darunter Schlittenglocken, Turbo, Wurf, Aufprall und Zielfanfare), einschließlich eigener Waffen-, Treffer-, Box-, Umfall-, Konfetti-, Sprung- und Krampus-Effekte; Distanzabschwächung und Stereo-Panning; separate Spielsound- und Voice-Einstellungen. Seit rc.7 zwei Wettkampf-Musikstücke und ein Krampus-Gebrüll, erzeugt mit dem PixelLab-Konto des Nutzers (Herkunft in `public/audio/README.md`), eigener Musikregler. Seit rc.8 zwei ruhige Dorfstücke (`village-1/2.mp3`, ca. −18,5 LUFS, leiser als die Wettkampfmusik) in Lobby und Vorbereitung, Atemwölkchen (Mittel/Hoch) und eigene Töne für Leckereien (`treat`) und Glöckchen (`bell`). Seit rc.13 30 Effekte im Browser-Test (neu: Blech `clank`, Bestellglocke `order`, Reparatur `repair`). Seit rc.16 40 Effekte (einstürzender Schneeblock `crumble`, eingerasteter Tipp `lockin`), seit rc.17 41 (Schlitten nehmen und zurückstellen `sled`). Tatsächlicher subjektiver Hörtest und Mischqualität noch offen.
 
 ## 6. Voice-Betrieb und Netzwerkbudget
 
@@ -450,6 +472,14 @@ Datei `.github/workflows/docker.yml`:
 
 ### Aktuell nachgewiesen
 
+**rc.17, 04.12.2026, lokal unter Windows 11:**
+- Python **352/352** (25 neue in `test_rc17.py`, `test_rc14.py`/`test_rc16.py` erwarten 31 Ehrungen), `clock_boundaries.py` (352 Tests bei 64 Uhrwerten), `npm test` **146/146** (8 neue in `rodel.test.js`, 7 in `village.test.js`, 5 in `avatar.test.js`; 63 statt 53 geteilte Wichtel-Meshes).
+- Neuer `rodel_network.py` (fünfmal hintereinander bestanden), alle bisherigen `*_network.py` und alle Lasttests bestanden. `world_load.py` jetzt mit 100 Bots auf Schlitten am Hang (Median 109 ms). `load_test.py` 30 s: Median 136 ms. `chaos_load`/`compression_load` lagen zuerst höher als in rc.16; ein direkter Vergleich rc.16 gegen rc.17 (je zweimal hintereinander) zeigte nur Rauschen.
+- `sfx_browser.py` (41 Effekte), `browser_smoke.py` (1 von 1), `voice_browser.py`, Syntax-/Template-Prüfungen bestanden. Statische Welt 331.053 Ecken (Budget 350.000).
+- Sichtprüfung mit Grafikkarte: Fachwerkhäuser mit Schindeldächern, Eiszapfen und Schildern, Rodelhang mit Fahrern, Gesichter, liegender Wichtel. Software-Renderer mit Schlittenfahrt, Hinweisen und Fachwerk ohne Konsolenfehler.
+- Durch die neuen Tests gefunden: Der erste Hang lag mit Rücken und Ecken auf der Bahn und reichte bis ans Wurffeld (Bahnbreite falsch angenommen). Der Sturz sprang beim Aufschlag zurück. Beides behoben, siehe `TEST_RESULTS.md`.
+- **GitHub Actions, Docker-Image und Unraid für rc.17: noch offen**, siehe Pull Request.
+
 **rc.16, 04.12.2026, lokal unter Windows 11:**
 - Python **327/327** (42 neue in `test_rc16.py`, `test_rc14.py` erwartet 30 statt 27 Ehrungen), `clock_boundaries.py` (327 Tests bei 64 Uhrwerten), `npm test` **126/126** (9 neue in `arena.test.js`). Die Python-Suite läuft jetzt auch ohne UTF-8-Modus unter Windows durch.
 - Neuer `arena_network.py` (fünfmal hintereinander bestanden), alle bisherigen `*_network.py` und alle Lasttests bestanden. `world_load.py` jetzt mit halb zerstörten Schneeburgen (Median 110 ms) und der Schätzfrage mit allen 100 Bots dicht auf dem Strahl (Median 136 ms, so hoch wie die dichte Menge auf dem Eis in rc.15). `load_test.py` 30 s: Median 136 ms.
@@ -458,7 +488,7 @@ Datei `.github/workflows/docker.yml`:
   - Dabei nachgebessert: Pfahl und Stern höher, weil der Stern in der Menge verschwand. „1 Block“ statt „1 Blöcke“.
   - Software-Renderer ohne Konsolenfehler.
 - Durch die neuen Tests gefunden: Die Glocke nach der Schätzfrage wurde von `clear_chaos()` gelöscht. Die Outfit-Schätzfrage (4.608) lag nicht auf dem Raster. In den Fugen der Mauer konnte man sich durchschieben. Drei Tests lasen Dateien ohne UTF-8. Alles behoben, siehe `TEST_RESULTS.md`.
-- **GitHub Actions, Docker-Image und Unraid für rc.16: noch offen**, siehe Pull Request. Details in `TEST_RESULTS.md`.
+- GitHub Actions für rc.16 grün (Pull Request #12 und Lauf 47436134610 auf `main`), Image `latest` veröffentlicht. Unraid: keine Rückmeldung, der Nutzer geht davon aus, dass alles läuft.
 
 **rc.15, 04.12.2026, lokal unter Windows 11:**
 - Python **285/285** (43 neue in `test_rc15.py`, `test_rc14.py` erwartet 27 statt 23 Ehrungen), `clock_boundaries.py` (285 Tests bei 64 Uhrwerten), `npm test` **117/117** (9 neue in `parcours.test.js`).
@@ -623,6 +653,11 @@ python tests/voice_browser.py --url http://127.0.0.1:8080
 - rc.16: Der Mauer-Schub braucht die Fugenregel (hinaus entlang der Wandnormalen). Ein einfacher Schub weg vom nächsten Block lässt Wichtel in kleinen Schritten durch die Fuge. `test_rc16.py` und `arena.test.js` laufen gegen jeden Block und jede Fuge.
 - rc.16: Ohne laufende Uhr (`_started_us is None`) gibt es keinen Tempo-Bonus. Tests, die `quiz_index` von Hand setzen, erwarten weiter genau 20 Punkte (`test_release.py`, `test_winter.py`). Die Fragefächer 0–4 treffen weiter die Zeitpunkte aus `test_clock.py`.
 - rc.16: In der Leuchtliste des Babylon-Renderers bleibt `parc:beam` am Ende, `arena:star` steht davor (`parcours.test.js`).
+- rc.17: Die Bahn ist ±6,5 m breit (`TRACK.width` ist die halbe Breite), die Randpfosten stehen bei ±6,85 m. Der erste Hang-Entwurf lag deshalb mit Rücken und Ecken in der Innenkurve und reichte bis an die 50-m-Marke des Wurffelds. Den Hang nur so ändern, dass `test_rc17.py` (Fußabdruck außerhalb von Bahn, Pfosten, Wurffeld und Hindernissen) und `rodel.test.js` (kein Vertex der Rodel-Geometrie auf der Bahn) grün bleiben.
+- rc.17: Hangformel, Zug und Schlittenphysik stehen in `server.py` und `rodel.js` gleich (`hill_height`/`hillHeight`, `hill_slope`/`hillSlope`, `sled_velocity`/`sledVelocity`); beide Tests vergleichen dieselben Referenzwerte. Positionen bleiben bodenbezogen, die Hanghöhe nie in Serverregeln oder `p.y` einrechnen.
+- rc.17: Das statische Weltbudget (`world.test.js`, unter 350.000 Ecken) nicht anheben. Neue Dorfdetails mit verdeckten Flächen sparen (`Mesh.cyl` mit `caps`, gröbere Kugeln).
+- rc.17: Leuchtende Scheiben und Lämpchen müssen eine Farbe aus `GLOW_COLORS` haben, nichts anderes darf diese Farben benutzen (`village.test.js`).
+- rc.17: Die Sturzphasen gehen ohne Sprung ineinander über (`avatar.test.js`, Schritte von 5 ms). Der erste Entwurf federte mit `cos` statt `sin` nach und sprang beim Aufschlag um 0,12 rad zurück.
 - rc.13: Tests mit fester Punktzahl in der Fabrik oder Bäckerei setzen `room.orders` selbst, sonst bringt ein zufällig passender Wunsch oder eine passende Bestellung Bonuspunkte (`world_network.py`, `test_game.py`).
 - rc.8: `browser_smoke.py` scheiterte zufällig in etwa 40 % der Läufe beim Warten auf zwei Mützen: Auf Grafik „Niedrig“ zeichnet der Renderer Wichtel ab 19 m Kameraabstand ohne Mütze, und der Gast startet zufällig auf dem Ring um den Baum bis zu ca. 25 m entfernt. Die Mützenprüfung läuft deshalb auf „Mittel“ (32 m). `SmokeTestAssumptions` in `tests/test_rc8.py` schlägt an, wenn jemand die Detailreichweite auf „Mittel“, den Startring oder den maximalen Kamerazoom so ändert, dass das nicht mehr reicht.
 
@@ -650,7 +685,8 @@ python tests/voice_browser.py --url http://127.0.0.1:8080
 | v1.0.0-rc.14 | Lichterbaum & Schneeballkönig: seltene Kugeln weiter draußen, drei gemeinsame Lichterstufen mit Helferbonus, Spitzenstern zum Holen und Aufsetzen; hochklappende Holzwichtel-Zielscheiben, Krone und Bonus auf den Schneeballkönig; drei neue Ehrungen (23) |
 | v1.0.0-rc.15 | Eisbahn, Schatzkarte & Hürdenlauf: Schneepoller zum Abprallen, gleitende Kometen und Sternenkette auf dem Eis; Schatztruhen an 15 Orten mit Hinweisen, schrumpfendem Suchkreis und Lichtstrahl; Hürden mit sauberem Sprung oder Stolpern, Rundenzeiten und Raumrekord im Rundlauf; vier neue Ehrungen (27); UTF-8-Fix beim Lesen der Weltdaten |
 | v1.0.0-rc.16 | Quizshow & Schneeburg: Tempo-Bonus für schnelle richtige Antworten, sechste Frage als Schätzfrage auf einem Zahlenstrahl mit Lösungsstern (23 Fragen, zwölf über das Dorf); vier Schneeburgen als Deckung in der Schneeballschlacht, die einstürzen und mit E wieder aufgebaut werden; drei neue Ehrungen (30) |
-| v1.0.0-rc.17+ | Noch nicht implementiert; Vorschläge/Prioritäten in Abschnitt 10 |
+| v1.0.0-rc.17 | Rodelhang & Fachwerkdorf: Rodelhang im Innenfeld der Schlittenbahn und freie Schlitten an vier Ständern in Lobby und Vorbereitung (Hangzug, Gleiten, Verfolgerkamera, Ehrung Rodel-Rakete); Fachwerkhäuser mit verschneiten Schindeldächern, Eiszapfen, Fensterläden, Blumenkästen, Kränzen, Girlanden und hängenden Schildern; Wichtel mit zehn Gesichtsausdrücken, Leerlaufaktionen und Sturz in drei Phasen mit Aufstehen |
+| v1.0.0-rc.18+ | Noch nicht implementiert; Vorschläge/Prioritäten in Abschnitt 10 |
 
 Die ursprüngliche 0.1–1.0-Roadmap ist als erste Feature-Umsetzung weitgehend abgedeckt, aber der aktuelle RC ist **keine** final freigegebene v1.0. Ein höherer Versionsname macht das Spiel nicht ausgereift.
 
@@ -667,10 +703,10 @@ Die folgenden Punkte sind Arbeitsaufträge/Vorschläge, **keine bereits implemen
 
 ### P1 — Visuell deutlicher Sprung Richtung Konzeptbild
 
-- [ ] *(rc.10 teilweise: runde Wichtel mit Haaren, Fellsaum, Stiefeln; einheitliches HUD, Licht und Farbkorrektur, Pflaster, neuer Baum. Offen: Häuser und Dächer, Idle-Varianten, Gesichtsausdrücke, Sturz/Aufstehen.)* Einheitlicher Art-Stil: eigenständige hochwertige stilisierte Wichtel, runde Silhouetten, Mützen, Gesichter, Kleidung, Animationen mit Idle-Varianten, Vorwärtsneigung, Hand-/Armbewegungen, glaubwürdige Treffer-/Sturz-/Aufstehsequenzen, Emotes mit Persönlichkeit. Zufällige serverseitige Skins behalten.
-- [ ] Statt nur mehr einfache Quader: glaubwürdige Häuser mit verschneiten Schindeldächern, Tiefenstaffelung, Holzbalken, Fenstern, Marktständen, Schildern, Innenräumen, sauberer Materialpalette, Details und gut erkennbaren Laufwegen. Asset-Pipeline für eigene GLB/glTF-Modelle und Texturen erwägen; nur selbst erstellte oder eindeutig lizenzierte Assets. LOD, Instancing und Textur-/Meshbudgets berücksichtigen. Neue Assets nicht extern bei jedem Spielstart laden.
+- [ ] *(rc.10 teilweise: runde Wichtel mit Haaren, Fellsaum, Stiefeln; einheitliches HUD, Licht und Farbkorrektur, Pflaster, neuer Baum. rc.17: zehn Gesichtsausdrücke, Leerlaufaktionen, Sturz in drei Phasen mit Aufstehen. Offen: Gruppenemotes, Handgesten, Mimik beim Sprechen.)* Einheitlicher Art-Stil: eigenständige hochwertige stilisierte Wichtel, runde Silhouetten, Mützen, Gesichter, Kleidung, Animationen mit Idle-Varianten, Vorwärtsneigung, Hand-/Armbewegungen, glaubwürdige Treffer-/Sturz-/Aufstehsequenzen, Emotes mit Persönlichkeit. Zufällige serverseitige Skins behalten.
+- [ ] *(rc.17 teilweise: Fachwerk auf Steinsockeln, verschneite Schindeldächer mit Eiszapfen, Giebel, Schornsteine, Fensterläden, Blumenkästen, Kränze, Girlanden und hängende Schilder an allen Kulissenhäusern; Backstube und Fabrik mit Schindeldach und Symbolen. Offen: Innenräume der Kulissenhäuser, Marktstände, Asset-Pipeline und Texturen.)* Statt nur mehr einfache Quader: glaubwürdige Häuser mit verschneiten Schindeldächern, Tiefenstaffelung, Holzbalken, Fenstern, Marktständen, Schildern, Innenräumen, sauberer Materialpalette, Details und gut erkennbaren Laufwegen. Asset-Pipeline für eigene GLB/glTF-Modelle und Texturen erwägen; nur selbst erstellte oder eindeutig lizenzierte Assets. LOD, Instancing und Textur-/Meshbudgets berücksichtigen. Neue Assets nicht extern bei jedem Spielstart laden.
 - [x] *(rc.7 weitgehend: Schatten, Himmel, warme Fenster, Lichthöfe, Fußspuren, Wettkampfmusik. rc.8: Atemwölkchen und Dorfmusik ergänzt.)* Schönere Beleuchtung, dezente Schatten, Schnee-/Atem-/Schrittpartikel, warme Fenster, tiefer Winterhimmel, atmosphärische Musik und Ambience (abschaltbar, rechtlich nutzbare Musik). Treffer, Punkte und Interaktionen mit visuellem und akustischem Feedback kombinieren. Keine unnötigen Postprocessing-Kosten auf niedriger Qualitätsstufe.
-- [ ] *(rc.8 teilweise: funktionierende Marktstände mit Leckereien, acht versteckte goldene Glöckchen, Bänke überspringbar/begehbar, Zäune mit hohem Sprung. Offen: neue begehbare Orte, Schilder zur Orientierung.)* Mehr begehbare Orte und kleine Geheimnisse, funktionierende Marktstände, verständliche Schilder und Orientierung; sichtbare Geometrie, Kollision, Minimap, Spawns und Erreichbarkeit gemeinsam ändern. Niedrige Hindernisse künftig glaubwürdig überspringbar machen, ohne Wandglitches.
+- [ ] *(rc.8 teilweise: funktionierende Marktstände mit Leckereien, acht versteckte goldene Glöckchen, Bänke überspringbar/begehbar, Zäune mit hohem Sprung. Offen: neue begehbare Orte, Schilder zur Orientierung. rc.17: Rodelhang als neuer Ort, Schilder an den Häusern zeigen, was drin ist.)* Mehr begehbare Orte und kleine Geheimnisse, funktionierende Marktstände, verständliche Schilder und Orientierung; sichtbare Geometrie, Kollision, Minimap, Spawns und Erreichbarkeit gemeinsam ändern. Niedrige Hindernisse künftig glaubwürdig überspringbar machen, ohne Wandglitches.
 
 ### P1 — Wettbewerbe mit Spieltiefe, nicht nur Sammeln
 
@@ -682,10 +718,10 @@ Die folgenden Punkte sind Arbeitsaufträge/Vorschläge, **keine bereits implemen
 
 ### P2 — Soziale Sandbox und bewusst albernes Chaos
 
-- [ ] *(rc.8 teilweise: Geschenkeregen in Lobby/Vorbereitung. rc.11: Weihnachtsmann mit Geschenken und Flug, Schlitten im Rennen. Offen: Schlitten in der freien Phase.)* Fahrbare Schlitten (ggf. gemeinsam nutzbar), Schneeballkanonen, Bananenschalen/Ausrutschen, Rentier-Ereignisse, Geschenkeregen, Schneestürme, spontane Bonusaufgaben. Neue Gegenstände mit eigenen Sounds und gutem physischem Feedback, immer servervalidiert und begrenzt. Keine wiederholten unfairen Störungen oder blockierten Wege.
+- [ ] *(rc.8 teilweise: Geschenkeregen in Lobby/Vorbereitung. rc.11: Weihnachtsmann mit Geschenken und Flug, Schlitten im Rennen. rc.17: freie Schlitten an vier Ständern in Lobby und Vorbereitung, Rodelhang. Offen: Schlitten für zwei, Schneeballkanonen, Ausrutschen.)* Fahrbare Schlitten (ggf. gemeinsam nutzbar), Schneeballkanonen, Bananenschalen/Ausrutschen, Rentier-Ereignisse, Geschenkeregen, Schneestürme, spontane Bonusaufgaben. Neue Gegenstände mit eigenen Sounds und gutem physischem Feedback, immer servervalidiert und begrenzt. Keine wiederholten unfairen Störungen oder blockierten Wege.
 - [x] *(rc.9: streunender 3D-Krampus für alle mit Wegfindung, räumlichem Gebrüll, Fang mit Umfallen, gemeinsamem Vertreiben per Schneeball und serverseitig beachteter Abschaltung. Die private Überraschung aus rc.7 bleibt. Offen: Hörtest, Feinabstimmung mit echten Spielern.)* Krampus als tatsächliches stylisiertes 3D-Monster, das durchs Dorf streunt bzw. einzelne Spieler überrascht, mit räumlichem Geräusch und sinnvoller KI/Wegfindung. Nicht alle gleichzeitig erschrecken; persönliche Abschaltung konsequent respektieren. Derzeit nur Overlay.
 - [x] *(rc.12: Siegerehrung mit Podest, Pokalen, Feuerwerk und Kamerafahrt, Ehrungen für besondere Leistungen, Sternebewertung der Disziplinen. Offen: Hörtest, Ehrung mit vielen echten Spielern im Bild, Auswertung der Bewertungen nach einer echten Feier.)* Gemeinsamer Abschluss der Partie, bei dem alle zusammenkommen, statt nur einer Tabelle.
-- [ ] Ragdoll-ähnliche Animationen verbessern; volle Physik nur mit kontrolliertem Performance-/Synchronisierungsaufwand. Mehr Interaktionen, gemeinsames Sitzen, Tanzen, Gruppenemotes, kleine versteckte Gags, soziale Treffpunkte.
+- [ ] *(rc.17 teilweise: Sturz in drei Phasen mit Nachfedern und Aufstehen über ein Knie, passend zur Umfallzeit.)* Ragdoll-ähnliche Animationen verbessern; volle Physik nur mit kontrolliertem Performance-/Synchronisierungsaufwand. Mehr Interaktionen, gemeinsames Sitzen, Tanzen, Gruppenemotes, kleine versteckte Gags, soziale Treffpunkte.
 - [ ] Voice-Komfort verbessern (Sprechindikator, Regelung, Stummschaltungen, ggf. Proximity-Modus als Option); moderations- und barrierefreundlich. Keine Aufnahme ohne explizites Ziel und Zustimmung.
 
 ### P0/P1 — Skalierung und Release-Härtung laufen parallel
@@ -1014,13 +1050,43 @@ Nach jeder nächsten Version hier einen datierten Eintrag ergänzen und Abschnit
   - Burgen in den vier Diagonalen bei rund 18 m, im Ring der Zielscheiben. `test_rc16.py` prüft Abstand zu Gebäuden, Requisiten, Stationen und Zahlenstrahl. Die Mauern stehen nur in der Schneeballschlacht, andere Disziplinen sind nicht betroffen.
   - Alle Zahlen in `world-layout.json` über `make_world.py`, alle Modelle prozedural, alle Sounds synthetisch; keine neuen Fremd-Assets.
 - **Tests:** siehe Abschnitt 8 und `TEST_RESULTS.md`. `world_load.py` hat eine Schätzfrage-Phase und beschädigte Burgen in der Schneeballschlacht dazubekommen, `clock_boundaries.py` kennt die Wiederaufbauzeit. `test_rc14.py` erwartet 30 statt 27 Ehrungen. Drei Tests lesen Dateien jetzt als UTF-8, die Prüfungen sind gleich geblieben. Sonst wurde kein Test geändert oder abgeschwächt.
-- **GitHub-/Unraid-Status:** Zweig gepusht, Pull Request offen; CI-Ergebnis siehe Pull Request. Unraid unbekannt.
+- **GitHub-/Unraid-Status:** Zweig gepusht, Pull Request offen; CI-Ergebnis siehe Pull Request. Unraid unbekannt. Nachtrag: Der Nutzer hat PR #12 selbst gemergt (`d7e1ba4`), Actions-Lauf 47436134610 auf `main` grün, Image `latest` = rc.16.
 - **Offen:**
   - Spielgefühl mit echten Menschen: Höhe und Dauer des Tempo-Bonus, Toleranz und Punkte der Schätzfrage, Trefferzahl und Wiederaufbauzeit der Blöcke.
   - 100 echte Wichtel auf dem Strahl und um die Burgen (im Lasttest 100 Bots), Hörtest der neuen Sounds.
   - Firefox und Safari.
   - Aus früheren Ständen: `ui_isolated.py` veraltet, Schlitten in der freien Phase, Häuser und Dächer, Idle-Varianten, Power-ups in der Schneeballschlacht, Quiz-Kategorien und Bildfragen.
 - **Nächste Aufgaben:** Pull Request prüfen und mergen; eine echte Partie mit Quiz und Schneeballschlacht spielen und die Sternebewertungen ansehen; danach Häuser und Dächer, Schneemann-Feinschliff oder Power-ups.
+
+### 04.12.2026 — rc.17 Rodelhang & Fachwerkdorf
+
+- **Basis:** `0a671d3` (rc.16, Zweig `rc16-claude`), inzwischen als PR #12 auf `main` gemergt (`d7e1ba4`, Actions-Lauf 47436134610 grün). Arbeit auf Zweig `rc17-claude`, Pull Request nach `main`. Gemergt wird nur auf ausdrückliche Ansage des Nutzers.
+- **Auftrag:** „Ich krieg das ja alleine gemerged. Ich gehe mal davon aus, dass alles gut ist. Ich hab leider nicht so viel Zeit um am PC zu checken. Könntest du die nächsten Patches in ein großes Update packen?“ Ausdrücklich genannt: Schlittenfahren in der freien Zeit mit kleinem Rodelhang, das Dorf schöner (Fachwerk, verschneite Schindeldächer, Schilder, Kränze) und lebendigere Wichtel (Gesichtsausdrücke, Bewegungen im Stehen, richtige Sturz- und Aufstehanimation).
+- **Implementiert:**
+  - Rodelhang im Innenfeld der Schlittenbahn (3,6 m hoch, 16 m Abfahrt) mit Plateau, Startbogen, Laternen, Stangen und Kufenspuren. Vier Schlittenständer, E nimmt einen Schlitten und stellt ihn zurück. Freies Fahren in Lobby und Vorbereitung mit Gleiten, Hangzug (rund 50 km/h, mit Sprint etwa 55), Verfolgerkamera, Pulverschnee und Hinweis mit km/h. Bergauf nur zu Fuß. Ehrung „Rodel-Rakete“ (31), Sound `sled` (41).
+  - Dorf: Fachwerkhäuser auf Steinsockeln mit Fensterläden, Blumenkästen, Plankentür, Kranz und Girlande, verschneite Schindeldächer mit Eiszapfen und Firstwehen, Giebel mit Dachfenster, Schornsteine und hängende Schilder mit Symbolen. Backstube und Fabrik mit Schindeldach, Symbolen am Namensschild und Kränzen am Tor.
+  - Wichtel: zehn Gesichtsausdrücke nach Zustand, Atmen und Umsehen im Stehen, sechs Leerlaufaktionen nach drei Sekunden, Sturz in drei Phasen (kippen, liegen mit Nachfedern, über ein Knie aufstehen).
+- **Dateien:**
+  - Neu: `public/rodel.js`, `public/village.js`, `tests/test_rc17.py`, `tests/rodel.test.js`, `tests/village.test.js`, `tests/rodel_network.py`.
+  - Geändert: `server.py`, `scripts/make_world.py`, `public/world-layout.json/.js`, `public/engine.js` (Häuser aus `village.js`, `Mesh.cyl` mit `caps`, Rodelhang in der Welt), `public/avatar.js`, `public/game.js`, `public/motion.js`, `public/babylon-renderer.js`, `public/atmosphere.js`, `public/sfx.js`, `public/index.html`, `tests/avatar.test.js`, `tests/test_rc14.py` und `tests/test_rc16.py` (31 Ehrungen), `tests/world_load.py`, `tests/clock_boundaries.py` (nur Kommentar), `.github/workflows/docker.yml`, `unraid-templates/nordpol-chaos.xml` (nur Beschreibung), `VERSION`, `package.json`, Doku.
+  - Keine Datenmigration. `Player.data()` unverändert, neues Snapshot-Feld `sleds`. Ältere Clients müssen neu laden.
+- **Entscheidungen:**
+  - Alles in einem Update, wie gewünscht. Die drei Teile berühren kaum dieselben Regeln: Schlitten nur in den freien Phasen, Dorf und Wichtel nur im Client.
+  - Hang im Innenfeld der Schlittenbahn: Im Dorf ist kein Platz, und auf der Nordwiese passt er zum Rennen. Er liegt zwischen Wurffeld und Ostkurve, nichts davon auf Bahn oder Wurffeld.
+  - Positionen bodenbezogen lassen statt echter Höhen: Sonst hätten alle Serverregeln (Sprung, Sitzen, Treffer, Hindernisse) eine Geländehöhe gebraucht. So zeichnen nur Renderer und Kamera den Hang, und nur der Schlitten spürt ihn.
+  - Schlittenphysik wie im Rennen (Eingabe mit Haftung), dazu der Hangzug. Bergauf zu Fuß ist gewollt: Hochstapfen und Runtersausen ist der Spaß.
+  - E am Ständer hat Vorrang vor Geschenken, damit es dort nicht vom Zufall abhängt. Absteigen geht überall.
+  - Fachwerk und Schindeln als prozedurale Geometrie in der statischen Welt, keine Texturen oder fremden Modelle. Das Ecken-Budget blieb, dafür fallen verdeckte Flächen weg.
+  - Gesicht als eigenes geteiltes Teil statt eines Kopfes je Ausdruck: 10 statt 60 neue Meshes, eine Instanz je Wichtel mehr.
+  - Sturzdauer aus der ersten gesehenen Restzeit: So passt die Animation auch zu längeren Stürzen (Krampus), ohne neues Protokollfeld.
+- **Tests:** siehe Abschnitt 8 und `TEST_RESULTS.md`. Neu: `test_rc17.py` (25), `rodel.test.js` (8), `village.test.js` (7), 5 Wichtel-Tests in `avatar.test.js` und `rodel_network.py` (in der CI). `world_load.py` mit 100 Bots auf Schlitten am Hang. `test_rc14.py`/`test_rc16.py` erwarten 31 Ehrungen, `avatar.test.js` 63 geteilte Meshes und 9/10 Teile je Wichtel mit genau einem Gesicht. Sonst wurde kein Test geändert oder abgeschwächt.
+- **Durch die neuen Tests gefunden:** Der erste Hang-Entwurf lag mit Rücken und Ecken in der Innenkurve der Bahn und reichte bis an die 50-m-Marke des Wurffelds (die Bahn ist ±6,5 m breit, nicht ±3,25). Der Sturz sprang beim Aufschlag um 0,12 rad zurück. Beides vor dem Commit behoben.
+- **GitHub-/Unraid-Status:** Zweig gepusht, Pull Request offen; CI-Ergebnis siehe Pull Request. Unraid unbekannt.
+- **Offen:**
+  - Spielgefühl mit echten Menschen: Hanggröße, Zug, Haftung und Tempo der Schlitten, ob 4 Ständer reichen (Schlitten sind nicht begrenzt), ob die Leerlaufaktionen zu oft kommen.
+  - Hörtest des neuen Sounds, Firefox und Safari, schwächere Grafikkarten mit dem dichteren Dorf.
+  - Aus früheren Ständen: `ui_isolated.py` veraltet, Power-ups in der Schneeballschlacht, Quiz-Kategorien und Bildfragen, Innenräume der Kulissenhäuser.
+- **Nächste Aufgaben:** Pull Request prüfen und mergen; in einer echten Partie rodeln und das Dorf ansehen; danach Schneemann-Feinschliff, Power-ups oder Innenräume.
 
 ### Vorlage für den nächsten Eintrag
 

@@ -13,6 +13,7 @@ import {workshopItems,heldItemKey,toy,WorkerCrew,OVEN_PROPS,FACTORY} from './wor
 import {plazaMeshes,plazaParts,plazaItems,BULB_COLORS} from './plaza.js';
 import {parcoursMeshes,parcoursParts} from './parcours.js';
 import {arenaMeshes,arenaParts} from './arena.js';
+import {rodelMeshes,sledParts,hillHeight} from './rodel.js';
 // rc.12: trophies after the award ceremony, the snowman decoration from Herr Frost.
 const ITEMS=['gift','toy','ornament','cookie','dough','snow','deko','trophy1','trophy2','trophy3',...['red','blue','gold'].map(c=>'ornament-'+c)];
 // rc.13: carried bakery and workshop items (dough, trays of cookies, toys, wrapped gifts).
@@ -87,6 +88,7 @@ export class BabylonRenderer {
   this.pools=[...WORLD.lamps.map(([x,z])=>[x,z,3.6]),[0,0,9.5],[-34,-10.6,4.2],[34,-10.6,4.2]];
   this.setQuality('medium');
   for(const [key,g] of avatarMeshes())this.batch(key,g);
+  for(const [key,g] of rodelMeshes())this.batch(key,g);
   const shadow=this.groups.get('elf:shadow').mesh,positions=shadow.getVerticesData(B.VertexBuffer.PositionKind),colors=shadow.getVerticesData(B.VertexBuffer.ColorKind);
   for(let i=0;i<positions.length/3;i++){const x=positions[i*3],z=positions[i*3+2],a=Math.max(0,1-Math.hypot(x/.57,z/.45));colors[i*4]=.13;colors[i*4+1]=.20;colors[i*4+2]=.29;colors[i*4+3]=a*.42;}
   shadow.setVerticesData(B.VertexBuffer.ColorKind,colors);shadow.hasVertexAlpha=true;const sm=this.contactShadow=new B.StandardMaterial('contact shadow',this.scene);sm.disableLighting=true;sm.diffuseColor=new B.Color3(1,1,1);sm.transparencyMode=B.Material.MATERIAL_ALPHABLEND;sm.backFaceCulling=false;shadow.material=sm;
@@ -163,7 +165,8 @@ export class BabylonRenderer {
  batch(name,g){const mesh=this.mesh(name,g),limit=capacity(name),matrices=new Float32Array(limit*16);mesh.alwaysSelectAsActiveMesh=true;mesh.thinInstanceSetBuffer('matrix',matrices,16,false);mesh.thinInstanceCount=0;mesh.isVisible=false;this.groups.set(name,{mesh,matrices,count:0,limit});}
  add(key,x,y,z,a=0,scale=1){const g=this.groups.get(key);if(!g||g.count>=g.limit)return;const m=g.matrices,i=g.count++*16,c=Math.cos(a)*scale,s=Math.sin(a)*scale;m[i]=c;m[i+1]=0;m[i+2]=-s;m[i+3]=0;m[i+4]=0;m[i+5]=scale;m[i+6]=0;m[i+7]=0;m[i+8]=s;m[i+9]=0;m[i+10]=c;m[i+11]=0;m[i+12]=x;m[i+13]=y;m[i+14]=z;m[i+15]=1;}
  addMatrix(key,m){const g=this.groups.get(key);if(!g||g.count>=g.limit)return;g.matrices.set(m,g.count++*16);}
- actor(p,t){avatarParts(p,t,(key,m)=>this.addMatrix(key,m));if(p.knock>.2)for(let i=0;i<3;i++){const a=t*7+i*Math.PI*2/3;this.add('star',p.x-1.15*Math.sin(p.a)+.55*Math.cos(a),p.y+.42,p.z-1.15*Math.cos(p.a)+.55*Math.sin(a),a);}if(!p.knock&&HELD.has(heldKey(p.item)))this.add('item:'+heldKey(p.item),p.x+.48*Math.cos(p.a)+.52*Math.sin(p.a),p.y+.86,p.z-.48*Math.sin(p.a)+.52*Math.cos(p.a),p.a);if(p.item==='fir'&&!p.knock)this.addMatrix('fir:tree',firCarry(p));if(p.toy&&!p.knock)this.add('toy:'+p.toy,p.x+.45*Math.cos(p.a)+.68*Math.sin(p.a),p.y+1.00,p.z-.45*Math.sin(p.a)+.68*Math.cos(p.a),p.a);}
+ // rc.17: p.ground is the hill height under the elf (rodel.js); positions stay ground-relative.
+ actor(p,t){const y=p.y+(p.ground||0);avatarParts(p,t,(key,m)=>this.addMatrix(key,m));if(p.knock>.2)for(let i=0;i<3;i++){const a=t*7+i*Math.PI*2/3;this.add('star',p.x-1.15*Math.sin(p.a)+.55*Math.cos(a),y+.42,p.z-1.15*Math.cos(p.a)+.55*Math.sin(a),a);}if(!p.knock&&HELD.has(heldKey(p.item)))this.add('item:'+heldKey(p.item),p.x+.48*Math.cos(p.a)+.52*Math.sin(p.a),y+.86,p.z-.48*Math.sin(p.a)+.52*Math.cos(p.a),p.a);if(p.item==='fir'&&!p.knock)this.addMatrix('fir:tree',firCarry({...p,y}));if(p.toy&&!p.knock)this.add('toy:'+p.toy,p.x+.45*Math.cos(p.a)+.68*Math.sin(p.a),y+1.00,p.z-.45*Math.sin(p.a)+.68*Math.cos(p.a),p.a);}
  setQuality(q){
   this.qualityName=QUALITY[q]?q:'medium';this.quality=QUALITY[this.qualityName];const B=this.B;
   this.engine.setHardwareScalingLevel(this.quality.scale/Math.min(1.5,globalThis.devicePixelRatio||1));this.engine.resize();
@@ -174,7 +177,7 @@ export class BabylonRenderer {
   if(size&&!this.shadows&&this.village){
    const sg=this.shadows=new B.ShadowGenerator(size,this.sun);sg.usePercentageCloserFiltering=true;sg.filteringQuality=B.ShadowGenerator.QUALITY_MEDIUM;sg.bias=.0025;sg.normalBias=.03;sg.forceBackFacesOnly=true;sg.transparencyShadow=false;
    for(const m of [this.village,...this.roofs.map(r=>r[1]),...this.details])sg.addShadowCaster(m,false);
-   for(const [key,g] of this.groups)if(key.startsWith('elf:')&&key!=='elf:shadow'||key.startsWith('far:')||key.startsWith('item:')||key.startsWith('toy:')||key.startsWith('krampus:')&&key!=='krampus:shadow'&&key!=='krampus:eyes'||/^(santa|deer|sleigh|fir|snow):/.test(key)&&!key.endsWith(':shadow')&&key!=='deer:rudolph'||['present','star','belt:red','belt:green','belt:blue','loot:red','loot:blue','loot:gold'].includes(key)){sg.addShadowCaster(g.mesh,false);g.mesh.receiveShadows=this.qualityName==='high';}
+   for(const [key,g] of this.groups)if(key.startsWith('elf:')&&key!=='elf:shadow'||key.startsWith('far:')||key.startsWith('item:')||key.startsWith('toy:')||key.startsWith('krampus:')&&key!=='krampus:shadow'&&key!=='krampus:eyes'||/^(santa|deer|sleigh|fir|snow|rodel):/.test(key)&&!key.endsWith(':shadow')&&key!=='deer:rudolph'||['present','star','belt:red','belt:green','belt:blue','loot:red','loot:blue','loot:gold'].includes(key)){sg.addShadowCaster(g.mesh,false);g.mesh.receiveShadows=this.qualityName==='high';}
   }
   if(this.shadows)this.shadows.setDarkness(palette(this.weather).shadow);
   if(this.contactShadow)this.contactShadow.alpha=size?.55:1;
@@ -212,14 +215,17 @@ export class BabylonRenderer {
     if(detailed<DETAILED_SLEIGHS&&distance<this.quality.lod*1.6){detailed++;sleighTeamParts(p.x,0,p.z,h,t,p.speed||0,add,{phase:p.x*.3});if(!(p===own&&distance<1.1))avatarParts({...p,x:sx,z:sz,y:0,a:h,seat:'sleigh',item:'',toy:'',emote:'',knock:0,punch:0,moving:false,animation:null},t,add);}
     else{this.add('sleigh:far',p.x,0,p.z,h);this.add('far:'+p.color,sx,.38,sz,h);}
     if(p.boostLeft>0)for(let i=0;i<4;i++){const k=(t*3+i/4)%1;this.add('star',p.x-s*(1.6+k*2.5)+Math.sin(t*9+i)*.3,.3+k*.6,p.z-c*(1.6+k*2.5)+Math.cos(t*7+i)*.3,t*4+i,.55*(1-k));}}}
-  for(const p of list){const distance=Math.hypot(p.x-eye[0],p.z-eye[2]);if(p.sleigh&&nw?.sleigh)continue;if(distance>85||(p===own&&distance<1.1))continue;if(p.team&&Object.hasOwn(TEAMS,p.team)&&!p.seat)this.add('team:'+p.team,p.x,p.y,p.z,0);if(p===own||distance<this.quality.lod||p.knock||p.seat||p.toy)this.actor(p,t);else this.add('far:'+p.color,p.x,p.y+(p.moving?Math.abs(Math.sin(t*9+p.x))*.06:0),p.z,p.a);if(p.moving&&p.y<.15&&distance<19&&Math.sin(t*10+p.x)>.25)this.add('powder',p.x-Math.sin(p.a)*.6,.19,p.z-Math.cos(p.a)*.6,t,1.2);}
+  for(const p of list){const distance=Math.hypot(p.x-eye[0],p.z-eye[2]);if(p.sleigh&&nw?.sleigh)continue;if(distance>85||(p===own&&distance<1.1))continue;const g=p.ground||0;
+   // rc.17: a free sled with its rider; snow sprays behind fast sleds.
+   if(p.sledding){sledParts(p,t,add);if((p.speed||0)>4&&distance<30)for(let i=0;i<2;i++){const k=(t*4+i/2+p.x)%1,h=p.heading??p.a;this.add('powder',p.x-Math.sin(h)*(.7+k*1.4)+Math.sin(t*13+i)*.2,g+.15+k*.35,p.z-Math.cos(h)*(.7+k*1.4),t,1.4*(1-k));}continue;}
+   if(p.team&&Object.hasOwn(TEAMS,p.team)&&!p.seat)this.add('team:'+p.team,p.x,p.y+g,p.z,0);if(p===own||distance<this.quality.lod||p.knock||p.seat||p.toy)this.actor(p,t);else this.add('far:'+p.color,p.x,p.y+g+(p.moving?Math.abs(Math.sin(t*9+p.x))*.06:0),p.z,p.a);if(p.moving&&p.y<.15&&distance<19&&Math.sin(t*10+p.x)>.25)this.add('powder',p.x-Math.sin(p.a)*.6,.19+g,p.z-Math.cos(p.a)*.6,t,1.2);}
   if(this.quality.prints){this.footprints.limit=this.quality.prints;this.footprints.update(list,t,eye,this.iceActive);this.footprints.each(t,(x,z,a,s)=>this.add('footprint',x,.07,z,a,s));}
   if(this.quality.breath)for(const b of breathPuffs(list,t,eye,this.quality.breath))this.add('breath',b.x,b.y,b.z,0,b.scale);
   for(const e of burstParticles(events.filter(e=>Math.hypot(e.x-eye[0],e.z-eye[2])<40),this.quality.fx))this.add(e.key,e.x,e.y,e.z,e.angle,e.scale);
   for(const [eid,x,z,age] of confetti)for(let i=0;i<8;i++){const a=i*2.399+eid,r=.15+age*2.8;this.add('confetti:'+(i%3),x+Math.cos(a)*r,.45+Math.sin(age*Math.PI)*1.8,z+Math.sin(a)*r,t*8+i);}
   for(const [x,z] of pads)this.add('bouncepad',x,0,z);
   for(const [,x,z,kind] of toys)this.add('toy:'+kind,x,.8+Math.sin(t*3+x)*.1,z,t*.5);
-  this.falling.update(props,t);for(const [seq,x,z] of props){const [dy,spin]=this.falling.offset(seq,t);this.add('present',x,.2+dy,z,spin);}
+  this.falling.update(props,t);for(const [seq,x,z] of props){const [dy,spin]=this.falling.offset(seq,t);this.add('present',x,.2+dy+hillHeight(x,z),z,spin);}
   for(let i=0;i<treeProgress;i++){const band=Math.floor(i/15),a=i*2.399,y=2.25+band*1.7,r=treeRadius(y)+.3;this.add('ornament-progress:'+(decorations[i]||['red','gold','blue'][i%3]),Math.cos(a)*r,y,Math.sin(a)*r,t*.2);}
   for(const [,x,z,c] of loot)if(Math.hypot(x-eye[0],z-eye[2])<75)this.add('loot:'+c,x,Math.sin(t*2.5+x)*.1,z,t*.5);
   // rc.13: broken toys lie crooked, smoke a little and spark now and then.
@@ -232,7 +238,7 @@ export class BabylonRenderer {
   const ws=this.workshop;if(ws?.load)for(const [i,[x,z,w,d,h]] of OVEN_PROPS.entries()){const [n,burnt]=ws.load[i]||[0,0];if(Math.hypot(x-eye[0],z-eye[2])>60)continue;
    if(n)this.addMatrix('shop:fire',[w*.36,0,0,0,0,h*.18*(.75+.25*Math.min(1,n/4))*(1+.06*Math.sin(t*9+i)),0,0,0,0,1,0,x,h*.55,z+d/2+.2,1]);
    for(let j=0;j<Math.min(3,burnt);j++){const k=(t*.45+j/3)%1;this.add('shop:smoke',x+.9+Math.sin(t+j)*.15,2.5+k*2.4,z-.5,0,.6+k*1.2);}}
-  for(const s of shots)this.add(s[4]==='gift'?'present':'shot',s[1],s[3],s[2],t*6);
+  for(const s of shots)this.add(s[4]==='gift'?'present':'shot',s[1],s[3]+hillHeight(s[1],s[2]),s[2],t*6);
   for(const s of stars)this.add('star',s[1],Math.sin(t*3+s[1])*.13,s[2],t);
   if(menu)for(let i=0;i<8;i++){const a=i*Math.PI/4+t*.12;const p=this.demo[i];Object.assign(p,{x:Math.cos(a)*8,z:Math.sin(a)*8,y:0,a:-a});this.actor(p,t);}
   if(this.roaming)krampusRoamParts(this.roaming,t,(key,m)=>this.addMatrix(key,m));

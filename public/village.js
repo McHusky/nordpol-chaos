@@ -1,0 +1,145 @@
+// rc.17: the village houses get half-timbering on a stone plinth, shingled roofs under snow
+// with icicles, shutters, window boxes, door wreaths, garlands and hanging signs. Everything is
+// static geometry in the village mesh of both renderers; collision stays the plain wall
+// footprint from world-layout.json. Lit panes keep the window colour '#f9d783', so the Babylon
+// renderer still makes them glow (atmosphere.js GLOW_COLORS).
+const hex=c=>{const n=parseInt(c.slice(1),16);return [(n>>16)&255,(n>>8)&255,n&255];};
+export const mix=(a,b,k)=>{const x=hex(a),y=hex(b);return '#'+x.map((v,i)=>Math.round(v+(y[i]-v)*k).toString(16).padStart(2,'0')).join('');};
+const add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k];
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const unit=a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return [a[0]/l,a[1]/l,a[2]/l];};
+// Deterministic 0..1 noise, so every house looks the same on every client.
+export const hash=(a,b=0)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s);};
+const WOOD='#4f3426',PANE='#f9d783',BAR='#835443',SNOW='#eef6fb',ICE='#dff3ff',FIR='#2f6b45',FIR2='#3d7d52',BERRY='#c8323f',RIBBON='#c22f3a',GOLD='#ffd46a',IRON='#2d2f36';
+// A beam from a to b lying on a surface with outward normal n: front face and both sides.
+export function beam(m,a,b,width,depth,n,col){
+ const p=unit(cross(n,unit([b[0]-a[0],b[1]-a[1],b[2]-a[2]]))),h=width/2,f=v=>add(v,n,depth);
+ const a0=add(a,p,-h),a1=add(a,p,h),b0=add(b,p,-h),b1=add(b,p,h);
+ m.quad(f(a0),f(b0),f(b1),f(a1),col,n);m.quad(a1,f(a1),f(b1),b1,col,p);m.quad(a0,b0,f(b0),f(a0),col,[-p[0],-p[1],-p[2]]);
+}
+// Half-timbering on one wall: o is the start corner on the ground, s runs along the wall, n
+// points out. Openings [u0,u1,y0,y1] get posts beside them; rails stop at openings they cross;
+// open bays get St Andrew's crosses above and single braces below the window rail.
+export function timber(m,o,s,n,len,top,openings,col=WOOD){
+ const T=.17,D=.07,at=(u,y)=>add(add(o,s,u),[0,y,0]),B=(u0,y0,u1,y1)=>beam(m,add(at(u0,y0),n,.005),add(at(u1,y1),n,.005),T,D,n,col);
+ const sill=.68,low=1.45,high=3.62,tall=top>4.05;
+ const posts=[T/2,len-T/2,...openings.flatMap(([u0,u1])=>[u0-T/2,u1+T/2])].sort((a,b)=>a-b).filter((v,i,arr)=>i===0||v-arr[i-1]>.3);
+ for(const u of posts)B(u,sill,u,top);
+ const rail=y=>{let parts=[[0,len]];for(const [u0,u1,y0,y1] of openings)if(y>y0-.05&&y<y1+.05)parts=parts.flatMap(([a,b])=>[[a,Math.min(b,u0)],[Math.max(a,u1),b]].filter(([p,q])=>q-p>.05));for(const [a,b] of parts)B(a,y,b,y);};
+ rail(sill);rail(top-.09);rail(low);if(tall)rail(high);
+ for(let i=0;i<posts.length-1;i++){const u0=posts[i]+T/2,u1=posts[i+1]-T/2;if(u1-u0<.8||openings.some(([a,b])=>a<u1&&b>u0))continue;
+  if(tall){B(u0,low,u1,high);B(u1,low,u0,high);}else B(u0,low,u1,top-.09);
+  if(i%2)B(u0,sill,u1,low);else B(u1,sill,u0,low);}
+}
+// Shingled gable roof: slopes towards ±x from the eaves (x ± (w+1)/2, y=h) to the ridge
+// (y=h+H), overhang .5 m all round. Shingle rows only below the snow line; above it a snow
+// layer with a wavy lower edge, a snow roll on the ridge, icicles along both eaves.
+export function shingleRoof(m,x,h,z,w,d,H,col,seed=0,{row=.46,tab=.6,gap=.45}={}){
+ const half=(w+1)/2,zl=d+1,z0=z-zl/2,len=Math.hypot(half,H),dr=row/len,tw=tab,snowLine=.5;
+ for(const k of [-1,1]){
+  const n=unit([k*H,half,0]),down=unit([k*half,-H,0]),P=(r,zz,lift=0)=>[x+k*half*(1-r)+n[0]*lift,h+H*r+n[1]*lift,zz];
+  m.quad(P(0,z0),P(0,z0+zl),P(1,z0+zl),P(1,z0),mix(col,'#000000',.35),n);
+  const rows=Math.ceil((snowLine+.08)/dr);
+  for(let i=0;i<rows;i++){const r0=i*dr,r1=Math.min(1,r0+dr*1.3);
+   m.quad(P(r0,z0),P(r0,z0+zl),P(r0,z0+zl,.075),P(r0,z0,.075),mix(col,'#000000',.45),down);
+   for(let zz=z0-(i%2)*tw/2;zz<z0+zl;zz+=tw){const a=Math.max(z0,zz),b=Math.min(z0+zl,zz+tw-.035);if(b-a<.05)continue;
+    m.quad(P(r0,a,.075),P(r0,b,.075),P(r1,b,.02),P(r1,a,.02),mix(col,hash(i+seed,zz)>.5?'#000000':'#ffffff',.05+.12*hash(zz,i+seed)),n);}}
+  const edge=zz=>snowLine+.045*Math.sin(zz*1.7+k*2+seed)+.03*Math.sin(zz*4.3+seed*3);
+  for(let zz=z0;zz<z0+zl-1e-6;zz+=.5){const zb=Math.min(z0+zl,zz+.5),ea=edge(zz),eb=edge(zb);
+   m.quad(P(ea,zz,.16),P(eb,zb,.16),P(1,zb,.2),P(1,zz,.2),SNOW,n);m.quad(P(ea,zz),P(eb,zb),P(eb,zb,.16),P(ea,zz,.16),'#d9e7f0',down);}
+  for(const zz of [z0,z0+zl]){const e=edge(zz);m.quad(P(e,zz),P(1,zz),P(1,zz,.2),P(e,zz,.16),'#e2edf4',[0,0,zz>z?1:-1]);
+   beam(m,add(P(0,zz),[0,0,zz>z?.01:-.01]),add(P(1,zz),[0,0,zz>z?.01:-.01]),.24,.1,[0,0,zz>z?1:-1],WOOD);}
+  for(let zz=z0+.25;zz<z0+zl-.1;zz+=gap){if(hash(zz*3,k+seed)<.22)continue;const L=.18+.55*hash(zz,k+seed);m.cyl(x+k*half,h-L/2-.01,zz,0,.05,L,ICE,4,0,0);}
+ }
+ // Snow roll on the ridge: a few long, overlapping drifts.
+ const drifts=Math.max(2,Math.round(zl/3));for(let i=0;i<drifts;i++)m.smoothSphere(x,h+H+.12,z0+zl*(i+.5)/drifts,.34,.2,zl/drifts*.62,'#f3f8fc',8,2);
+}
+// Plaster gable with a king post, a collar and two braces, in the wall plane at zf.
+export function gable(m,x,h,zf,w,H,plaster,side){
+ const n=[0,0,side];m.tri([x-w/2,h,zf],[x+w/2,h,zf],[x,h+H-.02,zf],plaster,n);
+ const c=h+H*.42,cw=w/2*(1-.42)-.1,B=(a,b)=>beam(m,[a[0],a[1],zf],[b[0],b[1],zf],.16,.06,n,WOOD);
+ B([x,h],[x,h+H*.86]);B([x-cw,c],[x+cw,c]);B([x-w*.29,h],[x,c]);B([x+w*.29,h],[x,c]);
+}
+export function chimney(m,x,y,z,w,height,d){
+ m.box(x,y+height/2,z,w,height,d,'#9b6155');for(let yy=y+.3;yy<y+height-.2;yy+=.45)m.box(x,yy,z,w+.02,.04,d+.02,'#7f4c43');
+ m.box(x,y+height+.06,z,w+.3,.24,d+.3,'#6f4a40');m.smoothSphere(x,y+height+.24,z,(w+.3)/2,.16,(d+.3)/2,SNOW,6,2);
+}
+// A door wreath in the x-y plane (front facing +z or -z): fir ring, berries and a red bow.
+export function wreath(m,x,y,z,r=.33,side=1){
+ const f=z+side*.02;for(let i=0;i<14;i++){const a=i*Math.PI*2/14;m.smoothSphere(x+Math.cos(a)*r,y+Math.sin(a)*r,f,r*.34,r*.34,r*.22,i%2?FIR:FIR2,5,2);}
+ for(let i=0;i<5;i++){const a=.5+i*1.25;m.smoothSphere(x+Math.cos(a)*r*.95,y+Math.sin(a)*r*.95,f+side*r*.2,.045,.045,.045,BERRY,4,2);}
+ for(const q of [-1,1]){m.smoothSphere(x+q*r*.32,y-r+.02,f+side*r*.22,r*.26,r*.17,r*.08,RIBBON,5,2);m.box(x+q*r*.15,y-r-.16,f+side*r*.22,.05,.26,.02,RIBBON);}
+ m.smoothSphere(x,y-r+.02,f+side*r*.25,r*.11,r*.11,r*.09,RIBBON,4,2);
+}
+// Flat icons for the hanging signs, drawn on a board face at depth zf (facing side).
+export function icon(m,kind,x,y,zf,side){
+ const z=zf+side*.012,dot=(dx,dy,r,c)=>m.smoothSphere(x+dx,y+dy,z+side*.006,r,r,.012,c,8,2),slab=(dx,dy,w,h,c)=>m.box(x+dx,y+dy,z,w,h,.02,c);
+ if(kind==='cookie'){dot(0,0,.2,'#b77a43');for(const [dx,dy] of [[-.07,.06],[.08,.05],[0,-.08],[.1,-.07],[-.1,-.06]])dot(dx,dy,.03,'#fff8e8');}
+ else if(kind==='gift'){slab(0,-.03,.34,.28,'#c8323f');slab(0,-.03,.06,.29,GOLD);slab(0,-.03,.35,.05,GOLD);for(const q of [-1,1])dot(q*.06,.14,.05,GOLD);}
+ else if(kind==='mug'){slab(0,-.04,.22,.26,'#f5efe2');slab(0,.07,.22,.04,'#7a4a2c');for(const dy of [-.08,.02])slab(.14,dy,.06,.04,'#f5efe2');slab(.17,-.03,.04,.14,'#f5efe2');for(let i=0;i<3;i++)dot(-.05+i*.05,.16+i*.05,.025+.005*i,'#f5efe2');}
+ else if(kind==='bell'){dot(0,.04,.12,GOLD);slab(0,-.08,.3,.1,GOLD);dot(0,-.15,.04,'#b88a2a');slab(0,.18,.04,.06,'#b88a2a');}
+ else if(kind==='fir'){for(let i=0;i<3;i++)slab(0,-.12+i*.1,.34-i*.1,.1,FIR);slab(0,-.2,.06,.07,'#6a4a35');dot(0,.17,.03,GOLD);}
+ else if(kind==='star'||kind==='gear'){const pts=kind==='star'?10:16,c=kind==='star'?GOLD:'#9aa3ad';for(let i=0;i<pts;i++){const a0=i*Math.PI*2/pts,a1=(i+1)*Math.PI*2/pts,r0=i%2?.08:.18,r1=i%2?.18:.08;
+   m.tri([x,y,z],[x+Math.sin(a0)*r0,y+Math.cos(a0)*r0,z],[x+Math.sin(a1)*r1,y+Math.cos(a1)*r1,z],c,[0,0,side]);}if(kind==='gear')dot(0,0,.05,'#5f6873');}
+ else if(kind==='teddy'){dot(0,-.06,.12,'#a8703f');dot(0,.1,.09,'#a8703f');for(const q of [-1,1])dot(q*.07,.17,.035,'#8c5a30');dot(0,.08,.03,'#3b2a20');}
+ else if(kind==='heart'){for(const q of [-1,1])dot(q*.06,.04,.08,'#d0475a');for(let i=0;i<4;i++)slab(0,-.04-i*.04,.24-i*.06,.05,'#d0475a');}
+}
+// Hanging sign on a wrought-iron arm that sticks out sideways from a side wall (x0, pointing
+// dir ±1 along x), the board faces the street (±z) and carries an icon on both faces.
+export function hangingSign(m,x0,dir,y,z,kind){
+ const bx=x0+dir*.68;m.box(x0+dir*.55,y,z,1.1,.06,.06,IRON);beam(m,[x0,y-.55,z],[x0+dir*.75,y,z],.05,.05,[0,0,1],IRON);
+ for(const q of [-1,1])m.box(bx+q*.3,y-.12,z,.02,.2,.02,IRON);
+ m.box(bx,y-.55,z,.86,.66,.06,'#efe0c0');m.box(bx,y-.55,z,.94,.74,.04,'#6a4632');m.box(bx,y-.19,z,.9,.06,.12,SNOW);
+ for(const s of [-1,1])icon(m,kind,bx,y-.56,z+s*.03,s);
+}
+const SIGNS={marketWest:'cookie',marketEast:'gift',lodgeWest:'mug',lodgeEast:'bell',forestHut:'fir',northHut:'star'};
+function pane(m,x,y,z,alongX,out){
+ // Lit pane with a wooden cross, both seen from outside.
+ if(alongX){m.box(x,y,z+out*.06,1.85,1.9,.15,PANE);m.box(x,y,z+out*.17,.11,1.9,.09,BAR);m.box(x,y,z+out*.17,1.85,.11,.09,BAR);}
+ else{m.box(x+out*.06,y,z,.15,1.9,1.85,PANE);m.box(x+out*.17,y,z,.09,1.9,.11,BAR);m.box(x+out*.17,y,z,.09,.11,1.85,BAR);}
+}
+function shutters(m,x,y,z,alongX,out,col){
+ for(const q of [-1,1]){if(alongX){m.box(x+q*1.2,y,z+out*.08,.5,1.95,.08,col);m.box(x+q*1.2,y+.45,z+out*.13,.42,.06,.03,mix(col,'#000000',.3));m.box(x+q*1.2,y-.45,z+out*.13,.42,.06,.03,mix(col,'#000000',.3));}
+  else{m.box(x+out*.08,y,z+q*1.2,.08,1.95,.5,col);m.box(x+out*.13,y+.45,z+q*1.2,.03,.06,.42,mix(col,'#000000',.3));m.box(x+out*.13,y-.45,z+q*1.2,.03,.06,.42,mix(col,'#000000',.3));}}
+}
+function windowBox(m,x,y,z,alongX,out){
+ const o=out*.24;if(alongX){m.box(x,y,z+o,2,.26,.3,'#7a4f35');for(let i=0;i<5;i++)m.smoothSphere(x-.8+i*.4,y+.17,z+o,.2,.14,.15,i%2?FIR:FIR2,5,2);m.smoothSphere(x,y+.26,z+o,1,.06,.16,SNOW,6,2);}
+ else{m.box(x+o,y,z,.3,.26,2,'#7a4f35');for(let i=0;i<5;i++)m.smoothSphere(x+o,y+.17,z-.8+i*.4,.15,.14,.2,i%2?FIR:FIR2,5,2);m.smoothSphere(x+o,y+.26,z,.16,.06,1,SNOW,6,2);}
+}
+// A closed village house at (x, z), w along x, d along z, wall height h; door towards +z.
+export function house(m,x,z,w,d,h,c,roofc,key=''){
+ const plaster=mix(c,'#f6ecdc',.55),seed=x*.37+z*.11,H=h*.52,front=z+d/2,back=z-d/2,shut=hash(seed)>.5?'#3f6e55':'#9a3a3a';
+ m.box(x,.3,z,w+.14,.6,d+.14,'#8a929c');m.box(x,.61,z,w+.18,.05,d+.18,'#e8f1f7');m.box(x,(h+.6)/2,z,w,h-.6,d,plaster);
+ const win=[-w*.31,w*.31],door=[w/2-1.2,w/2+1.2,0,2.7],wo=cx=>[w/2+cx-1.025,w/2+cx+1.025,1.55,3.45];
+ timber(m,[x-w/2,0,front],[1,0,0],[0,0,1],w,h,[door,...win.map(wo)]);
+ timber(m,[x+w/2,0,back],[-1,0,0],[0,0,-1],w,h,win.map(cx=>wo(-cx)));
+ timber(m,[x+w/2,0,front],[0,0,-1],[1,0,0],d,h,[[d/2-1.025,d/2+1.025,1.55,3.45]]);
+ timber(m,[x-w/2,0,back],[0,0,1],[-1,0,0],d,h,[[d/2-1.025,d/2+1.025,1.55,3.45]]);
+ for(const dx of win){pane(m,x+dx,2.5,front,true,1);pane(m,x+dx,2.5,back,true,-1);shutters(m,x+dx,2.5,front,true,1,shut);windowBox(m,x+dx,1.22,front,true,1);}
+ for(const q of [-1,1]){pane(m,x+q*w/2,2.5,z,false,q);shutters(m,x+q*w/2,2.5,z,false,q,shut);}
+ // Planked door with handle, wreath and a garland with a few bulbs above it.
+ m.box(x,1.3,front+.04,2.2,2.6,.15,'#5e3a32');for(const dx of [-.55,0,.55])m.box(x+dx,1.3,front+.12,.04,2.5,.02,'#4a2c25');m.smoothSphere(x+.78,1.25,front+.15,.06,.06,.05,GOLD,6,3);
+ wreath(m,x,1.95,front+.12);
+ for(let i=0;i<=10;i++){const f=i/10,gx=x-1.3+2.6*f,gy=2.95-.22*Math.sin(f*Math.PI);m.smoothSphere(gx,gy,front+.2,.16,.12,.12,i%2?FIR:FIR2,5,2);if(i%3===1)m.sphere(gx,gy-.14,front+.28,.06,.07,.06,['#fce096','#e76c58','#80d7bd'][(i/3|0)%3],4,2);}
+ gable(m,x,h,front+.01,w,H,plaster,1);gable(m,x,h,back-.01,w,H,plaster,-1);
+ m.smoothSphere(x,h+H*.62,front+.03,.22,.22,.03,PANE,8,2);
+ shingleRoof(m,x,h,z,w,d,H,roofc,seed);
+ chimney(m,x+w*.28,h+.4,z-d*.22,1,3.4,1.2);
+ for(let i=0;i<Math.floor(w);i++)m.sphere(x-w*.5+.6+i,h-.1,front+.22,.13,.13,.13,['#fce096','#e76c58','#80d7bd'][i%3],5,3);
+ if(SIGNS[key])hangingSign(m,x+w/2,1,3.75,front-.7,SIGNS[key]);
+}
+// Roof, gables and chimney of an enterable building (its own mesh, hidden while inside).
+export function openRoof(m,b){
+ const [key,x,z,w,d,h,c]=b,plaster=mix(c,'#f6ecdc',.55),H=3.8;
+ // The open facades are .6 m thick walls centred on the footprint edge: gables sit on their face.
+ gable(m,x,h,z+d/2+.31,w,H,plaster,1);gable(m,x,h,z-d/2-.31,w,H,plaster,-1);
+ shingleRoof(m,x,h,z,w,d,H,key==='factory'?'#46705f':'#a04f4e',x*.21,{row:.62,tab:.8,gap:.62});
+ chimney(m,x+w*.29,h+.8,z-d*.2,1.3,3.8,1.3);
+}
+// Facade dressing of an enterable building: icons on the name board, wreaths beside the door.
+export function openFacade(m,b){
+ const [key,x,z,w,d]=b,front=z+d/2+.52;
+ const icons=key==='bakery'?['cookie','heart','star']:['gift','teddy','gear'];
+ icons.forEach((k,i)=>icon(m,k,x-1.9+i*1.9,5.25,front,1));
+ for(const q of [-1,1])wreath(m,x+q*3.95,2,z+d/2+.36,.36);
+}

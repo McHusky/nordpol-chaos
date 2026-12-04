@@ -11,6 +11,70 @@ const pick=(v,arr)=>arr.includes(v)?v:arr[0];
 export function appearance(p={}){return {color:pick(p.color,COLORS),hat:pick(p.hat,HATS),skin:pick(p.skin,SKINS)};}
 const white='#fff2dc',dark='#343747',gold='#ffd46a',pants='#4c5064';
 function mesh(fn){const g=new Mesh();fn(g);return g;}
+// rc.17 faces. Strokes are thin quads just in front of the head ellipsoid (rx .415, ry .405,
+// rz .37), so the same face fits every skin tone and hair colour.
+export const FACES=Object.freeze(['neutral','blink','happy','surprised','dizzy','focused','cold','sad','wink','yawn']);
+const EYE='#27354a',MOUTH='#713c38',BROW='#5a3a28',BLUSH='#d78479';
+const surface=(x,y)=>.37*Math.sqrt(Math.max(0,1-(x/.415)**2-(y/.405)**2));
+function stroke(g,x1,y1,x2,y2,w,c){const dx=x2-x1,dy=y2-y1,l=Math.hypot(dx,dy)||1,nx=-dy/l*w/2,ny=dx/l*w/2,z=(x,y)=>surface(x,y)+.018;
+ g.quad([x1-nx,y1-ny,z(x1,y1)],[x2-nx,y2-ny,z(x2,y2)],[x2+nx,y2+ny,z(x2,y2)],[x1+nx,y1+ny,z(x1,y1)],c,[0,0,1]);}
+function curve(g,pts,w,c){for(let i=0;i<pts.length-1;i++)stroke(g,...pts[i],...pts[i+1],w,c);}
+function face(g,kind){
+ const eye=(q,rx=.059,ry=.079,dy=0)=>{g.smoothSphere(q*.15,.045+dy,.335,rx,ry,.047,EYE,8,4);g.smoothSphere(q*.15+.015,.068+dy+(ry-.079)*.6,.37,.017,.021,.015,white,5,3);};
+ const shut=q=>curve(g,[[q*.15-.055,.05],[q*.15,.035],[q*.15+.055,.05]],.022,EYE);
+ const arch=q=>curve(g,[[q*.15-.058,.03],[q*.15,.08],[q*.15+.058,.03]],.024,EYE);
+ const cheeks=(c=BLUSH,s=1)=>{for(const q of [-1,1])g.smoothSphere(q*.23,-.10,.305,.075*s,.049*s,.045,c,6,3);};
+ const brows=(inner,outer)=>{for(const q of [-1,1])stroke(g,q*.085,inner,q*.215,outer,.026,BROW);};
+ const flat=(w=.12)=>g.box(0,-.16,.348,w,.028,.045,MOUTH),oh=(rx=.045,ry=.055)=>g.smoothSphere(0,-.17,.345,rx,ry,.035,MOUTH,8,4);
+ if(kind==='neutral'){for(const q of [-1,1])eye(q);cheeks();flat();}
+ else if(kind==='blink'){for(const q of [-1,1])shut(q);cheeks();flat();}
+ else if(kind==='happy'){for(const q of [-1,1])arch(q);cheeks('#e07f80',1.2);curve(g,[[-.09,-.125],[-.05,-.165],[0,-.175],[.05,-.165],[.09,-.125]],.03,MOUTH);}
+ else if(kind==='surprised'){for(const q of [-1,1])eye(q,.07,.095,.008);brows(.2,.19);cheeks();oh();}
+ else if(kind==='dizzy'){for(const q of [-1,1]){stroke(g,q*.15-.05,.0,q*.15+.05,.09,.026,EYE);stroke(g,q*.15-.05,.09,q*.15+.05,.0,.026,EYE);}cheeks();curve(g,[[-.08,-.16],[-.04,-.14],[0,-.165],[.04,-.14],[.08,-.16]],.026,MOUTH);}
+ else if(kind==='focused'){for(const q of [-1,1])eye(q,.059,.05,-.008);brows(.12,.16);cheeks();flat(.15);}
+ else if(kind==='cold'){for(const q of [-1,1])eye(q,.059,.06);cheeks('#9fc3e0');g.box(0,-.16,.35,.13,.05,.04,'#f8f4ec');g.box(0,-.16,.372,.135,.008,.01,MOUTH);}
+ else if(kind==='sad'){for(const q of [-1,1])eye(q,.055,.07);brows(.18,.14);cheeks();curve(g,[[-.075,-.185],[-.035,-.158],[.035,-.158],[.075,-.185]],.026,MOUTH);}
+ else if(kind==='wink'){eye(-1);arch(1);cheeks('#e07f80',1.1);curve(g,[[-.08,-.155],[.02,-.168],[.085,-.13]],.028,MOUTH);}
+ else if(kind==='yawn'){for(const q of [-1,1])shut(q);cheeks();oh(.06,.075);}
+}
+const HAPPY_EMOTES=new Set(['wave','dance','cheer','bow','clap','laugh','heart','twirl']);
+const SEEDS=new Map();
+// A stable 0..1 number per elf, so blinking and idling are not in sync across the plaza.
+export function seedOf(p){const k=String(p.id??p.name??p.color??'');let h=SEEDS.get(k);if(h===undefined){h=7;for(const c of k)h=(h*31+c.charCodeAt(0))>>>0;h=(h%997)/997;if(SEEDS.size<4096)SEEDS.set(k,h);}return h;}
+const noise=x=>{const s=Math.sin(x*12.9898)*43758.5453;return s-Math.floor(s);};
+// The face for this frame: knocked down, emotes, sled speed, a fresh score, a high jump,
+// effort, the idle action, else neutral with a short blink every few seconds.
+export function expression(p,t){
+ if(p.knock>0)return 'dizzy';
+ const e=EMOTES.includes(p.emote)?p.emote:'';
+ if(e)return HAPPY_EMOTES.has(e)?'happy':e==='shiver'?'cold':e==='facepalm'?'sad':'wink';
+ if(p.sledding||p.sleigh){const v=p.speed||0;if(v>13)return 'surprised';if(v>4)return 'happy';}
+ if((p.joyUntil||0)>t)return 'happy';
+ if((p.y||0)>.9)return 'surprised';
+ if(p.punch>0||p.running&&p.moving)return 'focused';
+ const idle=idleAction(p,p.animation?.idle||0);if(idle[1]>.3&&(idle[0]==='rub'||idle[0]==='yawn'))return idle[0]==='rub'?'cold':'yawn';
+ return (t+seedOf(p)*7)%4.3<.14?'blink':'neutral';
+}
+// Idle actions after three seconds of standing still: one per seven-second slot, 2.6 s long.
+export const IDLE_ACTS=Object.freeze(['look','stretch','rub','tap','scratch','yawn']);
+export function idleAction(p,idle){
+ if(!(idle>=3))return ['',0];
+ const slot=Math.floor((idle-3)/7),at=idle-3-slot*7;if(at>2.6)return ['',0];
+ let kind=IDLE_ACTS[Math.floor(noise(seedOf(p)*13.7+slot*.731)*IDLE_ACTS.length)];
+ // With full hands only the head looks around (the arms stay on the item).
+ if(p.item||p.toy)kind='look';
+ return [kind,Math.max(0,Math.min(1,at/.35,(2.6-at)/.35))];
+}
+// Knockdown in three beats: tumble backwards, lie there, push up and stand. `knockTotal` is
+// the first remaining time the client saw (game.js); without it a punch (1.05 s) is assumed.
+// The beats join without a jump: the body lands flat and bounces back up a little from there.
+export function knockPose(p){
+ if(!(p.knock>0))return {fall:0,lift:0,flail:0,kneel:0,push:0};
+ const T=p.knockTotal>=p.knock?p.knockTotal:Math.max(p.knock,1.05),e=T-p.knock,tumble=Math.min(.3,T*.3),rise=Math.min(.55,T*.45);
+ if(e<tumble){const k=e/tumble;return {fall:-1.5*(1-(1-k)**3),lift:Math.sin(Math.PI*k)*.22,flail:1,kneel:0,push:0};}
+ if(p.knock>rise){const k=e-tumble;return {fall:-1.5+.12*Math.exp(-k*9)*Math.sin(k*28),lift:0,flail:Math.max(0,1-k*3),kneel:0,push:0};}
+ const k=1-p.knock/rise,s=k*k*(3-2*k);return {fall:-1.5*(1-s),lift:0,flail:0,kneel:Math.sin(Math.PI*k),push:Math.sin(Math.PI*Math.min(1,k*1.6))};
+}
 export function avatarMeshes(){
  const result=new Map();const put=(key,fn)=>result.set('elf:'+key,mesh(fn));
  put('shadow',g=>g.disk(0,0,0,.57,.45,'#9bb8c9',14));
@@ -23,7 +87,9 @@ export function avatarMeshes(){
  }
  // rc.10: hair covers the back of the head, so elves seen from behind are no bald skin-coloured ball.
  const hair=['#7a4a2a','#3b2a20','#2a1d17','#1d1512','#c98b4a','#4a2e22'];
- for(const [i,s] of SKINS.entries()){put('head:'+s,g=>{g.smoothSphere(0,0,0,.415,.405,.37,s,12,7);g.smoothSphere(0,.035,-.075,.43,.385,.335,hair[i],12,7);for(const q of [-1,1])g.smoothSphere(q*.15,.155,.33,.075,.022,.03,hair[i],6,3);for(const q of [-1,1]){g.smoothSphere(q*.40,-.01,0,.13,.16,.12,s,8,4);g.smoothSphere(q*.15,.045,.335,.059,.079,.047,'#27354a',8,4);g.smoothSphere(q*.15+.015,.068,.37,.017,.021,.015,white,5,3);g.smoothSphere(q*.23,-.10,.305,.075,.049,.045,'#d78479',6,3);}g.smoothSphere(0,-.035,.365,.084,.067,.083,s,8,4);g.box(0,-.16,.348,.12,.028,.045,'#713c38');});}
+ // rc.17: the face (eyes, brows, cheeks, mouth) is its own part with ten expressions, see FACES.
+ for(const [i,s] of SKINS.entries()){put('head:'+s,g=>{g.smoothSphere(0,0,0,.415,.405,.37,s,12,7);g.smoothSphere(0,.035,-.075,.43,.385,.335,hair[i],12,7);for(const q of [-1,1])g.smoothSphere(q*.15,.155,.33,.075,.022,.03,hair[i],6,3);for(const q of [-1,1])g.smoothSphere(q*.40,-.01,0,.13,.16,.12,s,8,4);g.smoothSphere(0,-.035,.365,.084,.067,.083,s,8,4);});}
+ for(const kind of FACES)put('face:'+kind,g=>face(g,kind));
  // Hat colors are deliberately fixed; the chosen coat color remains visible.
  put('hat:elf',g=>{g.cyl(0,.01,0,.46,.46,.13,'#f3d16f',12);g.cyl(0,.30,0,.43,.025,.59,'#287d59',12);g.smoothSphere(0,.61,0,.105,.105,.105,gold,8,4);});
  put('hat:santa',g=>{g.cyl(0,.01,0,.47,.47,.15,white,12);g.cyl(0,.27,0,.43,.12,.48,'#c74345',12);g.smoothSphere(.04,.51,0,.15,.12,.15,'#c74345',8,4);g.smoothSphere(.14,.55,.01,.14,.14,.14,white,8,5);});
@@ -51,6 +117,8 @@ export function advanceAnimation(p,t){
  const dt=Math.max(0,Math.min(.1,t-state.t));state.t=t;
  const active=p.moving&&!p.emote&&!p.seat&&!p.knock&&p.y<.13;const goal=active?1:0;
  state.weight+=(goal-state.weight)*(1-Math.exp(-dt*12));
+ // rc.17: seconds of standing still, for breathing, glancing around and the idle actions.
+ const still=!p.moving&&!p.emote&&!p.seat&&!(p.knock>0)&&!p.sledding&&!p.sleigh&&!(p.punch>0)&&(p.y||0)<.13;state.idle=still?(state.idle||0)+dt:0;
  state.phase=(state.phase+dt*(p.running?15:10))%(Math.PI*2);
  return state;
 }
@@ -66,18 +134,30 @@ export function avatarParts(p,t,add){
  const cheer=emote==='cheer'?blend:0;
  const bow=emote==='bow'?Math.sin(age*Math.PI/EMOTE_SECONDS)*blend:0;
  const wave=emote==='wave'?blend:0;
- const h=p.seat?-.01:bob+Math.abs(dance)*.07+(emote==='laugh'?Math.abs(Math.sin(age*12))*.07*blend:0)+(emote==='shiver'?Math.sin(age*25)*.025*blend:0);
- // Knockdown is a short whole-body tilt with a ground-level pivot; no physics ragdoll.
- const fall=p.knock>0?-1.40*Math.max(0,Math.min(1,(1.05-p.knock)/.18,p.knock/.22)):0;
- const cf=Math.cos(fall),sf=Math.sin(fall);
+ // rc.17: standing still breathes, shifts its weight and glances around; after three seconds an
+ // idle action (look, stretch, rub hands, tap, scratch, yawn). Knockdowns tumble, lie and rise.
+ const seed=seedOf(p),kp=knockPose(p),calm=p.seat||kp.fall||emote?0:(1-anim.weight)*Math.min(1,(anim.idle||0)/1.2);
+ const [act,aw]=p.seat||emote||p.knock>0?['',0]:idleAction(p,anim.idle||0),hands=!(p.item||p.toy);
+ const sway=Math.sin(t*.8+seed*6)*.045*calm;
+ const h=p.seat?-.01:bob+Math.abs(dance)*.07+(emote==='laugh'?Math.abs(Math.sin(age*12))*.07*blend:0)+(emote==='shiver'?Math.sin(age*25)*.025*blend:0)+kp.lift-.28*kp.kneel;
+ // Knockdown and sled slope tilt the whole body about a pivot near the ground; no physics ragdoll.
+ const fall=kp.fall+(p.tilt||0);
+ const cf=Math.cos(fall),sf=Math.sin(fall),g=p.ground||0;
  const strike=p.punch>0?Math.sin(Math.PI*Math.min(1,p.punch/.38)):0;
- const place=(key,dx,dy,dz,pitch=0,roll=0,scale=1)=>{const fy=.28+(dy-.28)*cf-dz*sf,fz=(dy-.28)*sf+dz*cf;add('elf:'+key,partMatrix(p.x+dx*c+fz*s,p.y+fy,p.z-dx*s+fz*c,a,pitch+fall,roll,scale));};
- add('elf:shadow',partMatrix(p.x,.075,p.z,a,0,0,1-air*.26));
- for(const side of [-1,1]){const lift=Math.max(0,side*Math.cos(anim.phase))*anim.weight*(p.running?.13:.07);place('leg',side*.20,p.seat?.80:.57+h*.35+lift,p.seat?.12:0,p.seat?-1.40:side*walk-air*.42,side*.025+dance*.15);}
- place('coat:'+color,0,(p.seat?.80:.62)+h,0,lean+bow*.4-recoil*.08,dance*.10+Math.sin(anim.phase)*anim.weight*.045);
- if(OUTFITS.includes(p.outfit)&&p.outfit!=='classic')place('outfit:'+p.outfit,0,(p.seat?.80:.62)+h,0,lean+bow*.4-recoil*.08,dance*.10+Math.sin(anim.phase)*anim.weight*.045);
- place('head:'+skin,0,1.52+h,-bow*.12+lean*.19,bow*.23-lean*.35-recoil*.10,dance*.13-Math.sin(anim.phase)*anim.weight*.035);
- place('hat:'+hat,0,1.9+h,-bow*.15+lean*.19,bow*.23-lean*.35-recoil*.10,dance*.13-Math.sin(anim.phase)*anim.weight*.035);
+ const place=(key,dx,dy,dz,pitch=0,roll=0,scale=1,yaw=0)=>{const fy=.28+(dy-.28)*cf-dz*sf,fz=(dy-.28)*sf+dz*cf;add('elf:'+key,partMatrix(p.x+dx*c+fz*s,p.y+g+fy,p.z-dx*s+fz*c,a+yaw,pitch+fall,roll,scale));};
+ add('elf:shadow',partMatrix(p.x,g+.075,p.z,a,0,0,1-air*.26));
+ for(const side of [-1,1]){const lift=Math.max(0,side*Math.cos(anim.phase))*anim.weight*(p.running?.13:.07)+Math.max(0,side*sway)*.5;
+  let pitch=p.seat?-1.40:side*walk-air*.42-kp.kneel*.9+kp.flail*.45*Math.sin(t*18+side*1.7);if(act==='tap'&&side===1)pitch-=aw*Math.max(0,Math.sin(t*12))*.3;
+  place('leg',side*.20,p.seat?.80:.57+h*.35+lift,p.seat?.12:0,pitch,side*.025+dance*.15);}
+ const roll=dance*.10+Math.sin(anim.phase)*anim.weight*.045+sway;
+ place('coat:'+color,0,(p.seat?.80:.62)+h,0,lean+bow*.4-recoil*.08,roll);
+ if(OUTFITS.includes(p.outfit)&&p.outfit!=='classic')place('outfit:'+p.outfit,0,(p.seat?.80:.62)+h,0,lean+bow*.4-recoil*.08,roll);
+ const look=(Math.sin(t*.37+seed*5)*.3+Math.sin(t*1.3+seed*9)*.06)*calm+(act==='look'?aw*Math.sin(t*1.1+seed)*.75:0);
+ const nod=(act==='stretch'?-.3:act==='yawn'?-.22:act==='look'?-.08:0)*aw,tiltHead=(act==='scratch'?.14:0)*aw-sway*.6;
+ const headPitch=bow*.23-lean*.35-recoil*.10+nod,headRoll=dance*.13-Math.sin(anim.phase)*anim.weight*.035+tiltHead;
+ place('head:'+skin,0,1.52+h,-bow*.12+lean*.19,headPitch,headRoll,1,look);
+ place('face:'+expression(p,t),0,1.52+h,-bow*.12+lean*.19,headPitch,headRoll,1,look);
+ place('hat:'+hat,0,1.9+h,-bow*.15+lean*.19,headPitch,headRoll,1,look);
  for(const side of [-1,1]){
   let pitch=-side*walk*.78-air*.2,roll=side*.16;
   if(p.seat)pitch=-.7;
@@ -96,6 +176,15 @@ export function avatarParts(p,t,add){
   if(cheer){roll+=side*2.45*cheer;pitch-=cheer*.35;}
   if(wave&&side===1){roll+=wave*(2.15+.28*Math.sin(age*13));pitch-=wave*.30;}
   if(dance){roll+=side*(.8+.65*dance)*blend;pitch+=side*dance*.55;}
+  if(aw&&hands){
+   if(act==='stretch'){pitch-=aw*.35;roll+=side*aw*2.6;}
+   else if(act==='rub'){pitch-=aw*1.15;roll-=side*aw*(.42+.1*Math.sin(t*16));}
+   else if(act==='tap'){roll+=side*aw*.55;pitch+=aw*.15;}
+   else if(act==='scratch'&&side===1){pitch-=aw*2.7;roll-=aw*.3;}
+   else if(act==='look'&&side===1){pitch-=aw*2.3;roll-=aw*.35;}
+   else if(act==='yawn'){roll+=side*aw*1.5;pitch-=aw*.25;}}
+  if(kp.flail){roll+=side*kp.flail*(1.4+.5*Math.sin(t*22+side));pitch-=kp.flail*.5;}
+  if(kp.push)pitch+=kp.push*.9;
   place('arm:'+color,side*.44,(p.seat?1.22:1.14)+h,side===1?.27*strike:0,pitch,roll);
  }
 }

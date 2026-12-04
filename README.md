@@ -1,6 +1,6 @@
 # Nordpol Chaos
 
-**Version 1.0.0-rc.16** – Release-Kandidat der Weihnachtsolympiade, selbst hostbares 3D-Multiplayer-Browsergame. Eigenständiges Design mit prozeduralen Modellen, ohne Original-Assets des Steam-Spiels.
+**Version 1.0.0-rc.17** – Release-Kandidat der Weihnachtsolympiade, selbst hostbares 3D-Multiplayer-Browsergame. Eigenständiges Design mit prozeduralen Modellen, ohne Original-Assets des Steam-Spiels.
 
 Ein verschneites Dorf mit Nordwiese und Weihnachtsmann, 4.608 zufällige Wichtel-Kombinationen, elf Disziplinen, freies Chaos und eine Gesamtwertung mit Siegerehrung auf dem Podest. Einladungslink statt Installation oder Accounts. Desktop-Browser, Tastatur und Maus. Bis zu 100 Plätze pro Raum; 100 simulierte WebSocket-Verbindungen wurden getestet, nicht 100 echte 3D-Browser über das Internet.
 
@@ -10,7 +10,7 @@ Ein verschneites Dorf mit Nordwiese und Weihnachtsmann, 4.608 zufällige Wichtel
 
 - Bestehende Installation: Dateien auf GitHub übernehmen, Actions abwarten, Unraid **Check for Updates** / **Update**. Kein neues Template und keine neue Portfreigabe erforderlich.
 - Neue Installation: [Unraid-Setup](UNRAID_SETUP_DE.md), [XML-Template](unraid-templates/nordpol-chaos.xml).
-- [Update auf rc.16](UPDATE_1.0_DE.md) · [Testprotokoll](TEST_RESULTS.md) · [Changelog](CHANGELOG.md)
+- [Update auf rc.17](UPDATE_1.0_DE.md) · [Testprotokoll](TEST_RESULTS.md) · [Changelog](CHANGELOG.md)
 
 Wichtig: Ein Neustart beendet laufende Partien. Automatische Container-Updates während der Veranstaltung deaktivieren. Dieses Paket erstellt keinen GitHub-Commit oder externen Build selbst.
 
@@ -64,7 +64,7 @@ Alle Punktentscheidungen und Objektinteraktionen werden serverseitig geprüft. D
 | Laufen | WASD / Pfeiltasten |
 | Sprinten | Shift |
 | Springen | Leertaste (über und auf Bänke; mit Lebkuchen auch über Zäune) |
-| Interagieren / aufheben / abgeben | E (auch Marktstände und goldene Glöckchen) |
+| Interagieren / aufheben / abgeben | E (auch Marktstände, goldene Glöckchen und Schlittenständer) |
 | Werfen | F oder Mausklick (Tannenbaum-Weitwurf: gedrückt halten, dann loslassen) |
 | Boxen (Lobby und Vorbereitung) | Q |
 | Schubsen | Rechtsklick |
@@ -81,6 +81,14 @@ Alle Punktentscheidungen und Objektinteraktionen werden serverseitig geprüft. D
 | Raumchat | Enter |
 
 In Lobby und Vorbereitung gibt es synchronisierte, frei liegende Geschenke sowie die Geschenkekiste. Aufheben mit E, werfen mit F, ablegen mit R. Geschenke können nach dem Wurf wieder aufgesammelt werden, sofern Platz und Position gültig sind. Während Disziplinen bleiben Aufgabenobjekte an die Regeln gebunden. Die Ton-Taste schaltet Wind, Musik, Spielsignale und Waffensounds unabhängig vom Sprachchat an/aus; die Musiklautstärke hat einen eigenen Regler (🎵). Beim erstmaligen Raumbeitritt wird der Ton nach Möglichkeit per Benutzerinteraktion aktiviert; die persönliche Einstellung wird gespeichert. Grafikqualität (Niedrig/Mittel/Hoch), FPS und Ping sind im Spiel sichtbar. Die Steuerungshilfe unten links klappt nach 75 Sekunden ein; „Steuerung zeigen“ holt sie zurück, die Wahl wird gespeichert.
+
+## Rodelhang & Fachwerkdorf (rc.17)
+
+- **Rodelhang:** Im Innenfeld der Schlittenbahn, östlich vom Wurffeld, steht ein 3,6 m hoher Hang mit 16 m Abfahrt, Startbogen, Laternen und Stangen.
+- **Freie Schlitten:** In Lobby und Vorbereitung an einem der vier Schlittenständer E drücken (oben am Hang, unten daneben, am Nordende der Dorfstraße, auf dem Dorfplatz). WASD lenkt, Shift macht schneller, E stellt den Schlitten zurück. Am Hang zieht die Neigung nach unten (rund 50 km/h, mit Sprint etwa 55), bergauf geht es zu Fuß. Ein Wettbewerb, Umboxen oder Hinsetzen beendet die Fahrt.
+- **Fachwerkdorf:** Die Häuser haben Fachwerk auf Steinsockeln, Fensterläden, Blumenkästen, Türkränze und Girlanden. Darüber verschneite Schindeldächer mit Eiszapfen und hängende Schilder, die zeigen, was drin ist. Backstube und Fabrik haben Schindeldächer, Symbole am Namensschild und Kränze am Tor.
+- **Lebendigere Wichtel:** zehn Gesichtsausdrücke, die dem Geschehen folgen, und Bewegungen im Stehen (atmen, umsehen, strecken, Hände reiben, tippen, kratzen, gähnen). Wer umgeboxt wird, fällt mit rudernden Armen nach hinten, bleibt kurz liegen und stemmt sich über ein Knie wieder hoch.
+- **Ehrung:** „Rodel-Rakete“ für die höchste Schlittengeschwindigkeit, zusammen jetzt 31.
 
 ## Quizshow & Schneeburg (rc.16)
 
@@ -271,6 +279,7 @@ python tests/workshop_network.py
 python tests/plaza_network.py
 python tests/parcours_network.py
 python tests/arena_network.py
+python tests/rodel_network.py
 python tests/world_load.py
 python tests/social_network.py
 python tests/voice_load.py

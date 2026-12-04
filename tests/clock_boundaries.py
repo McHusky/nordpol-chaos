@@ -32,6 +32,7 @@ DURATIONS = sorted({.33, .35, .5, .6, .7, .8, .85, 1, 1.1, 1.2, 1.3, 2, 3, 4, 5,
                     # rc.16 Quizshow & Schneeburg: a collapsed snow block rebuilds itself. The quiz
                     # slots and the speed bonus run on integer microseconds.
                     server.SNOWFORTS['rebuild']})
+# rc.17 Rodelhang adds no new deadline: taking and returning a sled uses the interact cooldown (.33).
 
 
 def traps(d, low, limit):
