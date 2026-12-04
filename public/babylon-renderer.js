@@ -1,5 +1,5 @@
 import {winterDetails,burstParticles} from './visuals.js';
-import {Mesh as Geometry,treeRadius,gift,star,ornament,cargo,worldRoofs,toyMesh,bouncePad,elf} from './engine.js';
+import {Mesh as Geometry,treeRadius,gift,star,ornament,worldRoofs,toyMesh,bouncePad,elf} from './engine.js';
 import {WORLD,inside} from './world-layout.js';
 import {avatarMeshes,avatarParts,COLORS,HATS,SKINS} from './avatar.js';
 import {GLOW_COLORS,splitByColors,vivid,palette,skyDome,skyColor,snowField,Footprints,breathPuffs,FallingGifts} from './atmosphere.js';
@@ -9,8 +9,12 @@ import {santaMeshes,reindeerMeshes,sleighMeshes,firMeshes,santaParts,sleighTeamP
 import {partMatrix} from './avatar.js';
 import {tossFlight} from './nordwiese.js';
 import {snowmanMeshes,snowmanParts,rolledBallMatrix,fireworks,SPARK_COLORS,trophy,decoBundle} from './festive.js';
+import {workshopItems,heldItemKey,toy,WorkerCrew,OVEN_PROPS,FACTORY} from './workshop.js';
 // rc.12: trophies after the award ceremony, the snowman decoration from Herr Frost.
-const ITEMS=['gift','toy','ornament','cookie','dough','snow','deko','trophy1','trophy2','trophy3',...['red','green','blue'].flatMap(c=>['toy-'+c,'gift-'+c]),...['red','blue','gold'].map(c=>'ornament-'+c)];
+const ITEMS=['gift','toy','ornament','cookie','dough','snow','deko','trophy1','trophy2','trophy3',...['red','blue','gold'].map(c=>'ornament-'+c)];
+// rc.13: carried bakery and workshop items (dough, trays of cookies, toys, wrapped gifts).
+const SHOP_ITEMS=new Map(workshopItems()),HELD=new Set([...ITEMS,...SHOP_ITEMS.keys()]);
+const heldKey=item=>heldItemKey(item)||item;
 // rc.11: Santa exists twice at most (standing or flying), detailed racing sleighs are capped
 // at DETAILED_SLEIGHS (two reindeer each) plus the parked and the flying team of five.
 const DETAILED_SLEIGHS=40;
@@ -85,14 +89,16 @@ export class BabylonRenderer {
   shadow.setVerticesData(B.VertexBuffer.ColorKind,colors);shadow.hasVertexAlpha=true;const sm=this.contactShadow=new B.StandardMaterial('contact shadow',this.scene);sm.disableLighting=true;sm.diffuseColor=new B.Color3(1,1,1);sm.transparencyMode=B.Material.MATERIAL_ALPHABLEND;sm.backFaceCulling=false;shadow.material=sm;
   for(const color of COLORS){const g=new Geometry();elf(g,{x:0,y:0,z:0,a:0,color,item:'',moving:false},0,true);this.batch('far:'+color,g);}
   const powder=new Geometry();powder.smoothSphere(0,0,0,.12,.09,.12,'#f5faff',6,4);this.batch('powder',powder);
-  this.workers=[[25,-27,Math.PI,'#3da66d'],[43,-23,0,'#d44e47'],[25,-19,Math.PI,'#4d91db'],[43,-31,0,'#f0af41']].map(([x,z,a,color],i)=>({x,z,y:0,a,color,hat:'elf',skin:SKINS[i],moving:false,emote:'wave',emoteAge:0,item:''}));
+  this.crew=new WorkerCrew(SKINS.slice(0,4));
   this.demo=COLORS.map((color,i)=>({color,hat:HATS[i%HATS.length],skin:SKINS[i%SKINS.length],item:i%3===0?'gift':'',moving:true}));
-  for(const item of ITEMS){const g=new Geometry();if(item.startsWith('trophy'))trophy(g,0,-.16,0,Number(item.at(-1)),1.1);else if(item==='deko')decoBundle(g,0,0,0);else if(item.startsWith('ornament-'))ornament(g,0,.25,0,item.split('-')[1]);else if(item.includes('-'))cargo(g,0,0,0,item.split('-')[1],item.startsWith('gift-'));else if(item==='gift'||item==='toy')gift(g,0,0,0,.52,'#cb5157');else g.sphere(0,.25,0,.25,.25,.25,({ornament:'#e69b45',cookie:'#b77a43',dough:'#e4c08a',snow:'#fbfdff'})[item],7,4);this.batch('item:'+item,g);}
+  for(const item of ITEMS){const g=new Geometry();if(item.startsWith('trophy'))trophy(g,0,-.16,0,Number(item.at(-1)),1.1);else if(item==='deko')decoBundle(g,0,0,0);else if(item.startsWith('ornament-'))ornament(g,0,.25,0,item.split('-')[1]);else if(item==='gift'||item==='toy')gift(g,0,0,0,.52,'#cb5157');else g.sphere(0,.25,0,.25,.25,.25,({ornament:'#e69b45',cookie:'#b77a43',dough:'#e4c08a',snow:'#fbfdff'})[item],7,4);this.batch('item:'+item,g);}
+  for(const [key,build] of SHOP_ITEMS){const g=new Geometry();build(g);this.batch('item:'+key,g);}
+  const fire=new Geometry();fire.box(0,0,0,1,1,.06,'#ffffff');this.batch('shop:fire',fire);const smoke=new Geometry();smoke.smoothSphere(0,0,0,.3,.26,.3,'#b9b4b0',8,5);this.batch('shop:smoke',smoke);
   for(const kind of ['snowstorm','giftlauncher','triple']){const g=new Geometry();toyMesh(g,0,0,0,kind);this.batch('toy:'+kind,g);}
   const snow=new Geometry();snow.sphere(0,0,0,.19,.19,.19,'#fffaff',7,4);this.batch('shot',snow);
   const present=new Geometry();gift(present,0,-.2,0,.42,'#d25556');this.batch('present',present);
   const gold=new Geometry();star(gold,0,0,0);this.batch('star',gold);const pad=new Geometry();bouncePad(pad,0,0);this.batch('bouncepad',pad);
-  for(const c of ['red','blue','gold']){const g=new Geometry();ornament(g,0,.42,0,c);this.batch('loot:'+c,g);const d=new Geometry();d.sphere(0,0,0,.27,.27,.27,{red:'#e14d64',blue:'#49b8ee',gold:'#ffd45b'}[c],8,5);this.batch('ornament-progress:'+c,d);}for(const c of ['red','green','blue']){const g=new Geometry();cargo(g,0,0,0,c);this.batch('belt:'+c,g);}
+  for(const c of ['red','blue','gold']){const g=new Geometry();ornament(g,0,.42,0,c);this.batch('loot:'+c,g);const d=new Geometry();d.sphere(0,0,0,.27,.27,.27,{red:'#e14d64',blue:'#49b8ee',gold:'#ffd45b'}[c],8,5);this.batch('ornament-progress:'+c,d);}for(const k of FACTORY.kinds){const g=new Geometry();toy(g,0,0,0,k);this.batch('belt:'+k,g);}
   for(const [i,c] of ['#ffc84f','#d7485d','#45c8af'].entries()){const g=new Geometry();g.box(0,0,0,.10,.10,.15,c);this.batch('confetti:'+i,g);}
   // rc.10: round flakes; the old 5.5 cm cubes read as dice lying in the snow.
   const flake=new Geometry();flake.smoothSphere(0,0,0,.034,.034,.034,'#f8fcff',6,4);this.batch('flake',flake);
@@ -119,8 +125,9 @@ export class BabylonRenderer {
   for(const [key,g] of snowmanMeshes())this.batch(key,g);
   this.festive=null;
   SPARK_COLORS.forEach((c,i)=>{const g=new Geometry();g.smoothSphere(0,0,0,.3,.3,.3,'#ffffff',6,4);this.batch('spark:'+i,g);const m=new B.StandardMaterial('spark '+i,this.scene);m.disableLighting=true;m.emissiveColor=B.Color3.FromHexString(c);m.diffuseColor=B.Color3.Black();m.specularColor=B.Color3.Black();m.fogEnabled=false;this.groups.get('spark:'+i).mesh.material=m;});
+  {const m=new B.StandardMaterial('oven fire',this.scene);m.disableLighting=true;m.emissiveColor=B.Color3.FromHexString('#ff6a1a');m.diffuseColor=B.Color3.Black();m.specularColor=B.Color3.Black();this.groups.get('shop:fire').mesh.material=m;}
   // Optional selective bloom (medium/high): festive lights, windows, sky lights, Krampus eyes.
-  try{if(B.GlowLayer){this.glow=new B.GlowLayer('festive glow',this.scene,{mainTextureRatio:.5,blurKernelSize:16});this.glow.intensity=.45;for(const m of [this.lightDecor,this.moon,this.aurora,this.groups.get('krampus:eyes').mesh,this.groups.get('deer:rudolph').mesh,...SPARK_COLORS.map((c,i)=>this.groups.get('spark:'+i).mesh)])this.glow.addIncludedOnlyMesh(m);
+  try{if(B.GlowLayer){this.glow=new B.GlowLayer('festive glow',this.scene,{mainTextureRatio:.5,blurKernelSize:16});this.glow.intensity=.45;for(const m of [this.lightDecor,this.moon,this.aurora,this.groups.get('krampus:eyes').mesh,this.groups.get('deer:rudolph').mesh,...SPARK_COLORS.map((c,i)=>this.groups.get('spark:'+i).mesh),this.groups.get('shop:fire').mesh])this.glow.addIncludedOnlyMesh(m);
    // The glow pass only knows the emissive colour, so every bulb bloomed white. Rendering the
    // bulbs with their own vertex-coloured material makes red bulbs glow red (rc.10).
    this.glow.referenceMeshToUseItsOwnMaterial(this.lightDecor);}}catch(e){console.warn('Glow unavailable',e.message);}
@@ -146,7 +153,7 @@ export class BabylonRenderer {
  batch(name,g){const mesh=this.mesh(name,g),limit=capacity(name),matrices=new Float32Array(limit*16);mesh.alwaysSelectAsActiveMesh=true;mesh.thinInstanceSetBuffer('matrix',matrices,16,false);mesh.thinInstanceCount=0;mesh.isVisible=false;this.groups.set(name,{mesh,matrices,count:0,limit});}
  add(key,x,y,z,a=0,scale=1){const g=this.groups.get(key);if(!g||g.count>=g.limit)return;const m=g.matrices,i=g.count++*16,c=Math.cos(a)*scale,s=Math.sin(a)*scale;m[i]=c;m[i+1]=0;m[i+2]=-s;m[i+3]=0;m[i+4]=0;m[i+5]=scale;m[i+6]=0;m[i+7]=0;m[i+8]=s;m[i+9]=0;m[i+10]=c;m[i+11]=0;m[i+12]=x;m[i+13]=y;m[i+14]=z;m[i+15]=1;}
  addMatrix(key,m){const g=this.groups.get(key);if(!g||g.count>=g.limit)return;g.matrices.set(m,g.count++*16);}
- actor(p,t){avatarParts(p,t,(key,m)=>this.addMatrix(key,m));if(p.knock>.2)for(let i=0;i<3;i++){const a=t*7+i*Math.PI*2/3;this.add('star',p.x-1.15*Math.sin(p.a)+.55*Math.cos(a),p.y+.42,p.z-1.15*Math.cos(p.a)+.55*Math.sin(a),a);}if(!p.knock&&ITEMS.includes(p.item))this.add('item:'+p.item,p.x+.48*Math.cos(p.a)+.52*Math.sin(p.a),p.y+.86,p.z-.48*Math.sin(p.a)+.52*Math.cos(p.a),p.a);if(p.item==='fir'&&!p.knock)this.addMatrix('fir:tree',firCarry(p));if(p.toy&&!p.knock)this.add('toy:'+p.toy,p.x+.45*Math.cos(p.a)+.68*Math.sin(p.a),p.y+1.00,p.z-.45*Math.sin(p.a)+.68*Math.cos(p.a),p.a);}
+ actor(p,t){avatarParts(p,t,(key,m)=>this.addMatrix(key,m));if(p.knock>.2)for(let i=0;i<3;i++){const a=t*7+i*Math.PI*2/3;this.add('star',p.x-1.15*Math.sin(p.a)+.55*Math.cos(a),p.y+.42,p.z-1.15*Math.cos(p.a)+.55*Math.sin(a),a);}if(!p.knock&&HELD.has(heldKey(p.item)))this.add('item:'+heldKey(p.item),p.x+.48*Math.cos(p.a)+.52*Math.sin(p.a),p.y+.86,p.z-.48*Math.sin(p.a)+.52*Math.cos(p.a),p.a);if(p.item==='fir'&&!p.knock)this.addMatrix('fir:tree',firCarry(p));if(p.toy&&!p.knock)this.add('toy:'+p.toy,p.x+.45*Math.cos(p.a)+.68*Math.sin(p.a),p.y+1.00,p.z-.45*Math.sin(p.a)+.68*Math.cos(p.a),p.a);}
  setQuality(q){
   this.qualityName=QUALITY[q]?q:'medium';this.quality=QUALITY[this.qualityName];const B=this.B;
   this.engine.setHardwareScalingLevel(this.quality.scale/Math.min(1.5,globalThis.devicePixelRatio||1));this.engine.resize();
@@ -205,10 +212,16 @@ export class BabylonRenderer {
   this.falling.update(props,t);for(const [seq,x,z] of props){const [dy,spin]=this.falling.offset(seq,t);this.add('present',x,.2+dy,z,spin);}
   for(let i=0;i<treeProgress;i++){const band=Math.floor(i/15),a=i*2.399,y=2.25+band*1.7,r=treeRadius(y)+.3;this.add('ornament-progress:'+(decorations[i]||['red','gold','blue'][i%3]),Math.cos(a)*r,y,Math.sin(a)*r,t*.2);}
   for(const [,x,z,c] of loot)if(Math.hypot(x-eye[0],z-eye[2])<75)this.add('loot:'+c,x,Math.sin(t*2.5+x)*.1,z,t*.5);
-  for(const [,lane,x,z,c] of belt)this.add('belt:'+c,x,1.15,z,0);
+  // rc.13: broken toys lie crooked, smoke a little and spark now and then.
+  for(const [id,lane,x,z,kind,broken] of belt){if(!broken){this.add('belt:'+kind,x,1.15,z,0);continue;}const wob=Math.sin(t*9+id)*.12;this.add('belt:'+kind,x,1.15,z,.5+wob);for(let j=0;j<2;j++){const k=(t*.7+id*.37+j/2)%1;this.add('shop:smoke',x+.1+k*.2,1.95+k*1.1,z,0,.55+k*.9);}if(Math.sin(t*13+id*2.1)>.55)this.add('spark:0',x+.2,1.8,z+.15,t*20,.45);}
   for(const [b,m] of this.roofs)m.isVisible=!own||!inside(own.x,own.z,b,2.5);
-  // Decorative local workers, no scores and no collision. The actual toys are server-controlled.
-  for(const [i,p] of this.workers.entries())if(Math.hypot(p.x-eye[0],p.z-eye[2])<45){p.emote=paused?'':'wave';p.emoteAge=paused?0:(t+i*.7)%3;this.actor(p,t);}
+  // Decorative factory crew (rc.13): loaders put toys on the belts, catchers take what runs off.
+  // No scores and no collision; the toys themselves are server-controlled.
+  for(const p of this.crew.update(belt,t))if(Math.hypot(p.x-eye[0],p.z-eye[2])<45)this.actor(p,t);
+  // rc.13 ovens: the window glows with the trays inside, burnt trays smoke from the chimney.
+  const ws=this.workshop;if(ws?.load)for(const [i,[x,z,w,d,h]] of OVEN_PROPS.entries()){const [n,burnt]=ws.load[i]||[0,0];if(Math.hypot(x-eye[0],z-eye[2])>60)continue;
+   if(n)this.addMatrix('shop:fire',[w*.36,0,0,0,0,h*.18*(.75+.25*Math.min(1,n/4))*(1+.06*Math.sin(t*9+i)),0,0,0,0,1,0,x,h*.55,z+d/2+.2,1]);
+   for(let j=0;j<Math.min(3,burnt);j++){const k=(t*.45+j/3)%1;this.add('shop:smoke',x+.9+Math.sin(t+j)*.15,2.5+k*2.4,z-.5,0,.6+k*1.2);}}
   for(const s of shots)this.add(s[4]==='gift'?'present':'shot',s[1],s[3],s[2],t*6);
   for(const s of stars)this.add('star',s[1],Math.sin(t*3+s[1])*.13,s[2],t);
   if(menu)for(let i=0;i<8;i++){const a=i*Math.PI/4+t*.12;const p=this.demo[i];Object.assign(p,{x:Math.cos(a)*8,z:Math.sin(a)*8,y:0,a:-a});this.actor(p,t);}

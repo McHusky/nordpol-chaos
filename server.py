@@ -224,6 +224,17 @@ SANTA_REACH=2.4; SANTA_COOLDOWN=45.; SANTA_LEAD=6.; SANTA_FLIGHT_SECONDS=14.
 PODIUM=WORLD['podium']; PATHS=WORLD['paths']; SNOW=WORLD['snowman']
 PODIUM_STEPS={s[0]:tuple(s[1:]) for s in PODIUM['steps']}
 PODIUM_FACING=math.pi  # winners look south at the audience, the audience looks north
+# rc.13 Backstube & Werkstatt: recipes, bake times, toys, wishes (numbers in world-layout).
+BAKERY=WORLD['bakery']; FACTORY=WORLD['factory']
+DOUGHS={'flour':'butter','spice':'ginger'}; CUTTERS={'cut_star':'star','cut_heart':'heart','cut_tree':'tree'}
+OVENS=('oven','oven2','oven3'); TOPPINGS=tuple(BAKERY['toppings']); COUNTERS=('cookies','cookies2')
+PAPERS=FACTORY['papers']; REPAIRS=('repair','repair2')
+RECIPE_NAMES={'butter':'Butter','ginger':'Lebkuchen','star':'Stern','heart':'Herz','tree':'Tanne','icing':'mit Zuckerguss','sprinkles':'mit Streuseln',
+ 'teddy':'Teddy','train':'Eisenbahn','robot':'Roboter','rocket':'Rakete','red':'in Rot','green':'in Grün','blue':'in Blau'}
+def order_name(order):
+ # German name of a bakery order [dough, shape, topping] or a wish [kind, paper].
+ if len(order)==3: return ' '.join(x for x in (RECIPE_NAMES[order[0]]+'-'+RECIPE_NAMES[order[1]],RECIPE_NAMES.get(order[2],'')) if x)
+ return RECIPE_NAMES[order[0]]+' '+RECIPE_NAMES[order[1]]
 CEREMONY_SECONDS=26.
 # Beats after the final whistle (seconds): third, second and first place, team, honours, end.
 CEREMONY_BEATS=((3,7.),(2,10.5),(1,14.),('team',18.),('awards',21.),('end',CEREMONY_SECONDS))
@@ -238,6 +249,9 @@ AWARDS=(
  ('ornaments','🎄','Baumschmuck-Profi','max','{} Kugel','{} Kugeln'),
  ('cookies','🍪','Ofenzauber','max','{} Plätzchen','{} Plätzchen'),
  ('gifts','🎁','Fließband-Champion','max','{} Geschenk','{} Geschenke'),
+ ('orders','🧾','Meisterbäckerei','max','{} Bestellung','{} Bestellungen'),
+ ('wishes','📜','Wunscherfüller','max','{} Wunsch','{} Wünsche'),
+ ('repairs','🔧','Reparatur-Genie','max','{} Reparatur','{} Reparaturen'),
  ('snowmen','⛄','Schneemann-Bauprofi','max','{} Schneemann','{} Schneemänner'),
  ('tallest','🏔️','Höchster Schneemann','max','{:.1f} m','{:.1f} m'),
  ('stars','⭐','Sternenfänger','max','{} Stern','{} Sterne'),
@@ -425,6 +439,7 @@ class Room:
   self.krampus=None; self.next_krampus=now()+random.uniform(*KRAMPUS_FIRST); self.last_krampus_emit=-100.
   self.tosses=[]; self.toss_seq=0; self.toss_best=0; self.finishers=0; self.santa_flight=None; self.santa_for=None
   self.ceremony_at=None; self.ceremony_done=set(); self.podium=[]; self.honours=[]; self.final_awards=[]; self.ratings={}; self.snowmen=[]; self.snow_seq=0
+  self.trays=[]; self.tray_seq=0; self.orders=[]; self.order_seq=0
  @property
  def started(self):
   return None if self._started_us is None else self._started_us/CLOCK_SCALE
@@ -674,6 +689,7 @@ class Room:
   delta_us=max(0,clock_us(t)-clock_us(self.paused_at)); self._started_us+=delta_us; self._round_end_us+=delta_us; self.paused_at=None
   for p in self.players.values():
    if p.lap_at is not None: p.lap_at+=delta_us/CLOCK_SCALE  # a pause does not count into the lap time
+  for q in self.trays: q[5]+=delta_us/CLOCK_SCALE  # nothing bakes during a pause
   self.emit('Weiter geht es!'); return True
  def stop(self,t):
   if self.phase in ('lobby','final'): return
@@ -681,7 +697,7 @@ class Room:
  def finish(self,t,text):
   # One final whistle for both ways into the final (time is up, or the host stops early).
   # The ceremony event comes before the team announcement, which stays the last event.
-  self.award(); self.capture_final(); self.phase='final'; self.paused_at=None; self.clear_chaos(); self.projectiles=[]; self.stars=[]; self.ornaments=[]; self.belt_items=[]; self.tosses=[]; self.snowmen=[]; self.stretch=False
+  self.award(); self.capture_final(); self.phase='final'; self.paused_at=None; self.clear_chaos(); self.projectiles=[]; self.stars=[]; self.ornaments=[]; self.belt_items=[]; self.tosses=[]; self.snowmen=[]; self.trays=[]; self.orders=[]; self.stretch=False
   self.emit(text); self.begin_ceremony(t); self.announce_team_winner()
  def capture_final(self):
   self.final_results=[{'name':q.name,'points':q.total,'id':q.id,'team':q.team} for q in sorted(self.players.values(),key=lambda q:(-q.total,q.name,q.id))]
@@ -813,7 +829,7 @@ class Room:
   if idx!=self.round:
    self.award(); self.round=idx; self.game=self.schedule[idx] if idx<len(self.schedule) else GAMES[idx%len(GAMES)]; self.phase='free'; self.projectiles=[]; self.stars=[]; self.last_result=[]
    self.seed_props(); self.seed_toys(); self.ornaments=[]; self.belt_items=[]; self.tree_count=0; self.tree_decorations=[]; self.quiz_index=-1; self.quiz_order=[]; self.weather=['twilight','night','day'][idx%3]; self.modifier='normal' if idx<6 else ['turbo','normal','lowgravity'][idx%3]
-   self.clear_nordwiese(); self.snowmen=[]
+   self.clear_nordwiese(); self.snowmen=[]; self.trays=[]; self.orders=[]
    for p in self.players.values(): p.raw=0; p.ball=0.; p.item=''; p.work=0.; p.work_station=''; p.slide_x=p.slide_z=0.; p.checkpoint=0; p.answered=-1; p.answer=-1
   phase='free' if inside_us<FREE_US else 'contest' if inside_us<CONTEST_END_US else 'results'
   stretch=phase=='contest' and inside_us>=CONTEST_END_US-STRETCH_US
@@ -829,6 +845,7 @@ class Room:
     self.projectiles=[]
     if self.game=='tree': self.seed_ornaments()
     if self.game=='gifts': self.seed_belts()
+    if self.game in ('cookies','gifts'): self.orders=[]; self.fill_orders()
     online=sum(p.online for p in self.players.values())
     if self.game=='ice': self.stars=[self.new_star(i) for i in range(clamp(online//2,24,48))]
     if self.game=='hunt': self.stars=[self.new_hunt(i) for i in range(clamp(online*2//3,32,64))]
@@ -837,7 +854,7 @@ class Room:
     if self.game in ('sleigh','treetoss'): self.line_up()
     self.emit('Disziplin gestartet!' if self.game!='sleigh' else '🛷 Alle Schlitten in die Startaufstellung! 3 … 2 … 1 …')
    elif phase=='results':
-    self.clear_chaos(); self.award(); self.projectiles=[]; self.stars=[]; self.ornaments=[]; self.belt_items=[]; self.tosses=[]
+    self.clear_chaos(); self.award(); self.projectiles=[]; self.stars=[]; self.ornaments=[]; self.belt_items=[]; self.tosses=[]; self.trays=[]
     for p in self.players.values(): p.work=0.; p.work_station=''
   if phase=='contest' and self.game=='quiz' and self.quiz_order:
    self.quiz_index=min(4,(inside_us-FREE_US)*5//(CONTEST_END_US-FREE_US))
@@ -881,7 +898,8 @@ class Room:
   for lane,x,z,w,d in BELTS:
    for i in range(6): self.add_belt_item(lane,x-w/2+.5+i*(w-1)/6,z)
  def add_belt_item(self,lane,x,z):
-  self.belt_seq+=1; self.belt_items.append([self.belt_seq,lane,x,z,random.choice(CARGO_COLORS)])
+  # rc.13: [id, lane, x, z, kind, broken]; a broken toy has to be repaired before packing.
+  self.belt_seq+=1; self.belt_items.append([self.belt_seq,lane,x,z,random.choice(FACTORY['kinds']),int(random.random()<FACTORY['broken'])])
  def tick_belts(self,dt):
   for lane,x,z,w,d in BELTS:
    left,right=x-w/2+.45,x+w/2-.45
@@ -889,14 +907,99 @@ class Room:
    for q in items: q[2]+=dt*2.15
    self.belt_items=[q for q in self.belt_items if q[1]!=lane or q[2]<=right]
    if not any(q[1]==lane and q[2]<left+2.25 for q in self.belt_items): self.add_belt_item(lane,left,z)
+# --- rc.13 Backstube & Werkstatt -------------------------------------------------
+ def fill_orders(self):
+  # Open bakery orders / wish list: more with more players, never two equal ones open.
+  cfg=BAKERY if self.game=='cookies' else FACTORY
+  online=sum(p.online for p in self.players.values())
+  target=clamp(cfg['orders' if cfg is BAKERY else 'wishes']+online//cfg['perPlayers'],1,cfg['maxOrders' if cfg is BAKERY else 'maxWishes'])
+  if cfg is BAKERY: pool=[[d,sh,top] for d in BAKERY['doughs'] for sh in BAKERY['shapes'] for top in ('',)+TOPPINGS]
+  else: pool=[[k,c] for k in FACTORY['kinds'] for c in CARGO_COLORS]
+  while len(self.orders)<target:
+   free=[o for o in pool if o not in [q[1:] for q in self.orders]]
+   if not free: break
+   self.order_seq+=1; self.orders.append([self.order_seq,*random.choice(free)])
+ def tray_quality(self,tray,t):
+  # Deadlines from the moment the tray went in: raw, light, golden brown, burnt.
+  at=tray[5]
+  if t<at+BAKERY['pale']: return ''
+  if t<at+BAKERY['golden']: return 'pale'
+  if t<at+BAKERY['burnt']: return 'golden'
+  return 'burnt'
+ def bakery_interact(self,p,t):
+  if p.work: return False
+  parts=p.item.split('-') if p.item else []
+  oven=next((k for k in OVENS if near(p,k)),None)
+  if not parts:
+   if oven:
+    tray=min((q for q in self.trays if q[1]==p.id and q[2]==oven),key=lambda q:q[5],default=None)
+    if tray is not None:
+     quality=self.tray_quality(tray,t)
+     if not quality: return False  # still raw: leave it in
+     self.trays.remove(tray); p.item='-'.join(('cookie',tray[3],tray[4],quality)); self.sound('clank',*STATIONS[oven][:2],t,p.id); return True
+   station=next((k for k in DOUGHS if near(p,k)),None)
+   if station: p.item='dough-'+DOUGHS[station]; return True
+   return False
+  if parts[0]=='dough' and len(parts)==2:
+   station=next((k for k in CUTTERS if near(p,k)),None)
+   if station: p.work=BAKERY['cut']; p.work_station=station; return True
+   return False
+  if parts[0]=='dough' and len(parts)==3:
+   if oven and sum(q[1]==p.id for q in self.trays)<BAKERY['trays']:
+    self.tray_seq+=1; self.trays.append([self.tray_seq,p.id,oven,parts[1],parts[2],t]); p.item=''; self.sound('clank',*STATIONS[oven][:2],t,p.id); return True
+   return False
+  if parts[0]=='cookie' and len(parts) in (4,5):
+   if any(near(p,k) for k in COUNTERS): self.deliver_cookie(p,parts,t); return True
+   station=next((k for k in TOPPINGS if near(p,k)),None)
+   if station and len(parts)==4 and parts[3]!='burnt': p.work=BAKERY['decorate']; p.work_station=station; return True
+  return False
+ def deliver_cookie(self,p,parts,t):
+  _,dough,shape,quality,*rest=parts; topping=rest[0] if rest else ''
+  points=BAKERY['points'][quality]+(BAKERY['decorated'] if topping else 0)
+  order=next((o for o in self.orders if o[1:]==[dough,shape,topping]),None) if quality!='burnt' else None
+  if order:
+   points+=BAKERY['order'] if quality=='golden' else BAKERY['orderPale']
+   self.orders.remove(order); p.count('orders'); self.emit(f'🧾 {p.name} liefert die Bestellung: {order_name(order[1:])}')
+   self.sound('order',p.x,p.z,t,p.id); self.fill_orders()
+  self.gain(p,points); p.item=''; p.count('cookies')
+ def factory_interact(self,p,t):
+  if not factory_inside(p) or p.work: return False
+  if p.item.startswith('gift-'):
+   if near(p,'delivery_'+p.item.split('-')[1]): self.deliver_gift(p,t); return True
+   return False
+  if p.item.startswith('toy-'):
+   broken=p.item.endswith('-broken')
+   for station in (REPAIRS if broken else PAPERS):
+    if near(p,station): p.work=FACTORY['repair' if broken else 'wrap']; p.work_station=station; return True
+   return False
+  if p.item: return False
+  # The conveyor itself is intentionally solid. Pickup reaches over its edge,
+  # but is only possible from inside the building, next to an actual toy.
+  q=min((q for q in self.belt_items if (p.x-q[2])**2+(p.z-q[3])**2<=2.35**2),key=lambda q:(p.x-q[2])**2+(p.z-q[3])**2,default=None)
+  if q is None: return False
+  p.item='toy-'+q[4]+('-broken' if q[5] else ''); self.belt_items.remove(q); return True
+ def deliver_gift(self,p,t):
+  _,color,kind=p.item.split('-')
+  points=FACTORY['points']; wish=next((o for o in self.orders if o[1:]==[kind,color]),None)
+  if wish:
+   points+=FACTORY['wish']; self.orders.remove(wish); p.count('wishes'); self.emit(f'📜 {p.name} erfüllt einen Wunsch: {order_name(wish[1:])}')
+   self.sound('order',p.x,p.z,t,p.id); self.fill_orders()
+  self.gain(p,points); p.item=''; p.count('gifts')
+ def work_done(self,p,station,t):
+  # A timed job finished at `station`: cut, decorate, repair or pack.
+  if self.game=='cookies':
+   if station in CUTTERS and p.item.startswith('dough-') and p.item.count('-')==1: p.item+='-'+CUTTERS[station]
+   elif station in TOPPINGS and p.item.startswith('cookie-') and p.item.count('-')==3 and not p.item.endswith('-burnt'): p.item+='-'+station
+  elif self.game=='gifts' and p.item.startswith('toy-'):
+   if station in REPAIRS and p.item.endswith('-broken'): p.item=p.item[:-len('-broken')]; self.gain(p,FACTORY['fixed']); p.count('repairs'); self.sound('repair',p.x,p.z,t,p.id)
+   elif station in PAPERS and not p.item.endswith('-broken'): p.item='gift-'+PAPERS[station]+'-'+p.item[len('toy-'):]
  def advance_work(self,p,dt):
   if p.work<=0 or self.paused_at is not None: return
   if self.phase!='contest' or not near(p,p.work_station): p.work=0.; p.work_station=''; return
   p.work=max(0,p.work-dt)
   if p.work<=1e-7:
-   p.work=0.; p.work_station=''
-   if self.game=='cookies' and p.item=='dough': p.item='cookie'
-   elif self.game=='gifts' and p.item.startswith('toy-'): p.item=p.item.replace('toy-','gift-',1)
+   station=p.work_station; p.work=0.; p.work_station=''
+   self.work_done(p,station,now())
  def action(self,p,kind):
   t=now()
   if self.phase in ('results','final') or self.paused_at is not None or t<p.knock_until: return
@@ -966,21 +1069,8 @@ class Room:
    elif not p.item:
     q=min((q for q in self.ornaments if (p.x-q[1])**2+(p.z-q[2])**2<=2.2**2 and clear_line(p.x,p.z,q[1],q[2])),key=lambda q:(p.x-q[1])**2+(p.z-q[2])**2,default=None)
     if q is not None: p.item='ornament-'+q[3]; self.ornaments[self.ornaments.index(q)]=self.new_ornament(q[0],previous=q[1:3])
-  elif g=='cookies':
-   if p.item=='cookie' and near(p,'cookies'): self.gain(p,15); p.item=''; p.count('cookies')
-   elif p.item=='dough' and near(p,'oven') and not p.work: p.work=2.; p.work_station='oven'
-   elif not p.item and near(p,'flour'): p.item='dough'
-  elif g=='gifts':
-   if not factory_inside(p): return
-   if p.item.startswith('gift-') and near(p,'delivery_'+p.item.split('-')[1]): self.gain(p,25); p.item=''; p.count('gifts')
-   elif p.item.startswith('toy-') and not p.work:
-    for station in ('wrap','wrap2'):
-     if near(p,station): p.work=1.5; p.work_station=station; break
-   elif not p.item:
-    # The conveyor itself is intentionally solid. Pickup reaches over its edge,
-    # but is only possible from inside the building, next to an actual toy.
-    q=min((q for q in self.belt_items if (p.x-q[2])**2+(p.z-q[3])**2<=2.35**2),key=lambda q:(p.x-q[2])**2+(p.z-q[3])**2,default=None)
-    if q is not None: p.item='toy-'+q[4]; self.belt_items.remove(q)
+  elif g=='cookies': self.bakery_interact(p,t)
+  elif g=='gifts': self.factory_interact(p,t)
   elif g=='snowman': self.snowman_interact(p,t)
   elif g=='race': self.race_checkpoint(p)
   elif g=='treetoss':
@@ -1203,6 +1293,7 @@ class Room:
   if self.paused_at is not None: return
   self.scare_tick(t); self.santa_tick(t); self.gift_rain_tick(t); self.krampus_tick(t,dt); self.effects=[e for e in self.effects if t<e[3]+.8]; self.sfx=[e for e in self.sfx if t<e[6]+SFX_LIFETIME]
   if self.phase=='contest' and self.game=='gifts': self.tick_belts(dt)
+  if self.phase=='contest' and self.game in ('cookies','gifts') and self.paused_at is None: self.fill_orders()  # late joiners get more orders
   if self.tosses: self.toss_tick(t)
   # Spatial hash reduces projectile hit checks from all players to nearby cells.
   cells={}
@@ -1244,6 +1335,11 @@ class Room:
   if self.game in ('race','quiz'): return {p.id:[p.checkpoint,p.answered,p.answer] for p in ps}
   if self.game=='sleigh' and self.phase in ('contest','results'): return {p.id:[p.checkpoint,p.place,round(max(0.,p.boost_until-t),2)] for p in ps}
   if self.game=='treetoss' and self.phase in ('contest','results'): return {p.id:[p.best,p.throws,int(p.charge_at is not None)] for p in ps}
+  if self.game=='cookies' and self.phase=='contest':
+   # Own trays: [oven 0..2, dough 0..1, shape 0..2, seconds in the oven]; only bakers with trays.
+   trays={}
+   for q in self.trays: trays.setdefault(q[1],[]).append([OVENS.index(q[2]),BAKERY['doughs'].index(q[3]),BAKERY['shapes'].index(q[4]),round(max(0.,t-q[5]),1)])
+   return trays
   if self.game=='snowman' and self.phase in ('contest','results'):
    built={}
    for s in self.snowmen:
@@ -1261,7 +1357,7 @@ class Room:
   reveal=None
   if self.game=='quiz' and self.quiz_order and (self.phase=='contest' and self.quiz_index>0 or self.phase=='results'):
    i=min(4,self.quiz_index-1 if self.phase=='contest' else 4); q=self.quiz_order[i]; c=self.quiz_correct(q); reveal={'index':i,'choice':c,'answer':self.quiz_answers(q)[c]}
-  return {'t':'state','room':self.code,'host':self.host,'duration':self.duration,'phase':self.phase,'game':self.game,'round':self.round+1,'rounds':self.duration//5,'remaining':seconds_left(end_us,t_us),'phaseRemaining':seconds_left(self._round_end_us,t_us) if self.phase not in ('lobby','final') else 0,'p':[p.data(t) for p in self.players.values()],'shots':[[s[0],round(s[2],2),round(s[3],2),round(s[4],2),s[8]] for s in self.projectiles],'stars':self.stars,'result':self.last_result,'events':self.events,'eventSeq':self.event_seq,'paused':self.paused_at is not None,'locked':self.locked,'mode':self.mode,'playlist':self.playlist,'weather':self.weather,'modifier':self.modifier,'quiz':question,'quizReveal':reveal,'props':self.props if self.phase in ('lobby','free') else [],'finalResults':self.final_results if self.phase=='final' else [],'ornaments':self.ornaments if self.phase=='contest' and self.game=='tree' else [],'belt':[[q[0],q[1],round(q[2],2),q[3],q[4]] for q in self.belt_items] if self.phase=='contest' and self.game=='gifts' else [],'treeDecorations':self.tree_decorations if self.game=='tree' and self.phase in ('contest','results') else [],'treeProgress':min(72,self.tree_count) if self.game=='tree' and self.phase in ('contest','results') else 0,'confetti':[[eid,x,z,round(max(0,t-born),2)] for eid,x,z,born in self.effects if t<born+.8],'toyLoot':self.toys if self.toy_allowed() else [],'pads':BOUNCE_PADS if self.chaos_allowed() else [],'sfx':[e[:6] for e in self.sfx if 0<=t<e[6]+SFX_LIFETIME],'chat':self.chat[-60:],'voiceActive':[q.player.id for q in self.voice_peers.values() if q.player.online and now()<q.last+.5],'progress':self.progress_data(t),'go':round(max(0.,self.race_go()-(t if self.paused_at is None else self.paused_at)),2) if self.phase=='contest' and self.game=='sleigh' else 0,'tosses':[[q[0],q[1],q[2],q[3],q[4],q[5],round(max(0.,t-q[6]),2),round(q[7],2),q[8],q[9]] for q in self.tosses] if self.phase=='contest' and self.game=='treetoss' else [],'santa':round(t-self.santa_flight,2) if self.santa_flying(t) else None,'teamMode':self.team_mode,'teams':self.team_rows(),'teamRound':self.team_round if self.phase in ('results','final') else [],'finalTeams':self.final_teams if self.phase=='final' else [],'krampus':self.krampus_data(t),'stretch':self.stretch,'snowmen':self.snowmen_data() if self.game=='snowman' and self.phase in ('contest','results') else [],'ceremony':self.ceremony_data(t)}
+  return {'t':'state','room':self.code,'host':self.host,'duration':self.duration,'phase':self.phase,'game':self.game,'round':self.round+1,'rounds':self.duration//5,'remaining':seconds_left(end_us,t_us),'phaseRemaining':seconds_left(self._round_end_us,t_us) if self.phase not in ('lobby','final') else 0,'p':[p.data(t) for p in self.players.values()],'shots':[[s[0],round(s[2],2),round(s[3],2),round(s[4],2),s[8]] for s in self.projectiles],'stars':self.stars,'result':self.last_result,'events':self.events,'eventSeq':self.event_seq,'paused':self.paused_at is not None,'locked':self.locked,'mode':self.mode,'playlist':self.playlist,'weather':self.weather,'modifier':self.modifier,'quiz':question,'quizReveal':reveal,'props':self.props if self.phase in ('lobby','free') else [],'finalResults':self.final_results if self.phase=='final' else [],'ornaments':self.ornaments if self.phase=='contest' and self.game=='tree' else [],'belt':[[q[0],q[1],round(q[2],2),q[3],q[4],q[5]] for q in self.belt_items] if self.phase=='contest' and self.game=='gifts' else [],'treeDecorations':self.tree_decorations if self.game=='tree' and self.phase in ('contest','results') else [],'treeProgress':min(72,self.tree_count) if self.game=='tree' and self.phase in ('contest','results') else 0,'confetti':[[eid,x,z,round(max(0,t-born),2)] for eid,x,z,born in self.effects if t<born+.8],'toyLoot':self.toys if self.toy_allowed() else [],'pads':BOUNCE_PADS if self.chaos_allowed() else [],'sfx':[e[:6] for e in self.sfx if 0<=t<e[6]+SFX_LIFETIME],'chat':self.chat[-60:],'voiceActive':[q.player.id for q in self.voice_peers.values() if q.player.online and now()<q.last+.5],'progress':self.progress_data(t),'go':round(max(0.,self.race_go()-(t if self.paused_at is None else self.paused_at)),2) if self.phase=='contest' and self.game=='sleigh' else 0,'tosses':[[q[0],q[1],q[2],q[3],q[4],q[5],round(max(0.,t-q[6]),2),round(q[7],2),q[8],q[9]] for q in self.tosses] if self.phase=='contest' and self.game=='treetoss' else [],'santa':round(t-self.santa_flight,2) if self.santa_flying(t) else None,'teamMode':self.team_mode,'teams':self.team_rows(),'teamRound':self.team_round if self.phase in ('results','final') else [],'finalTeams':self.final_teams if self.phase=='final' else [],'krampus':self.krampus_data(t),'stretch':self.stretch,'snowmen':self.snowmen_data() if self.game=='snowman' and self.phase in ('contest','results') else [],'ceremony':self.ceremony_data(t),'orders':self.orders if self.game in ('cookies','gifts') and self.phase=='contest' else []}
 
 async def send(ws,obj):
  if not ws.closed: await ws.send_str(json.dumps(obj,separators=(',',':'),ensure_ascii=False))

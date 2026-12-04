@@ -18,15 +18,36 @@ for k,x,col in [('bakery',-34,'#b77754'),('factory',34,'#478e82')]:
  for q in [-1,1]:wall(x+q*7.25,z+12,9.5,.6,h,col)
 for k,x,z,w,d,h,col in [('marketWest',-42,14,10,7,4.4,'#a86754'),('marketEast',44,11,10,7,4.4,'#a07b8a'),('lodgeWest',-15,-37,10,9,5,'#b68b65'),('lodgeEast',15,-37,10,9,5,'#b4785b'),('forestHut',-52,38,10,9,4.8,'#a67257'),('northHut',55,-42,10,8,4.6,'#557c77')]:
  layout['buildings'].append([k,x,z,w,d,h,col,False]);wall(x,z,w,d,h,col)
-# Factory: two walk-around conveyor lanes; two packing benches, three sorting bays.
+# Factory (rc.13 workshop): two walk-around conveyor lanes bring four kinds of toys, some of
+# them broken. A repair bench between the belts, three packing tables with red, green
+# and blue paper (the prop colour is the paper), three sorting bays by colour.
 for i,z in enumerate([-29,-21]):
  layout['belts'].append([i,34,z,16,1.6]);prop(34,z,16,1.6,1.05,'#344e5b','belt')
-for x in [25,43]:prop(x,-34,2,2,1.5,'#b77a48','wrapper')
-station('wrap',28,-34,2.1,'Verpacken West');station('wrap2',40,-34,2.1,'Verpacken Ost')
+for x,z,c in [(25,-34,'#d64c55'),(34,-35.6,'#3f9d6f'),(43,-34,'#4a86d1')]:prop(x,z,2,2,1.5,c,'wrapper')
+station('wrap_red',28,-34,2.1,'Rotes Papier');station('wrap_green',34,-33.2,2.1,'Grünes Papier');station('wrap_blue',40,-34,2.1,'Blaues Papier')
 for x,c in [(26,'red'),(34,'green'),(42,'blue')]:station('delivery_'+c,x,-16,1.7,{'red':'Rote Lieferung','green':'Grüne Lieferung','blue':'Blaue Lieferung'}[c])
-# Bakery working area: visible counters beside reachable floor points.
-for x,kind,col in [(-42,'ingredients','#b7814b'),(-34,'oven','#915e4d'),(-26,'counter','#a77c51')]:prop(x,-28,3.8,2,1.5,col,kind)
-station('flour',-42,-25,2.1,'Zutaten');station('oven',-34,-25,2.1,'Backofen');station('cookies',-26,-25,2.1,'Plätzchen-Abgabe')
+# The repair bench stands between the belts and can be used from both sides.
+prop(34,-25,3.2,1.2,1,'#8c6a4f','workbench');station('repair',34,-26.9,1.6,'Werkbank');station('repair2',34,-23.1,1.6,'Werkbank')
+# Bakery (rc.13 Backstube): two doughs by the west wall, a cutting table with three cutters
+# in the middle, three ovens along the back wall, icing and sprinkles by the east wall and
+# two counters beside the door. Recipe numbers live in layout['bakery'].
+prop(-44.4,-25,2,7.5,1.1,'#b7814b','ingredients');station('flour',-41.6,-27.6,2.1,'Butterteig');station('spice',-41.6,-22.4,2.1,'Lebkuchenteig')
+prop(-34,-26,4.6,1.6,1,'#a77c51','cutter')
+station('cut_star',-37.9,-26,1.7,'Stern-Ausstecher');station('cut_heart',-34,-23.4,1.7,'Herz-Ausstecher');station('cut_tree',-30.1,-26,1.7,'Tannen-Ausstecher')
+for i,x in enumerate([-42,-34,-26]):prop(x,-35.2,3.8,2,1.5,'#915e4d','oven');station('oven' if i==0 else f'oven{i+1}',x,-32.3,2.1,f'Ofen {i+1}')
+prop(-23.6,-25,2,7.5,1.1,'#c98f9b','decor');station('icing',-26.4,-27.6,2.1,'Zuckerguss');station('sprinkles',-26.4,-22.4,2.1,'Streusel')
+for k,x,n in [('cookies',-41,'Abgabe West'),('cookies2',-27,'Abgabe Ost')]:prop(x,-14.6,5,1.4,1.1,'#a77c51','counter');station(k,x,-17.2,2.1,n)
+# Bake times in seconds after the tray goes in: from `pale` it can come out (light), from
+# `golden` it is perfect, from `burnt` it is burnt. Points per cookie by quality, +decorated
+# with a topping, + order bonus (golden/pale) for a cookie that matches an open order.
+layout['bakery']={'doughs':['butter','ginger'],'shapes':['star','heart','tree'],'toppings':['icing','sprinkles'],
+ 'cut':.6,'decorate':.6,'pale':4,'golden':6.5,'burnt':11,'trays':2,'orders':3,'perPlayers':12,'maxOrders':8,
+ 'points':{'pale':8,'golden':15,'burnt':3},'decorated':5,'order':20,'orderPale':10}
+# Toys on the belts: kind and a `broken` share. A broken toy is fixed at a bench first
+# (`repair` seconds, `fixed` points). Packing takes `wrap` seconds; a gift in the right bay
+# brings `points`, a gift that matches an open wish (kind and paper) `wish` more.
+layout['factory']={'kinds':['teddy','train','robot','rocket'],'papers':{'wrap_red':'red','wrap_green':'green','wrap_blue':'blue'},
+ 'broken':.15,'repair':1.5,'wrap':1.5,'points':25,'wish':15,'fixed':5,'wishes':3,'perPlayers':12,'maxWishes':8}
 station('tree',0,0,6.7,'Weihnachtsbaum');prop(0,0,8.2,8.2,2,'#59775e','treebase')
 station('snowpile',-48,25,3,'Schnee');station('snowman',-20,34,3.1,'Herr Frost');prop(-20,34,1.8,1.8,3.4,'#eef5ff','snowman')
 station('chaos',10,8,2.5,'Geschenkekiste');prop(10,8,1.5,1.5,.95,'#b77a4b')

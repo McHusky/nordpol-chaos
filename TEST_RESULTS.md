@@ -1,46 +1,84 @@
-# Testprotokoll – 1.0.0-rc.12 Siegerehrung & Schneemann
+# Testprotokoll – 1.0.0-rc.13 Backstube & Werkstatt
 
-Lokaler Lauf am 04.12.2026 unter Windows 11 (Python 3.13, Node 24, Playwright 1.57.0 mit dem mitgelieferten Chromium, Babylon.js 9.38.0 lokal vendort). Netzwerk-, Last- und Browsertests liefen wie in der CI gegen frisch gestartete Server (`MAX_ROOMS=1`). GitHub Actions für den rc.12-Pull-Request, das Docker-Image und Unraid sind zum Zeitpunkt dieses Protokolls nicht geprüft.
+Lokaler Lauf am 04.12.2026 unter Windows 11 (Python 3.13, Node 24, Playwright 1.57.0 mit dem mitgelieferten Chromium, Babylon.js 9.38.0 lokal vendort). Netzwerk-, Last- und Browsertests liefen wie in der CI gegen frisch gestartete Server. GitHub Actions für den rc.13-Pull-Request, das Docker-Image und Unraid sind zum Zeitpunkt dieses Protokolls nicht geprüft.
 
 ## Lokale Ergebnisse
 
-- Python: **175/175** (137 bisherige plus 38 neue in `tests/test_rc12.py`), `tests/clock_boundaries.py` bestanden (175 Tests bei 50 ungünstigen Uhrwerten). Neu geprüft:
-  - Siegerehrung: Start bei Zeitablauf und bei „Beenden“, Ereignis vor der Teamansage, jeder Schritt genau einmal zu seinem Zeitpunkt (Grenze exakt), verpasste Schritte in Reihenfolge, Pokale und Fanfaren, Stufenhöhen und Blickrichtung.
-  - Podest: Gleichstände mit Wettkampf-Rangfolge, höchstens zwei Wichtel pro Stufe, Offline-Gewinner nur genannt, ohne Punkte kein Podest, 100 Wichtel finden freie Plätze im Publikum (nicht blockiert, Abstand, Beste vorne), Gewinner bis zum Ende der Ehrung eingefroren.
-  - Ehrungen: Bestwert (max/min), Gleichstände, Einheiten, deutsches Komma, höchstens vier Namen, Zählung der Statistiken, Pause verschiebt die Rundenzeit.
-  - Bewertung: nur im Finale, nur ganze Zahlen 1–5, nur gespielte Disziplinen, Abklingzeit als Endzeitpunkt, letzte Stimme zählt, Durchschnitt.
-  - Schneemann: Tiefschnee (Platz, Wege, Eis, Häuser), Wachstum genau nach Strecke, kein Wachstum auf Wegen, Höchstgröße, Tempoabzug, Fuß abstellen (Mindestgröße, Abstand, Weg, Wand, Kartenrand, Höchstzahl), Stapelregeln, Reichweite, Punkte für alle Beteiligten, Riesenschneemann mit Ansage und Schlussspurt, Deko, Snapshot, Ablegen und Rundenwechsel.
-  - Gleiche Zahlen wie im Browser: Schnee-Raster (2015 von 2520 Punkten), Ablauf der Ehrung, Weltdaten.
-- JavaScript: **83/83** (74 bisherige plus 9 neue in `tests/festive.test.js`): Schneeregeln und Zeitplan wie in `server.py`, Podest begehbar, Banner-Texte je Schritt, Kamerafahrt immer über dem Publikum, Feuerwerk deterministisch, über dem Baum und höchstens 120 Funken je Farbe (Puffer 200), jede Rakete knallt genau einmal, Schneemann-Teile je Größe und Deko, Hinweise mit derselben Reichweite wie der Server, neue Sounds unter 0,5 s, neue HUD-Elemente und weiterhin 19 Tastenbelegungen.
-- `festive_network.py` (neu, echte WebSockets): Schneekugel anfangen und rollen, gemeinsame Schneemänner im Snapshot, Ablegen, Podest nach „Beenden“, Gewinner bleibt trotz Eingabe stehen, Pokal, ungültige und gültige Bewertungen, Export mit Podest, Ehrungen und Bewertungen: bestanden.
-- `release_network.py`, `world_network.py`, `nordwiese_network.py`, `social_network.py`, `chaos_network.py`, `team_network.py`: bestanden.
-- `chaos_load.py`: 100 Clients, 6 s, min./Median 49/49 Snapshots, Median-Intervall 134 ms, 93,86 MB, alle erwarteten Soundereignisse.
-- `compression_load.py --seconds 10` (wie in der CI): 99 Gzip- und 1 Legacy-Client, min./Median 80/80 Snapshots, Median 138 ms, p95 155 ms; 164,26 MB dekodiert gegenüber 49,25 MB übertragen (70,0 % weniger).
-- Gegenprobe, weil die Intervalle über dem rc.11-Protokoll lagen: abwechselnd rc.11 (`c991cfb`) und rc.12 auf derselben Maschine. `chaos_load.py`: rc.11 134 und 114 ms, rc.12 113 und 135 ms. `compression_load.py`: rc.11 112 und 137 ms, rc.12 109 und 138 ms. Beide Versionen schwanken gleich stark; rc.12 ist nicht langsamer.
-- `voice_load.py`: 100 Spiel- und 100 Voice-Verbindungen, Audioframes min./Median 596/681, mindestens 34 Spiel-Snapshots, Median 117 ms.
-- `world_load.py`: Baum min./Median 66/66 Snapshots, Median 111 ms, max. 157 ms; Fabrik 63/63, Median 137 ms, max. 162 ms.
-- `load_test.py --seconds 30` gegen einen frisch gestarteten Server: bestanden; min./Median 234/238 Snapshots je Client, 404,24 MB, Host-Intervall Median 136 ms, max. 159 ms (rc.11: 136 ms).
-- `sfx_browser.py`: alle 27 Effekte bestanden (24 bisherige plus Fanfare, Feuerwerk, Kugel aufsetzen).
-- `browser_smoke.py` (Babylon): **zuerst gescheitert, nach Korrektur bestanden (1 von 1)**, 6 FPS. Der Test wartet nach „Beenden“ 20 Sekunden auf „Neue Partie vorbereiten“; das Ergebnisfenster war aber während der 26-sekündigen Siegerehrung ausgeblendet. Das war ein echter Rückschritt für den Gastgeber, kein Testfehler. Der Knopf steht jetzt während der Ehrung im Banner. Ein weiterer Lauf scheiterte nur, weil der Server nicht frisch gestartet war (`MAX_ROOMS=1`, Raum vom vorigen Lauf noch belegt).
+- **Python: 202/202.** Das sind 175 bisherige Tests und 27 neue in `tests/test_rc13.py`.
+- **`tests/clock_boundaries.py`:** bestanden, 202 Tests bei 56 ungünstigen Uhrwerten. Neu dabei sind die Backzeiten und die Arbeitszeiten an Ausstecher, Verziertisch, Werkbank und Packtisch.
+- **Neu in `tests/test_rc13.py`:**
+  - Stationen: alle im richtigen Gebäude, keine zwei mit gemeinsamer Reichweite. Die Zahlen kommen aus `world-layout.json`, die Namen sind deutsch.
+  - Backstube, Ablauf: zwei Teige, Ausstechen als Arbeit mit Zeit (Abbruch beim Weggehen), nur ausgestochener Teig in den Ofen, höchstens zwei Bleche je Bäcker.
+  - Backstube, Ofen: Backzeiten exakt an der Grenze, das älteste eigene Blech zuerst, fremde Bleche bleiben drin, eine Pause friert die Öfen ein.
+  - Backstube, Punkte: Verzierung nur einmal und nie auf verbrannten Plätzchen, Punkte für alle Fälle (bis 40), Schlussspurt verdoppelt.
+  - Bestellungen: die älteste passende zählt zuerst, Ersatz ohne Doppelte, Anzahl wächst mit der Spielerzahl, Nachfüllen für Nachzügler, Leeren beim Rundenwechsel, eigene Bleche im Snapshot.
+  - Werkstatt: Spielzeugarten und etwa 15 % kaputt (1000 Ziehungen), der Kaputt-Merker bleibt beim Aufheben erhalten, Reparatur vor dem Verpacken an beiden Werkbänken, Papierfarbe vom Tisch, Lieferung nur in der Papierfarbe, Wunschbonus, nur in der Fabrik.
+  - Wunschzettel und Snapshot: Wunschzettel wächst mit der Spielerzahl, Fließband-Zeilen mit Art und Kaputt-Merker.
+  - Drei neue Ehrungen. Dieselben Stationen im Client.
+- **JavaScript: 98/98.** Das sind 83 bisherige Tests und 15 neue in `tests/workshop.test.js`:
+  - Stationen und Zahlen wie in `server.py`.
+  - Jeder Gegenstand, den der Server ausgibt (70 Varianten), wird gelesen, zurückgeschrieben und hat ein Modell.
+  - Backzeiten an der Grenze, Ofenauslastung, Punkte wie auf dem Server (40, 18 und 3).
+  - Nächste Station passend zur Bestellung. „[ E ]“ erscheint nur innerhalb der Server-Reichweite (r − 0,05), an acht Stationen geprüft.
+  - Hinweise und HUD-Zeilen.
+  - Modelle endlich und unter 2000 Ecken je Gegenstand.
+  - Fabrikwichtel legen auf und fangen ab, ohne im Weg zu stehen.
+  - Neue Sounds unter 0,5 s. Versionsangaben in `VERSION`, `package.json` und `index.html` stimmen überein.
+- **`workshop_network.py`** (neu, echte WebSockets), bestanden. Geprüft:
+  - Gleiche Bestellungen bei Gastgeber und Gast.
+  - Ausstechen mit Arbeitszeit, zwei Bäcker an einem Ofen.
+  - Pause hält das Blech an, ein rohes Blech bleibt drin, goldbraunes Blech herausnehmen.
+  - Verzieren, Bestellung mit 40 Punkten, Ereignis und Glocke.
+  - Kaputtes Spielzeug vom Band, kein Verpacken ohne Reparatur, Werkbank +5.
+  - Blaues Papier, falsche Zone abgelehnt, Wunsch erfüllt (+15).
+- **`world_network.py`:** auf die neuen Fließband-Zeilen und Packtische umgestellt, mit derselben Abdeckung (Aufnehmen vom laufenden Band, Verpacken mit Zeit, richtige Zone). Bestanden.
+- `release_network.py`, `nordwiese_network.py`, `festive_network.py`, `social_network.py`, `chaos_network.py`, `team_network.py`: bestanden.
+- `chaos_load.py`: 100 Clients, 6 s, min./Median 50/50 Snapshots, Median-Intervall 112 ms, 93,53 MB, alle erwarteten Soundereignisse.
+- `compression_load.py --seconds 10` (wie in der CI): 99 Gzip- und 1 Legacy-Client, min./Median 81/82 Snapshots, Median 116 ms, p95 155 ms; 161,76 MB dekodiert gegenüber 48,68 MB übertragen (69,9 % weniger).
+- `voice_load.py`: 100 Spiel- und 100 Voice-Verbindungen, Audioframes min./Median 596/681, mindestens 36 Spiel-Snapshots, Median 107 ms.
+- `world_load.py` (jetzt mit Bäckerei):
+  - Baum: min./Median 66/66 Snapshots, Median 112 ms, max. 154 ms.
+  - Fabrik: 64/64, Median 136 ms, max. 158 ms.
+  - Bäckerei mit 100 Bots, 200 Blechen und 8 Bestellungen: 64/64, Median 136 ms, max. 159 ms.
+- `load_test.py --seconds 30` gegen einen frisch gestarteten Server: bestanden. Min./Median 233/237 Snapshots je Client, 402,94 MB, Host-Intervall Median 137 ms, max. 162 ms (rc.12: 136 ms).
+- `sfx_browser.py`: alle 30 Effekte bestanden (27 bisherige plus Blech, Bestellglocke, Reparatur).
+- **`browser_smoke.py` (Babylon): zuerst gescheitert, nach Korrektur bestanden (1 von 1).**
+  - Ursache: Der Test sucht im Aufgabenfeld der Geschenkefabrik das Wort „Fließband“. Im neuen Panel stand nur „Band“.
+  - Korrektur: Das Panel sagt jetzt wieder „Fließband“. `workshop.test.js` hält das fest. Der Smoke-Test wurde nicht geändert.
 - `voice_browser.py`: bestanden (Mikrofon-Worklet, 57 weitergeleitete Frames, Stummschalten einzeln und alle).
-- `python -m compileall`, `node --check` aller Client-Module einschließlich `festive.js`, `validate_template.py`: bestanden.
+- `python -m compileall`, `node --check` aller Client-Module einschließlich `workshop.js`, `validate_template.py`: bestanden.
 
-## Sichtprüfung (neu in rc.12)
+## Sichtprüfung (neu in rc.13)
 
-Babylon.js mit Grafikkarte im Browserfenster der Desktop-App (1280 × 760), Grafik „Mittel“, 6–11 Bots über WebSockets, 240 FPS (Bildratenbremse):
+Babylon.js mit Grafikkarte im Browserfenster der Desktop-App, 12 Bots über WebSockets, an die Stationen gestellt:
 
-- **Siegerehrung:** Publikum in Reihen vor dem Podest, Banner oben, Gewinner mit Goldpokal, Weihnachtsmann jubelt daneben, Kamerafahrt zu jedem Platz, Feuerwerk über dem Baum, danach Gesamtwertung mit Ehrungen und Sternebewertung (eigene Stimme und Bot-Stimmen gezählt).
-- Dabei gefunden und behoben: Die erste Kameraposition lag zu tief, das Publikum verdeckte das Podest. Namensschilder der Gewinner fehlten (die Sichtprüfung lief durch die eigene Stufe). Das Feuerwerk platzte hinter dem 11 m hohen Baum und war zu klein; jetzt höher, größer, dichter, und die Kamera schaut am Ende hinauf. Das Banner verdeckte anfangs das Podest und wanderte nach oben.
-- **Schneemann:** fertige Schneemänner mit Gesicht, Knöpfen, Armen, Nase, Hut und Schal; Riesenschneemann; Bots rollen wachsende Kugeln vor sich her; Hinweise im HUD.
-- **Kompatibilitätsrenderer** (Chromium ohne WebGL): Schneemänner, Podest, Pokal in der Hand und beide Banner-Knöpfe, keine Fehler in der Konsole.
+- **Backstube:**
+  - Drei Öfen mit Feuerschein, Rauch über verbrannten Blechen.
+  - Ausstechtisch mit Formen, Teigschüsseln, Verziertisch.
+  - Wichtel mit Teigkugel oder Blech in der Hand.
+  - HUD mit Bestellungen und Schritt-Hinweis.
+- **Werkstatt:** Bänder mit allen vier Spielzeugarten, kaputtes Spielzeug raucht, NPC-Wichtel legen auf, Werkbank zwischen den Bändern, Geschenke in drei Papierfarben, Wunschzettel im HUD.
+- **Dabei gefunden und behoben:**
+  - Die Nudelhölzer standen senkrecht und liegen jetzt flach.
+  - Der Feuerschein war zu hell und zu gelb; jetzt ist er kleiner und orange.
+  - Der Rauch war zu dunkel und kaum zu sehen; jetzt ist er heller, größer und hat zwei Wolken.
+  - Die Werkbank stand zuerst an der Ostwand und blockierte dort die Kameraprüfung aus `quality.test.js`. Sie steht jetzt zwischen den Bändern, der Test ist unverändert.
+- **Kompatibilitätsrenderer** (Chromium ohne WebGL): Backstube und Werkstatt mit Stationsschildern, Spielzeug auf dem Band, „Roboter · kaputt“ als Ziel, Bestellungen und Wunschzettel im HUD, keine Fehler in der Konsole.
 
 ## Offen und Freigabegrenzen
 
-- **GitHub Actions, Docker-Image und Unraid für rc.12 sind noch nicht gelaufen.** Bitte vor dem Unraid-Update den Lauf auf `main` abwarten.
-- **Spielgefühl des neuen Schneemanns:** Wachstum (in der Simulation etwa 7,5 s Rollen von Ø 60 auf Ø 150 cm), Tempoabzug und Punkte im Vergleich zu anderen Disziplinen sind nur mit Bots geprüft. Ob 250 Sekunden Bauen mit vielen Leuten Spaß machen, muss eine echte Runde zeigen.
-- **Siegerehrung mit vielen echten Spielern:** Die Aufstellung von 100 Wichteln ist per Unit-Test geprüft, im Bild nur mit bis zu 12. Hörtest von Fanfare und Feuerwerk offen.
-- Firefox und Safari nicht geprüft. 100 echte Spieler bleiben offen.
-- `ui_isolated.py` wurde nicht ausgeführt (fester Linux-Pfad zu Chromium im Skript); er ist auch nicht Teil der CI.
+- **GitHub Actions, Docker-Image und Unraid für rc.13 sind noch nicht gelaufen.** Bitte vor dem Unraid-Update den Lauf auf `main` abwarten.
+- **Spielgefühl:** Backzeiten (4 / 6,5 / 11 s), Bestellbonus, Anteil kaputter Spielzeuge und Wunschbonus sind nur mit Bots und Tests geprüft. Ob Backstube und Werkstatt gegenüber den anderen Disziplinen fair punkten, muss eine echte Runde zeigen.
+- **Viele echte Spieler:** 100 Wichtel in der Bäckerei sind im Lasttest geprüft, im Bild nur mit bis zu 12.
+- Hörtest der neuen Sounds offen. Firefox und Safari nicht geprüft. 100 echte Spieler bleiben offen.
+- `ui_isolated.py` ist nicht Teil der CI. Mit dem mitgelieferten Chromium bricht es schon beim Laden ab („Failed to resolve module specifier ./input.js“). Das Skript ist seit rc.8 veraltet; `input.js` kam mit Commit `17337d4`. Das Spielzeugformat darin ist trotzdem aktualisiert.
+
+## Frühere Freigabe: rc.12 (04.12.2026)
+
+- Lokal unter Windows 11: Python 175/175, JavaScript 83/83, alle Netzwerk-, Last- und Browsertests bestanden (`browser_smoke.py` nach Korrektur 1 von 1).
+- Sichtprüfung mit Grafikkarte: Siegerehrung mit Podest, Kamerafahrt und Feuerwerk, Schneemänner.
+- GitHub Actions nach dem Merge von Pull Request #8 (Merge-Commit `de05320`, Lauf [47378181719](https://github.com/McHusky/nordpol-chaos/actions/runs/47378181719)): grün, `latest` veröffentlicht. Laut Rückmeldung auf dem Unraid-Server aktualisiert und läuft.
+- Rollback-Ziel für rc.13: `ghcr.io/mchusky/nordpol-chaos:sha-de0532018a7f86ba785207ce822f8eeeeacdbb22`.
 
 ## Frühere Freigabe: rc.11 (03.12.2026)
 
