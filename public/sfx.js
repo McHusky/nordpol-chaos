@@ -33,6 +33,11 @@ export const SFX_PRESETS=Object.freeze({
  fanfare:[['sawtooth',392,392,.13,.045,0],['sawtooth',523,523,.13,.045,.12],['sawtooth',659,659,.13,.045,.24],['sawtooth',784,784,.42,.05,.36],['square',1047,1047,.4,.022,.38],['triangle',523,523,.42,.05,.38]],
  firework:[['noise',3000,600,.12,.12,0],['sine',180,60,.3,.1,0],['noise',6000,4000,.45,.035,.1],['triangle',2600,2200,.08,.02,.2],['triangle',3100,2800,.08,.02,.32]],
  snowstack:[['noise',700,200,.16,.09,0],['sine',150,70,.2,.1,0],['noise',1600,900,.1,.04,.05]],
+ // rc.13 Backstube & Werkstatt: a baking tray going into or out of the oven (metal clank), the
+ // little shop bell for a fulfilled order or wish, two hammer taps at the repair bench.
+ clank:[['square',520,380,.08,.05,0],['noise',2600,900,.1,.06,0],['triangle',1240,1180,.2,.03,.02]],
+ order:[['sine',1760,1755,.32,.07,0],['sine',2637,2630,.22,.03,0],['sine',2093,2090,.32,.06,.16],['sine',3136,3130,.2,.025,.16]],
+ repair:[['noise',1800,600,.05,.08,0],['square',300,200,.05,.04,0],['noise',1900,650,.05,.08,.15],['square',320,210,.05,.04,.15],['triangle',900,1250,.14,.03,.3]],
 });
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function spatialMix(x,z,listener,yaw=0){

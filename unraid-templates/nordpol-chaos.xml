@@ -9,7 +9,7 @@
   <Privileged>false</Privileged>
   <Support>https://github.com/McHusky/nordpol-chaos/issues</Support>
   <Project>https://github.com/McHusky/nordpol-chaos</Project>
-  <Overview>Nordpol Chaos ist ein selbst hostbares 3D-Weihnachts-Partyspiel im Browser für bis zu 100 Spieler pro Raum. Elf Minispiele (darunter Rentierschlitten-Rennen und Tannenbaum-Weitwurf), ein Weihnachtsmann mit Rentierschlitten, Siegerehrung auf dem Podest mit Feuerwerk, auswählbare Rundenpläne, Raumcodes, Pausen, Ergebnisexport und wählbare Spielzeiten von 30, 60, 120 oder 240 Minuten. Release-Kandidat für private Tests im LAN. Sprachchat und Textchat im Raum, 12 Emotes, Spielzeugwaffen und zufällige Outfits. Mikrofon erfordert HTTPS. Kein Appdata-Verzeichnis erforderlich; laufende Partien gehen beim Neustart verloren.</Overview>
+  <Overview>Nordpol Chaos ist ein selbst hostbares 3D-Weihnachts-Partyspiel im Browser für bis zu 100 Spieler pro Raum. Elf Minispiele (darunter Rentierschlitten-Rennen, Tannenbaum-Weitwurf, eine Backstube mit Bestellungen und eine Werkstatt mit Wunschzettel), ein Weihnachtsmann mit Rentierschlitten, Siegerehrung auf dem Podest mit Feuerwerk, auswählbare Rundenpläne, Raumcodes, Pausen, Ergebnisexport und wählbare Spielzeiten von 30, 60, 120 oder 240 Minuten. Release-Kandidat für private Tests im LAN. Sprachchat und Textchat im Raum, 12 Emotes, Spielzeugwaffen und zufällige Outfits. Mikrofon erfordert HTTPS. Kein Appdata-Verzeichnis erforderlich; laufende Partien gehen beim Neustart verloren.</Overview>
   <Category>GameServers:</Category>
   <WebUI>http://[IP]:[PORT:8080]/</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/McHusky/nordpol-chaos/main/unraid-templates/nordpol-chaos.xml</TemplateURL>

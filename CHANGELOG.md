@@ -1,3 +1,57 @@
+# 1.0.0-rc.13 - Backstube & Werkstatt
+
+Rückmeldung zu rc.12: „Läuft super. Mach bitte mit den nächsten Patches weiter.“ Als Nächstes stand im Übergabedokument: Bäckerei und Fabrik bekommen echte Spieltiefe, mehr Stationen gegen Gedränge bei vielen Wichteln und arbeitende NPC-Wichtel.
+
+- **Plätzchen backen (neue Regeln):**
+  - Vorher: Zutaten holen, 2 Sekunden am einzigen Ofen stehen, abgeben, 15 Punkte.
+  - Jetzt der Ablauf: Butter- oder Lebkuchenteig holen. An einem von drei Ausstechern Stern, Herz oder Tanne ausstechen (0,6 s). Dann das Blech in einen von drei Öfen schieben. Das Blech backt von selbst weiter, man muss nicht danebenstehen.
+  - Backzeiten: ab 4 s hell, ab 6,5 s goldbraun, ab 11 s verbrannt. Zu früh herausgenommen gibt helle Plätzchen, zu spät verbrannte.
+  - Jeder Bäcker hat höchstens zwei Bleche gleichzeitig im Ofen und kann nur seine eigenen herausnehmen.
+  - Verzieren mit Zuckerguss oder Streuseln dauert 0,6 s. Verbrannte Plätzchen lassen sich nicht verzieren.
+  - Punkte an zwei Abgaben: goldbraun 15, hell 8, verbrannt 3, verziert +5.
+  - **Bestellungen:**
+    - Es sind immer Bestellungen offen: 3 Stück, mit 12 Wichteln 4, dann eine mehr je weitere 12 Wichtel, höchstens 8. Zwei gleiche gibt es nie gleichzeitig.
+    - Eine Bestellung erfüllt, wer Teig, Form und Verzierung genau trifft. Das bringt +20 (goldbraun) oder +10 (hell). Verbrannte Plätzchen erfüllen keine Bestellung.
+    - Die älteste passende Bestellung zählt zuerst, danach kommt sofort eine neue. Höchstens 40 Punkte pro Blech.
+  - **Hinweise und HUD:**
+    - Die Hinweise führen Schritt für Schritt zur nächsten Station, passend zur ältesten offenen Bestellung.
+    - Ein kurzer Ton erklingt, sobald ein eigenes Blech goldbraun ist.
+    - Das HUD zeigt die offenen Bestellungen (✓ heißt: passt zu dem, was du trägst) und die eigenen Bleche mit Restzeit.
+- **Geschenkefabrik (neue Regeln):**
+  - Vorher: Spielzeug in drei Farben, zwei Packtische, Lieferung in die Zone mit der Farbe des Spielzeugs.
+  - Spielzeug: vier Arten mit eigenen Modellen (Teddy, Eisenbahn, Roboter, Rakete).
+  - Kaputtes Spielzeug: 15 % sind kaputt (lose Feder, Rauch, das Spielzeug wackelt). Es muss zuerst an eine der zwei Werkbänke zwischen den Bändern (1,5 s, +5).
+  - Verpacken: drei Packtische mit rotem, grünem und blauem Papier (1,5 s). Der Tisch bestimmt die Papierfarbe, geliefert wird in die Zone dieser Farbe (25 Punkte).
+  - **Wunschzettel:** Offene Wünsche wie „Roboter in Blau“ bringen +15. Ihre Anzahl wächst mit der Spielerzahl wie bei den Bestellungen.
+- **Mehr Stationen für viele Wichtel:**
+  - Bäckerei: vorher 3 Stationen, jetzt 12 (2 Teige, 3 Ausstecher, 3 Öfen, 2 Verzierungen, 2 Abgaben).
+  - Fabrik: vorher 2 Packtische, jetzt 3 Packtische und 2 Werkbänke.
+  - Keine zwei Stationen teilen sich die Reichweite.
+- **Arbeitende NPC-Wichtel:** Die vier Fabrikwichtel winken nicht mehr nur. An jedem Band legt einer das nächste Spielzeug auf, ein anderer fängt am Ende auf, was niemand genommen hat. Sie bleiben Dekoration: Sie blockieren niemanden und verteilen keine Punkte.
+- **Grafik:**
+  - Neue Einrichtung in der Bäckerei: Zutatenregal mit Teigschüsseln und Mehlsäcken, Ausstechtisch mit Formen und Nudelholz, Verziertisch mit Zuckerguss, Streuseln und bunten Tuben.
+  - Drei Öfen mit Feuerschein, der heller leuchtet, je mehr Bleche drin sind. Bei verbrannten Blechen steigt Rauch auf.
+  - In der Fabrik: Werkbank mit Werkzeug und Lampe, Packtische mit Papierrollen in Rot, Grün und Blau.
+  - Gegenstände in der Hand: Teigkugel, Blech mit den passenden Plätzchen (Farbe nach Bräunung, mit Zuckerguss oder Streuseln), Spielzeug oder Geschenk in Papierfarbe.
+  - Kaputtes Spielzeug raucht und sprüht Funken.
+  - Der Kompatibilitätsrenderer ohne WebGL zeigt Spielzeug, Stationen und Hinweise ebenfalls.
+- **Sounds:** drei neue synthetische Effekte (Blech-Klappern, Bestellglocke, Reparatur), alle unter 0,5 s.
+- **Ehrungen:** drei neue Kategorien, jetzt 20: Meisterbäckerei (Bestellungen), Wunscherfüller (Wünsche), Reparatur-Genie (Reparaturen).
+- **Technik:**
+  - Neues Modul `public/workshop.js`: Gegenstände, Namen, Backzeiten, Punkte, Hinweise, HUD-Texte, Modelle und die Fabrikwichtel. Die Zahlen kommen wie in `server.py` aus `world-layout.json`.
+  - Weltdaten (`scripts/make_world.py`): neue Einrichtung und Stationen, alle Zahlen unter `bakery` und `factory`.
+  - Gegenstände sind weiterhin Zeichenketten: `dough-<teig>[-<form>]`, `cookie-<teig>-<form>-<bräunung>[-<verzierung>]`, `toy-<art>[-broken]`, `gift-<papier>-<art>`.
+  - Fließband-Zeilen im Snapshot haben zwei neue Felder (Art, kaputt). Neu ist das Snapshot-Feld `orders`, `progress` zeigt in der Bäckerei die eigenen Bleche. `Player.data()` ist unverändert.
+  - Eine Pause friert die Öfen ein.
+  - Unraid-Template: Der Beschreibungstext nennt Backstube und Werkstatt, die Einstellungen sind unverändert.
+- **Tests:**
+  - Neu: `tests/test_rc13.py` (27 Tests), `tests/workshop.test.js` (15 Tests) und `tests/workshop_network.py`. Der Netzwerktest läuft mit echten WebSockets und gehört zur CI.
+  - `world_load.py` prüft zusätzlich eine volle Bäckerei: 100 Wichtel, 200 Bleche, 8 Bestellungen.
+  - Angepasst, nicht abgeschwächt:
+    - `test_game.py`, `test_world_expansion.py` und `world_network.py` prüfen jetzt die neuen Abläufe statt der alten.
+    - `clock_boundaries.py` kennt die Backzeiten.
+    - `ui_isolated.py` nutzt das neue Spielzeugformat.
+
 # 1.0.0-rc.12 - Siegerehrung & Schneemann
 
 Rückmeldung zu rc.11: „Okay, das läuft alles super. Wie können wir das noch verbessern?“ Gewählt wurde „Siegerehrung + Schneemann“: ein richtiges Finale mit Podest und eine Schneemann-Disziplin mit Spieltiefe statt der alten Sammelschleife. Dazu kommt eine kleine Sternebewertung der Disziplinen im Finale.

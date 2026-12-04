@@ -14,14 +14,20 @@ async def main():
    ws=await session.ws_connect(app.make_url('/ws'));await ws.send_json(data);return ws,await until(ws,'welcome')
   host,h=await conn({'t':'create','name':'Host','duration':30});room=s.ROOMS[h['room']]
   clients=[(host,h)]+await asyncio.gather(*(conn({'t':'join','room':h['room'],'name':f'Bot {i}'}) for i in range(99)))
-  room.mode='custom';room.playlist=['tree','gifts'];room.start(30)
-  for game,elapsed in [('tree',31),('gifts',331)]:
+  room.mode='custom';room.playlist=['tree','gifts','cookies'];room.start(30)
+  for game,elapsed in [('tree',31),('gifts',331),('cookies',631)]:
    room._started_us=s.clock_us(s.now()-elapsed);room.update_phase(s.now());assert room.game==game and room.phase=='contest'
    if game=='tree': assert len(room.ornaments)==120
    if game=='gifts':
     # Put bots in legal walking lanes near the factory. They still send only normal controls.
     for i,(_,w) in enumerate(clients):
      p=room.players[w['id']];p.x,p.z=27+(i%15),(-27.5 if i%2 else -19.3)
+   if game=='cookies':
+    # rc.13: a full bakery, two trays per baker in the three ovens and the longest order list.
+    assert len(room.orders)==s.BAKERY['maxOrders'],room.orders
+    for i,(_,w) in enumerate(clients):
+     p=room.players[w['id']];p.x,p.z=-40+(i%15),(-29.5 if i%2 else -20.5)
+     for k in range(2):room.tray_seq+=1;room.trays.append([room.tray_seq,p.id,s.OVENS[(i+k)%3],'butter','star',s.now()-(i%12)])
    counts=[0]*100;gaps=[];payload=[0]*100;end=time.monotonic()+8
    async def bot(i,ws):
     async def tx():
@@ -40,6 +46,7 @@ async def main():
       d=json.loads(m.data)
       if d.get('t')=='state' and d['phase']=='contest' and d['game']==game:
        if game=='tree':assert len(d['ornaments'])==120
+       if game=='cookies':assert len(d['orders'])==s.BAKERY['maxOrders'] and len(d['progress'])<=100
        counts[i]+=1;payload[i]+=len(m.data.encode());t=time.monotonic()
        if i==0 and last:gaps.append(t-last)
        last=t

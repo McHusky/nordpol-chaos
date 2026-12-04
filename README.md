@@ -1,6 +1,6 @@
 # Nordpol Chaos
 
-**Version 1.0.0-rc.12** – Release-Kandidat der Weihnachtsolympiade, selbst hostbares 3D-Multiplayer-Browsergame. Eigenständiges Design mit prozeduralen Modellen, ohne Original-Assets des Steam-Spiels.
+**Version 1.0.0-rc.13** – Release-Kandidat der Weihnachtsolympiade, selbst hostbares 3D-Multiplayer-Browsergame. Eigenständiges Design mit prozeduralen Modellen, ohne Original-Assets des Steam-Spiels.
 
 Ein verschneites Dorf mit Nordwiese und Weihnachtsmann, 4.608 zufällige Wichtel-Kombinationen, elf Disziplinen, freies Chaos und eine Gesamtwertung mit Siegerehrung auf dem Podest. Einladungslink statt Installation oder Accounts. Desktop-Browser, Tastatur und Maus. Bis zu 100 Plätze pro Raum; 100 simulierte WebSocket-Verbindungen wurden getestet, nicht 100 echte 3D-Browser über das Internet.
 
@@ -10,7 +10,7 @@ Ein verschneites Dorf mit Nordwiese und Weihnachtsmann, 4.608 zufällige Wichtel
 
 - Bestehende Installation: Dateien auf GitHub übernehmen, Actions abwarten, Unraid **Check for Updates** / **Update**. Kein neues Template und keine neue Portfreigabe erforderlich.
 - Neue Installation: [Unraid-Setup](UNRAID_SETUP_DE.md), [XML-Template](unraid-templates/nordpol-chaos.xml).
-- [Update auf rc.12](UPDATE_1.0_DE.md) · [Testprotokoll](TEST_RESULTS.md) · [Changelog](CHANGELOG.md)
+- [Update auf rc.13](UPDATE_1.0_DE.md) · [Testprotokoll](TEST_RESULTS.md) · [Changelog](CHANGELOG.md)
 
 Wichtig: Ein Neustart beendet laufende Partien. Automatische Container-Updates während der Veranstaltung deaktivieren. Dieses Paket erstellt keinen GitHub-Commit oder externen Build selbst.
 
@@ -37,15 +37,15 @@ In längeren Partien kommen zusätzlich Turbo (25 % höhere Bewegungsgeschwindig
 
 ## Erweiterte Welt (rc.3)
 
-Die begehbare Karte umfasst 136 × 106 Spieleinheiten (ca. 2,5-mal die alte Fläche), seit rc.11 mit der Nordwiese 136 × 171. Bäckerei und Geschenkefabrik sind begehbare Innenräume. Andere Häuser sind weiterhin Kulisse und nicht betretbar. Wände, Möbel, Fließbänder, Bäume und Zäune haben gemeinsame Kollisionsdaten auf Client und Server; niedrige Hindernisse blockieren auch beim Springen. In der Fabrik bewegen sich die Spielzeuge serverseitig auf zwei Fließbändern. Die vier NPC-Wichtel sind animierte Dekoration, keine KI-Mitspieler. Die Babylon-Dächer werden beim Betreten ausgeblendet; der Kompatibilitätsrenderer nutzt offene Dächer. Die Modelle sind weiterhin prozeduraler Low-Poly-Stil.
+Die begehbare Karte umfasst 136 × 106 Spieleinheiten (ca. 2,5-mal die alte Fläche), seit rc.11 mit der Nordwiese 136 × 171. Bäckerei und Geschenkefabrik sind begehbare Innenräume. Andere Häuser sind weiterhin Kulisse und nicht betretbar. Wände, Möbel, Fließbänder, Bäume und Zäune haben gemeinsame Kollisionsdaten auf Client und Server; niedrige Hindernisse blockieren auch beim Springen. In der Fabrik bewegen sich die Spielzeuge serverseitig auf zwei Fließbändern. Die vier NPC-Wichtel an den Bändern legen Spielzeug auf und fangen es am Ende auf (seit rc.13); sie sind Dekoration, keine KI-Mitspieler, und blockieren niemanden. Die Babylon-Dächer werden beim Betreten ausgeblendet; der Kompatibilitätsrenderer nutzt offene Dächer. Die Modelle sind weiterhin prozeduraler Low-Poly-Stil.
 
 ## Disziplinen
 
 | Spiel | Ablauf | Disziplinpunkte |
 |---|---|---|
 | Baum schmücken | 40–120 zufällig verteilte Kugeln sammeln und einzeln zum Baum tragen. Seltene Kugeln bringen mehr Punkte; eingesammelte Kugeln erscheinen anderswo erneut. | Rot 10, Blau 20, Gold 35 |
-| Plätzchen backen | Bäckerei betreten, Zutaten holen, 2 Sekunden am Ofen bleiben, drinnen abliefern. | 15 je Lieferung |
-| Geschenkefabrik | Fabrik betreten, Spielzeug vom bewegten Fließband greifen, 1,5 Sekunden verpacken, zur passenden Farbzone bringen. | 25 je Lieferung |
+| Plätzchen backen | Butter- oder Lebkuchenteig holen, Stern, Herz oder Tanne ausstechen (0,6 s), Blech in einen der drei Öfen schieben (höchstens zwei eigene Bleche). Ab 4 s hell, ab 6,5 s goldbraun, ab 11 s verbrannt: rechtzeitig herausnehmen. Mit Zuckerguss oder Streuseln verzieren (0,6 s) und abgeben. Offene Bestellungen bringen Extrapunkte (seit rc.13). | Goldbraun 15, hell 8, verbrannt 3, verziert +5; erfüllte Bestellung +20 (hell +10) |
+| Geschenkefabrik | Spielzeug (Teddy, Eisenbahn, Roboter, Rakete) vom bewegten Fließband greifen. Kaputtes Spielzeug erst an der Werkbank reparieren (1,5 s). Am roten, grünen oder blauen Packtisch verpacken (1,5 s) und in die Zone der Papierfarbe bringen. Wünsche vom Wunschzettel bringen Extrapunkte (seit rc.13). | 25 je Lieferung, Reparatur +5, erfüllter Wunsch +15 |
 | Schneeballschlacht | Andere Wichtel mit Schneebällen treffen. | 10 je Treffer |
 | Schneemann bauen | Im Tiefschnee abseits von Platz, Wegen und Eis mit E eine Kugel anfangen (am Schneehaufen eine größere) und rollen, damit sie wächst; große Kugeln machen langsamer. Ab Ø 1,40 m als Fuß abstellen, darauf zwei kleinere Kugeln setzen (je mindestens 20 cm kleiner). Bei Herrn Frost Deko holen: Nase, Hut, Schal. Mehrere Wichtel können an einem Schneemann bauen (seit rc.12). | Erst für den fertigen Schneemann: 40 × Radius³ je eigener Kugel + 15, Riesenschneemann (Fuß ab Ø 1,90 m) +10, Deko 5 je Teil |
 | Eis-Arena | Goldene Sterne auf der Eisfläche sammeln. | 5 je Stern |
@@ -81,6 +81,14 @@ Alle Punktentscheidungen und Objektinteraktionen werden serverseitig geprüft. D
 | Raumchat | Enter |
 
 In Lobby und Vorbereitung gibt es synchronisierte, frei liegende Geschenke sowie die Geschenkekiste. Aufheben mit E, werfen mit F, ablegen mit R. Geschenke können nach dem Wurf wieder aufgesammelt werden, sofern Platz und Position gültig sind. Während Disziplinen bleiben Aufgabenobjekte an die Regeln gebunden. Die Ton-Taste schaltet Wind, Musik, Spielsignale und Waffensounds unabhängig vom Sprachchat an/aus; die Musiklautstärke hat einen eigenen Regler (🎵). Beim erstmaligen Raumbeitritt wird der Ton nach Möglichkeit per Benutzerinteraktion aktiviert; die persönliche Einstellung wird gespeichert. Grafikqualität (Niedrig/Mittel/Hoch), FPS und Ping sind im Spiel sichtbar. Die Steuerungshilfe unten links klappt nach 75 Sekunden ein; „Steuerung zeigen“ holt sie zurück, die Wahl wird gespeichert.
+
+## Backstube & Werkstatt (rc.13)
+
+- **Backstube:** zwölf Stationen statt drei. Teig holen, ausstechen, backen lassen, verzieren, abgeben. Die Öfen backen ohne Aufsicht weiter, das HUD zeigt die eigenen Bleche mit Restzeit, und ein Ton meldet „goldbraun“. Wer zu lange wartet, bekommt verbrannte Plätzchen (Rauch aus dem Ofen).
+- **Bestellungen:** 3 bis 8 offene Bestellungen, je nach Spielerzahl, nie zwei gleiche. Teig, Form und Verzierung müssen genau stimmen. Die Hinweise führen Schritt für Schritt durch das Rezept der ältesten offenen Bestellung.
+- **Werkstatt:** vier Spielzeugarten, kaputtes Spielzeug (raucht, wackelt) für die zwei Werkbänke, drei Packtische mit eigener Papierfarbe und ein Wunschzettel mit Extrapunkten.
+- **NPC-Wichtel** an den Fließbändern legen Spielzeug auf und fangen ab, was durchläuft.
+- **Ehrungen:** drei neue Kategorien (Meisterbäckerei, Wunscherfüller, Reparatur-Genie), zusammen jetzt 20.
 
 ## Siegerehrung und Schneemann (rc.12)
 

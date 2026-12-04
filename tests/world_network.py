@@ -22,11 +22,13 @@ async def main():
   p.x,p.z=0,5.8;p.last_action=-100;await host.send_json({'t':'action','kind':'interact'})
   await until(host,'state',lambda d:d['treeProgress']==1 and d['treeDecorations']==['gold']);assert p.raw==35
   room._started_us=s.clock_us(s.now()-331);room.update_phase(s.now());assert room.game=='gifts' and room.phase=='contest'
-  room.belt_items=[[100,0,34,-29,'blue']];p.x,p.z=34,-27;p.last_action=-100
-  await host.send_json({'t':'action','kind':'interact'});await until(host,'state',lambda d:any(a[0]==p.id and a[7]=='toy-blue' for a in d['p']))
-  p.x,p.z=s.STATIONS['wrap'][:2];p.last_action=-100;await host.send_json({'t':'action','kind':'interact'})
+  # rc.13: belt rows carry the toy kind and a broken flag; the packing table decides the paper.
+  room.orders=[[1,'teddy','red'],[2,'train','green'],[3,'rocket','red']]  # no wish for this gift: plain 25 points
+  room.belt_items=[[100,0,34,-29,'robot',0]];p.x,p.z=34,-27;p.last_action=-100
+  await host.send_json({'t':'action','kind':'interact'});await until(host,'state',lambda d:any(a[0]==p.id and a[7]=='toy-robot' for a in d['p']))
+  p.x,p.z=s.STATIONS['wrap_blue'][:2];p.last_action=-100;await host.send_json({'t':'action','kind':'interact'})
   await until(host,'state',lambda d:any(a[0]==p.id and a[16]>0 for a in d['p']))
-  await until(host,'state',lambda d:any(a[0]==p.id and a[7]=='gift-blue' for a in d['p']),timeout=5)
+  await until(host,'state',lambda d:any(a[0]==p.id and a[7]=='gift-blue-robot' for a in d['p']),timeout=5)
   p.x,p.z=s.STATIONS['delivery_red'][:2];p.last_action=-100;await host.send_json({'t':'action','kind':'interact'});await asyncio.sleep(.2);assert p.raw==0
   p.x,p.z=s.STATIONS['delivery_blue'][:2];p.last_action=-100;await host.send_json({'t':'action','kind':'interact'});await until(host,'state',lambda d:any(a[0]==p.id and a[8]==25 for a in d['p']))
   await host.close();await guest.close()

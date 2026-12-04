@@ -66,6 +66,6 @@ with sync_playwright() as pw:
     page.wait_for_function("Array.from(document.querySelectorAll('.diagnostics')).some(e=>/\\d+ FPS.*\\d+ ms/.test(e.textContent))",timeout=15000)
     page.evaluate("mockSocket.phase='contest';mockSocket.game='tree';mockSocket.mx=0;mockSocket.mz=0");expect(page.locator('#challenge')).to_contain_text('Gold 35');page.wait_for_timeout(500);page.screenshot(path='test-artifacts/world-tree.png')
     page.evaluate("mockSocket.game='gifts';mockSocket.pos=34;mockSocket.z=-25;mockSocket.mx=0;mockSocket.mz=0");expect(page.locator('#challenge')).to_contain_text('Fließband');page.wait_for_timeout(1200);page.screenshot(path='test-artifacts/world-factory.png')
-    page.evaluate("mockSocket.item='toy-blue';mockSocket.work=1.2");expect(page.locator('#item')).to_contain_text('Blau');expect(page.locator('#challenge')).to_contain_text('1.2 s');assert not errors,errors
+    page.evaluate("mockSocket.item='toy-rocket-broken';mockSocket.work=1.2");expect(page.locator('#item')).to_contain_text('Rakete · kaputt');expect(page.locator('#challenge')).to_contain_text('1.2 s');assert not errors,errors
     print('Isolated fallback UI PASS:',page.locator('.diagnostics').last.text_content())
     browser.close()

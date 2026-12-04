@@ -1,7 +1,7 @@
 # Nordpol Chaos — Developer Handover
 
-**Stand:** 04.12.2026 · letzter erstellter Build: `1.0.0-rc.12` (Siegerehrung & Schneemann) auf Zweig `rc12-claude` mit Pull Request nach `main`. `main` steht auf rc.11 (`c991cfb`, PR #7, Actions-Lauf 47162877458 grün, Image `latest` = rc.11)  
-**Nächster sinnvoller Schritt:** rc.12 prüfen und mergen (nur auf ausdrückliche Ansage des Nutzers), eine Partie mit echten Menschen bis zur Siegerehrung spielen, Schneemann-Wachstum und -Punkte nachjustieren und die Sternebewertungen im Export auswerten. Danach Häuser oder Spieltiefe von Bäckerei und Fabrik (Abschnitt 10). Keine vorschnelle Umbenennung in 1.0 final.  
+**Stand:** 04.12.2026 · letzter erstellter Build: `1.0.0-rc.13` (Backstube & Werkstatt) auf Zweig `rc13-claude` mit Pull Request nach `main`. `main` steht auf rc.12 (`de05320`, PR #8, Actions-Lauf 47378181719 grün, Image `latest` = rc.12, laut Nutzer auf Unraid aktualisiert und „läuft super“)  
+**Nächster sinnvoller Schritt:** rc.13 prüfen und mergen (nur auf ausdrückliche Ansage des Nutzers). Dann eine Partie mit Backstube und Werkstatt mit echten Menschen spielen und Backzeiten, Bestellbonus und Anteil kaputter Spielzeuge nachjustieren. Danach Häuser oder die nächste Disziplin mit Spieltiefe (Baum, Schneeballschlacht; Abschnitt 10). Keine vorschnelle Umbenennung in 1.0 final.  
 **Sprache:** Deutsch für Kommunikation, Oberfläche und Anwenderdokumentation; bestehende englische Codebezeichner und Commit-Konventionen beibehalten.
 
 > Diese Datei ist der zentrale Einstieg für einen neuen Entwicklungs-Chat. Sie dokumentiert Projektziele, Entscheidungen, technische Ausgangslage, bereits implementierte Funktionen, bekannte Grenzen und Prioritäten. Sie ersetzt nicht den Quellcode. Den tatsächlichen Repository-Stand vor Änderungen immer mit dem letzten Paket abgleichen. Nach jedem Update diese Datei fortschreiben.
@@ -46,7 +46,7 @@ Leitidee: Die Leute sollen nach den Wettbewerben freiwillig noch im Weihnachtsdo
 |---|---|
 | Letztes vollständiges geliefertes Archiv | `Nordpol-Chaos-v1.0.0-rc.6-GitHub-Unraid.zip` |
 | Letztes Delta | `Nordpol-Chaos-v1.0.0-rc.6-Update.zip` (nur für rc.5 als Ausgangspunkt); rc.7 wird als Git-Zweig statt als ZIP geliefert |
-| Version im Paket | `1.0.0-rc.12` auf Zweig `rc12-claude` (Pull Request, Merge nur auf ausdrückliche Ansage des Nutzers). `main` = rc.11 (PR #7, `c991cfb`, Actions-Lauf 47162877458 grün, Image `latest` = rc.11) |
+| Version im Paket | `1.0.0-rc.13` auf Zweig `rc13-claude` (Pull Request, Merge nur auf ausdrückliche Ansage des Nutzers). `main` = rc.12 (PR #8, `de05320`, Actions-Lauf 47378181719 grün, Image `latest` = rc.12) |
 | Öffentlicher Repository-Link des Nutzers | https://github.com/McHusky/nordpol-chaos |
 | GitHub Actions | https://github.com/McHusky/nordpol-chaos/actions |
 | Image | `ghcr.io/mchusky/nordpol-chaos:latest` |
@@ -65,6 +65,8 @@ Leitidee: Die Leute sollen nach den Wettbewerben freiwillig noch im Weihnachtsdo
 **rc.11 (03.12.2026):** Der Nutzer hat rc.10 (PR #6) gemergt und erfolgreich getestet. Dann: „Das ist ja immer noch alles recht simpel. Cool wäre noch mehr Weihnachtlichkeit. Ein Weihnachtsmann, ein Schlitten mit Rentieren, vielleicht auch als Wettrennen, Tannenbaum-Weitwurf wäre cool.“ rc.11 erweitert die Karte nach Norden um die Nordwiese mit Schlittenbahn und Wurfplatz, stellt den Weihnachtsmann mit Schlitten und Rentieren ins Spiel und bringt die Disziplinen `sleigh` und `treetoss`. Zweig `rc11-claude`, Pull Request nach `main`.
 
 **rc.12 (04.12.2026):** Der Nutzer hat rc.11 (PR #7) gemergt: „Okay, das läuft alles super. Wie können wir das noch verbessern?“ Aus den Vorschlägen hat er „Siegerehrung + Schneemann“ gewählt. rc.12 bringt eine Siegerehrung mit Podest, Pokalen, Feuerwerk und Kamerafahrt, Ehrungen für besondere Leistungen, eine kleine Sternebewertung der Disziplinen im Finale (als Teil des Vorschlags mitgeliefert) und baut „Schneemann bauen“ zu Rollen, Stapeln und Schmücken um. Zweig `rc12-claude`, Pull Request nach `main`.
+
+**rc.13 (04.12.2026):** Der Nutzer hat rc.12 (PR #8) selbst gemergt und auf dem Server aktualisiert: „Läuft super. Mach bitte mit den nächsten Patches weiter.“ Gewählt wurde der nächste offene Punkt aus Abschnitt 10: Spieltiefe für Bäckerei und Fabrik (Rezepte, Backzeiten, Qualität, Bestellungen; Spielzeugarten, kaputte Spielzeuge, Werkbank, Papierfarben, Wunschzettel), arbeitende NPC-Wichtel und mehr Stationen gegen Engpässe bei 100 Spielern. Zweig `rc13-claude`, Pull Request nach `main`.
 
 **Archiv-Identifikation (SHA-256, lokal geprüft):**
 
@@ -132,6 +134,7 @@ nordpol-chaos/
     nordwiese.js                  Schlittenbahn, Tore, Turbo-Felder, Startaufstellung, Wurfkraft und -bogen; Formeln identisch zu server.py (rc.11)
     santa.js                      Weihnachtsmann, Rentiere, Schlitten, Tanne als Teilmodelle; Flugbahn des Weihnachtsmanns (rc.11)
     festive.js                    Siegerehrung (Ablauf, Banner, Kamerafahrt, Feuerwerk), Schneemann-Modelle und -Hinweise, Schneeregeln identisch zu server.py (rc.12)
+    workshop.js                   Backstube & Werkstatt: Gegenstände lesen, Namen, Backzeiten, Punkte, Hinweise, HUD-Texte, Modelle, Fabrikwichtel; Zahlen aus world-layout wie server.py (rc.13)
   scripts/
     make_world.py                 Weltgenerator
     vendor.mjs                    Babylon und die Schriften Fredoka/Nunito (OFL) samt Lizenzen nach public/vendor kopieren
@@ -159,7 +162,7 @@ nordpol-chaos/
   handover.md                     diese Datei, neu hinzuzufügen
 ```
 
-## 5. Aktuelles Gameplay und Regeln (rc.12)
+## 5. Aktuelles Gameplay und Regeln (rc.13)
 
 ### Ablauf und Gastgeber
 
@@ -213,7 +216,7 @@ Karte 136 × 106 Spieleinheiten (ca. 2,5-fache nominelle Fläche der ersten Kart
 - Podest südlich des Baums (`world-layout` `podium`: Stufen `[Platz, x, z, Oberkante]` bei z = −8,6, 1,6 × 1,6 m, Oberkanten 0,9/0,65/0,45; Publikum ab z = −12,6 in Reihen zu 15 mit 1,15 m Abstand, Reihen 1,5 m). Die Stufen sind dauerhafte Hindernisse, wie Bänke überspringbar (`JUMPABLE` `podium: 0` in Server und `motion.js`). Siegerblick `PODIUM_FACING` = π (Süden), Publikum schaut nach Norden.
 - `begin_ceremony`: Wettkampf-Rangfolge, `honours` = `[Platz, [Namen], Punkte]` nur mit Punkten > 0; höchstens zwei Online-Gewinner je Stufe (x ± 0,3) per `place_player`, `podium` = `[[id, Platz]]`; alle anderen nach Rang in Reihen von der Mitte nach außen, blockierte Plätze werden übersprungen.
 - Ablauf `CEREMONY_BEATS` (gleiche Liste `BEATS` in `festive.js`): 7 s Platz 3, 10,5 s Platz 2, 14 s Sieg, 18 s Team, 21 s Ehrungen, 26 s Ende (`CEREMONY_SECONDS`). `ceremony_tick` feuert jeden Schritt einmal per Endzeitpunkt. Ehrung: Ereignistext, `fanfare` + Konfetti, `item = 'trophy1..3'`, Emote `cheer`. `on_podium()` friert Gewinner bis zum Ende ein (Tick überspringt Bewegung, Eingabewinkel wird ignoriert).
-- Ehrungen `AWARDS` (17 Kategorien) aus `Player.stats` (`count`, `record`; `lap` als Minimum, Pausen werden aus `lap_at` herausgerechnet). Glöckchen zählen über die Bitmaske. Bis zu vier Namen, Zahlen mit deutschem Komma.
+- Ehrungen `AWARDS` (17 Kategorien, seit rc.13 20 mit `orders`, `wishes`, `repairs`) aus `Player.stats` (`count`, `record`; `lap` als Minimum, Pausen werden aus `lap_at` herausgerechnet). Glöckchen zählen über die Bitmaske. Bis zu vier Namen, Zahlen mit deutschem Komma.
 - Bewertung: Befehl `{t:'rate', game, stars}` nur im Finale, `stars` als echte Ganzzahl 1–5, nur gespielte Disziplinen (`played()` aus der Historie), Abklingzeit 0,2 s; die letzte Stimme je Spieler und Disziplin zählt. Neue Ehrung setzt die Stimmen zurück.
 - Snapshot `ceremony` (nur im Finale): `{age, honours, podium, awards, played, ratings}` (`ratings` = Zählungen 1–5 je Disziplin). Export (`report`) zusätzlich `podium`, `awards`, `ratings` (Durchschnitt, Stimmen, Verteilung).
 - Client: Banner `#ceremony` (`ceremonyBeat`), Kamerafahrt `ceremonyCamera` (aus bei Bewegung, Mausdrehung oder Ziehen nach 1,5 s), Feuerwerk `fireworks`/`fireworkBursts` (deterministisch aus dem Alter, 56 Raketen alle 0,45 s, Funken als leuchtende Thin-Instances `spark:0..4`), Knall mit `spatialMix`. Ergebnisfenster während der Ehrung ausgeblendet; „Gesamtwertung zeigen“ überspringt. Der Gastgeber-Knopf `#reset` wandert während der Ehrung in `#ceremonyActions` und danach zurück ins Ergebnisfenster. Weihnachtsmann steht im Finale mit Pose `cheer` neben dem Podest.
@@ -225,13 +228,23 @@ Karte 136 × 106 Spieleinheiten (ca. 2,5-fache nominelle Fläche der ersten Kart
 - Fertig mit drei Kugeln: je Beteiligtem `round(40 · r³)` je eigener Kugel + 15, Riese (Fuß ≥ 0,95) + 10 und Ansage, alles über `gain()`. Deko (`deko`): bis zu drei Teile (Nase, Hut, Schal) an fertigen Schneemännern, 5 Punkte. Rundenwechsel leert `snowmen` und `ball`.
 - Snapshot `snowmen` = `[[id, x, z, Blick, [Radien], Deko]]` in Wettbewerb und Auswertung; `progress[id] = [Kugelradius oder 0, fertige Schneemänner]`. Teile `snow:ball/face/nose/hat/scarf/buttons/arms` als Thin-Instances (Kapazität 360 Kugeln).
 
+**Backstube & Werkstatt (rc.13, `public/workshop.js`, Server-Abschnitt „rc.13 Backstube & Werkstatt“, Zahlen in `world-layout` `bakery` und `factory`):**
+- Gegenstände bleiben Zeichenketten in `Player.item`: `dough-<butter|ginger>[-<star|heart|tree>]`, `cookie-<teig>-<form>-<pale|golden|burnt>[-<icing|sprinkles>]`, `toy-<teddy|train|robot|rocket>[-broken]`, `gift-<red|green|blue>-<art>`. `parseItem` im Client muss jede Server-Variante lesen (70 Stück, `workshop.test.js`).
+- Bäckerei-Stationen: `flour`/`spice` (Teig), `cut_star`/`cut_heart`/`cut_tree` (Arbeit 0,6 s), `oven`/`oven2`/`oven3`, `icing`/`sprinkles` (Arbeit 0,6 s), `cookies`/`cookies2` (Abgabe). Fabrik: `wrap_red`/`wrap_green`/`wrap_blue` (1,5 s, `PAPERS`), `repair`/`repair2` (1,5 s, +5), `delivery_*` unverändert. `wrap`/`wrap2` gibt es nicht mehr.
+- Öfen: `room.trays` = `[id, Spieler, Ofen, Teig, Form, Start]`. `tray_quality` vergleicht Endzeitpunkte: unter 4 s roh, ab 4 hell, ab 6,5 goldbraun, ab 11 verbrannt. Höchstens 2 Bleche je Spieler (`BAKERY['trays']`); E am Ofen nimmt das älteste eigene, nicht rohe Blech. `resume()` verschiebt die Startzeiten um die Pause. Rundenwechsel, Finale und Ergebnis leeren `trays` und `orders`.
+- Arbeit mit Zeit über `p.work`/`p.work_station`; `advance_work` bricht ab, wenn die Station außer Reichweite ist, `work_done` setzt Form, Verzierung, Reparatur oder Papier.
+- Punkte (alle über `gain()`): goldbraun 15, hell 8, verbrannt 3, verziert +5; Bestellung +20 (goldbraun) bzw. +10 (hell), verbrannt erfüllt nie. Fabrik 25, Wunsch +15, Reparatur +5. Kaputt mit 15 % beim Erzeugen auf dem Band.
+- Bestellungen/Wünsche: `room.orders` = `[id, Teig, Form, Verzierung oder '']` bzw. `[id, Art, Farbe]`. `fill_orders()` (Start und jeder Tick) füllt auf `3 + online // 12`, höchstens 8, nie doppelt; die älteste passende zählt (`deliver_cookie`, `deliver_gift`), Ersatz sofort. Ereignistexte 🧾/📜, Sound `order`.
+- Snapshot: `orders` (nur im Wettbewerb von `cookies`/`gifts`), Fließband-Zeilen `[id, Band, x, z, Art, kaputt]`, `progress` in der Bäckerei = eigene Bleche `[Ofen 0–2, Teig 0–1, Form 0–2, Sekunden]` (nur Spieler mit Blechen). `Player.data()` unverändert.
+- Client: `bakeryTarget`/`factoryTarget` wählen die nächste Station nach der ältesten passenden Bestellung, `bakeryHint`/`factoryHint` zeigen „[ E ]“ nur bei `< r − 0,05`, `bakeryPanel`/`factoryPanel` im Aufgabenfeld (das Wort „Fließband“ braucht `browser_smoke.py`). Ton bei neuem goldbraunem eigenem Blech. Renderer: Item-Batches aus `workshopItems()`, Ofenfeuer `shop:fire` (Glow) und Rauch `shop:smoke` aus `ovenLoad`, kaputte Spielzeuge wackeln, rauchen und sprühen Funken. `WorkerCrew` (rein im Client, aus den Fließband-Zeilen abgeleitet): je Band ein Wichtel, der auflegt, und einer, der Durchgelaufenes auffängt.
+
 **Skalierung (rc.9):** Sterne in Eis-Arena `clamp(online//2, 24, 48)` und Schatzsuche `clamp(online*2//3, 32, 64)`.
 
 | Spiel-ID | Disziplin | Derzeitiger Mechanismus |
 |---|---|---|
 | `tree` | Baum schmücken | 40–120 zufällig verteilte Kugeln, eine gleichzeitig tragen, an den Baum bringen; rot 10, blau 20, gold 35 Punkte; eingesammelte Kugeln erscheinen an anderer Stelle, Baum zeigt tatsächliche Farben |
-| `cookies` | Plätzchen backen | Zutaten holen, in der Bäckerei 2 s am Ofen arbeiten, abliefern; 15 Punkte; beim Weglaufen Arbeitsabbruch |
-| `gifts` | Geschenkefabrik | Zwei serverseitig bewegte Fließbänder, Spielzeug aufnehmen, 1,5 s verpacken, passend farbig sortieren; 25 Punkte; vier dekorative animierte NPC-Wichtel |
+| `cookies` | Plätzchen backen | Seit rc.13: Teig (Butter/Lebkuchen), ausstechen (Stern/Herz/Tanne), Blech in einen von drei Öfen (backt allein; hell/goldbraun/verbrannt nach 4/6,5/11 s, höchstens zwei je Bäcker), verzieren (Zuckerguss/Streusel), abgeben; 15/8/3 Punkte, verziert +5, Bestellung +20/+10; 3–8 offene Bestellungen |
+| `gifts` | Geschenkefabrik | Seit rc.13: vier Spielzeugarten auf zwei serverseitigen Fließbändern, 15 % kaputt (erst Werkbank, +5), drei Packtische bestimmen die Papierfarbe, Lieferung in die Zone der Papierfarbe; 25 Punkte, Wunsch +15; vier NPC-Wichtel legen auf und fangen ab (Dekoration) |
 | `snowballs` | Schneeballschlacht | 10 Punkte je Treffer; Spielzeugwaffen zugelassen |
 | `snowman` | Schneemann bauen | Seit rc.12: Kugel im Tiefschnee rollen (wächst mit der Strecke), Fuß ab Ø 1,40 m abstellen, zwei kleinere Kugeln aufsetzen; Punkte erst für den fertigen Schneemann (40·r³ je eigener Kugel + 15, Riese + 10), Deko bei Herrn Frost 5 je Teil |
 | `ice` | Eis-Arena | Goldene Sterne sammeln, 5 Punkte; seit rc.6 Trägheit auf dem Eis |
@@ -241,7 +254,7 @@ Karte 136 × 106 Spieleinheiten (ca. 2,5-fache nominelle Fläche der ersten Kart
 | `treetoss` | Tannenbaum-Weitwurf | Tanne holen, Kraft per Halten/Loslassen, Weite ab der Linie in Metern, jede gültige Weite zählt (rc.11) |
 | `quiz` | Weihnachtsquiz | Fünf Fragen je Runde, Feld A/B/C und E; einmal antworten, 20 Punkte für richtige Antwort. Seit rc.7: 113 Fragen, keine Wiederholung je Partie (`quiz_seen`), gemischte Antworten (`quiz_perm`), Lösung der Vorfrage im Snapshot (`quizReveal`) |
 
-Keine separaten Instanzen; Teams seit rc.9 nur als gemeinsame Wertung, nicht als getrennte Spielfelder. Seit rc.11 ein Schlittenrennen mit einfacher Schwung-/Haftungsphysik (keine Kollision zwischen Schlitten); weiterhin keine tiefen Rezeptketten oder arbeitenden NPCs. Bei 100 Teilnehmern können Bäckerei/Fabrik und ähnliche Stationen zu Engpässen führen. Das ist eine prioritäre Designaufgabe, nicht nur eine Lasttestfrage.
+Keine separaten Instanzen; Teams seit rc.9 nur als gemeinsame Wertung, nicht als getrennte Spielfelder. Seit rc.11 ein Schlittenrennen mit einfacher Schwung-/Haftungsphysik (keine Kollision zwischen Schlitten); seit rc.13 Rezeptkette in der Bäckerei, Fehlerfall und Wünsche in der Fabrik und arbeitende (dekorative) NPC-Wichtel. Gegen Engpässe hat die Bäckerei 12 statt 3 Stationen und die Fabrik 5 statt 2 Arbeitsplätze; ein Lasttest mit 100 Bots in der Bäckerei ist grün, ob sich 100 Menschen dort wohlfühlen, ist nicht geprüft.
 
 ### Social & Chaos
 
@@ -291,7 +304,7 @@ Seit rc.10 („Look & Feel“):
 - Wichtel: runde Teile, Haare, Augenbrauen; weiterhin 53 geteilte Meshes.
 - Oberfläche: Fredoka/Nunito (OFL, lokal), Glas-Panels (Unschärfe nur auf „Hoch“), Medaillen, einklappbare Steuerungshilfe (`chaosControls` in `localStorage`, automatisches Einklappen nach 75 s).
 
-Synthetische Soundeffekte (seit rc.11: 24 im Browser-Test, darunter Schlittenglocken, Turbo, Wurf, Aufprall und Zielfanfare), einschließlich eigener Waffen-, Treffer-, Box-, Umfall-, Konfetti-, Sprung- und Krampus-Effekte; Distanzabschwächung und Stereo-Panning; separate Spielsound- und Voice-Einstellungen. Seit rc.7 zwei Wettkampf-Musikstücke und ein Krampus-Gebrüll, erzeugt mit dem PixelLab-Konto des Nutzers (Herkunft in `public/audio/README.md`), eigener Musikregler. Seit rc.8 zwei ruhige Dorfstücke (`village-1/2.mp3`, ca. −18,5 LUFS, leiser als die Wettkampfmusik) in Lobby und Vorbereitung, Atemwölkchen (Mittel/Hoch) und eigene Töne für Leckereien (`treat`) und Glöckchen (`bell`). Tatsächlicher subjektiver Hörtest und Mischqualität noch offen.
+Synthetische Soundeffekte (seit rc.11: 24 im Browser-Test, darunter Schlittenglocken, Turbo, Wurf, Aufprall und Zielfanfare), einschließlich eigener Waffen-, Treffer-, Box-, Umfall-, Konfetti-, Sprung- und Krampus-Effekte; Distanzabschwächung und Stereo-Panning; separate Spielsound- und Voice-Einstellungen. Seit rc.7 zwei Wettkampf-Musikstücke und ein Krampus-Gebrüll, erzeugt mit dem PixelLab-Konto des Nutzers (Herkunft in `public/audio/README.md`), eigener Musikregler. Seit rc.8 zwei ruhige Dorfstücke (`village-1/2.mp3`, ca. −18,5 LUFS, leiser als die Wettkampfmusik) in Lobby und Vorbereitung, Atemwölkchen (Mittel/Hoch) und eigene Töne für Leckereien (`treat`) und Glöckchen (`bell`). Seit rc.13 30 Effekte im Browser-Test (neu: Blech `clank`, Bestellglocke `order`, Reparatur `repair`). Tatsächlicher subjektiver Hörtest und Mischqualität noch offen.
 
 ## 6. Voice-Betrieb und Netzwerkbudget
 
@@ -357,7 +370,16 @@ Datei `.github/workflows/docker.yml`:
 
 ### Aktuell nachgewiesen
 
-**rc.12, 04.12.2026, lokal unter Windows 11:** Python **175/175** (38 neue in `test_rc12.py`), `clock_boundaries.py` (175 Tests bei 50 Uhrwerten), `npm test` **83/83** (9 neue in `festive.test.js`), neuer `festive_network.py` und alle bisherigen `*_network.py`, alle Lasttests, `sfx_browser.py` (27 Effekte), `browser_smoke.py` (1 von 1 nach Korrektur), `voice_browser.py`, Syntax-/Template-Prüfungen bestanden. `browser_smoke.py` fand einen echten Rückschritt: „Neue Partie vorbereiten“ war während der 26-sekündigen Siegerehrung unerreichbar; der Knopf steht jetzt im Banner. `load_test.py`: Median 136 ms wie rc.11; die Intervalle von `chaos_load.py`/`compression_load.py` schwanken abwechselnd gemessen bei rc.11 und rc.12 gleich (109–138 ms). Sichtprüfung mit Grafikkarte und bis zu 12 Wichteln: Siegerehrung mit Kamerafahrt, Pokalen und Feuerwerk, Schneemänner mit Deko, Riesenschneemann; Software-Renderer ohne Konsolenfehler. **GitHub Actions, Docker-Image und Unraid für rc.12: noch offen**, siehe Pull Request. Details in `TEST_RESULTS.md`.
+**rc.13, 04.12.2026, lokal unter Windows 11:**
+- Python **202/202** (27 neue in `test_rc13.py`), `clock_boundaries.py` (202 Tests bei 56 Uhrwerten), `npm test` **98/98** (15 neue in `workshop.test.js`).
+- Neuer `workshop_network.py`, alle bisherigen `*_network.py` und alle Lasttests bestanden. `world_load.py` jetzt mit voller Bäckerei: 100 Bots, 200 Bleche, Median 136 ms wie die Fabrik.
+- `sfx_browser.py` (30 Effekte), `voice_browser.py`, Syntax-/Template-Prüfungen bestanden.
+- `browser_smoke.py`: 1 von 1 nach Korrektur. Das Fabrik-Panel sagte „Band“ statt „Fließband“; das Panel wurde korrigiert, nicht der Test.
+- `world_network.py` auf die neuen Fließband-Zeilen umgestellt, mit gleicher Abdeckung.
+- Sichtprüfung mit Grafikkarte und 12 Bots (Öfen mit Feuerschein und Rauch, alle Spielzeuge, Werkbank, NPC-Wichtel, HUD), dabei Nudelhölzer, Feuerschein und Rauch nachgebessert. Software-Renderer ohne Konsolenfehler.
+- **GitHub Actions, Docker-Image und Unraid für rc.13: noch offen**, siehe Pull Request. Details in `TEST_RESULTS.md`.
+
+**rc.12, 04.12.2026, lokal unter Windows 11:** Python **175/175** (38 neue in `test_rc12.py`), `clock_boundaries.py` (175 Tests bei 50 Uhrwerten), `npm test` **83/83** (9 neue in `festive.test.js`), neuer `festive_network.py` und alle bisherigen `*_network.py`, alle Lasttests, `sfx_browser.py` (27 Effekte), `browser_smoke.py` (1 von 1 nach Korrektur), `voice_browser.py`, Syntax-/Template-Prüfungen bestanden. `browser_smoke.py` fand einen echten Rückschritt: „Neue Partie vorbereiten“ war während der 26-sekündigen Siegerehrung unerreichbar; der Knopf steht jetzt im Banner. `load_test.py`: Median 136 ms wie rc.11; die Intervalle von `chaos_load.py`/`compression_load.py` schwanken abwechselnd gemessen bei rc.11 und rc.12 gleich (109–138 ms). Sichtprüfung mit Grafikkarte und bis zu 12 Wichteln: Siegerehrung mit Kamerafahrt, Pokalen und Feuerwerk, Schneemänner mit Deko, Riesenschneemann; Software-Renderer ohne Konsolenfehler. **GitHub Actions nach dem Merge** (PR #8, `de05320`, [Lauf 47378181719](https://github.com/McHusky/nordpol-chaos/actions/runs/47378181719)): grün, `latest` veröffentlicht; laut Nutzer auf Unraid aktualisiert. Details in `TEST_RESULTS.md`.
 
 **rc.11, 03.12.2026, lokal unter Windows 11:** Python **137/137** (22 neue in `test_rc11.py`), `clock_boundaries.py` (137 Tests bei 46 Uhrwerten), `npm test` **74/74** (8 neue in `nordwiese.test.js`), neuer `nordwiese_network.py` und alle bisherigen `*_network.py`, alle Lasttests, `sfx_browser.py` (24 Effekte), `browser_smoke.py` (1 von 1), `voice_browser.py`, Syntax-/Template-Prüfungen bestanden. `load_test.py`: Median 136 ms; abwechselnd mit rc.10 auf demselben Rechner 133–135 ms gegenüber 136–138 ms, also im Rauschen, Snapshots rund 1 % größer. Sichtprüfung mit Grafikkarte und 12 Bots: Nordwiese, Weihnachtsmann (winken, Fahne, Schiedsrichter, Flug), Rennen mit 13 Schlitten bei 240 FPS auf „Hoch“, Weitwurf mit Kraftanzeige und Weitenschildern. Software-Renderer ohne Konsolenfehler. **GitHub Actions nach dem Merge** (PR #7, `c991cfb`, [Lauf 47162877458](https://github.com/McHusky/nordpol-chaos/actions/runs/47162877458)): grün, `latest` veröffentlicht. Unraid nicht bestätigt. Details in `TEST_RESULTS.md`.
 
@@ -410,6 +432,7 @@ python tests/team_network.py
 python tests/world_network.py
 python tests/nordwiese_network.py
 python tests/festive_network.py
+python tests/workshop_network.py
 python tests/social_network.py
 python tests/chaos_network.py
 python tests/chaos_load.py
@@ -467,6 +490,11 @@ python tests/voice_browser.py --url http://127.0.0.1:8080
 - rc.12: Das Feuerwerk muss in den Funken-Puffer passen (`capacity('spark:0')` = 200, Spitze 120 je Farbe, `festive.test.js`). Mehr Raketen oder Funken nur mit größerem Puffer.
 - rc.12: Die Kamerafahrt muss über dem Publikum bleiben (Augenhöhe ≥ 3,9 m, Blick nach Norden), sonst verdecken die Reihen das Podest. Gewinner-Namensschilder brauchen die `onPodium`-Ausnahme, weil die Sichtlinie sonst an der eigenen Stufe hängen bleibt.
 - rc.12: Das Podest ist ein dauerhaftes Hindernis südlich des Baums. Nichts Festes darauf oder in die Publikumsreihen stellen; `test_rc12.py` prüft freie Plätze für 100 Wichtel. `test_rc8.py` und `market.test.js` kennen es als überspringbar (`JUMPABLE` `podium: 0`).
+- rc.13: Backstube und Werkstatt haben ihre Zahlen nur in `world-layout.json` (`scripts/make_world.py`); `server.py` und `workshop.js` lesen dieselben Werte. Neue Gegenstände immer an vier Stellen ergänzen: Server, `parseItem`, Modell in `workshopItems()`/`heldItemKey` und Name in `workshopItemName`. `workshop.test.js` zählt alle 70 Server-Varianten durch.
+- rc.13: Backzeiten als Endzeitpunkt (`tray_quality`), Startzeiten der Bleche in `resume()` um die Pause verschieben. `clock_boundaries.py` kennt die Back- und Arbeitszeiten.
+- rc.13: Stationen dürfen sich die Reichweite nicht teilen (`test_rc13`), ihr Mittelpunkt darf nicht blockiert sein. Die Ostseite der Fabrik (um x = 44, z = −25) muss frei bleiben: `quality.test.js` prüft dort die Kamera an der Wand. Die Werkbank stand zuerst dort und steht deshalb zwischen den Bändern.
+- rc.13: Das Fabrik-Panel muss „Fließband“ enthalten (`browser_smoke.py`, festgehalten in `workshop.test.js`).
+- rc.13: Tests mit fester Punktzahl in der Fabrik oder Bäckerei setzen `room.orders` selbst, sonst bringt ein zufällig passender Wunsch oder eine passende Bestellung Bonuspunkte (`world_network.py`, `test_game.py`).
 - rc.8: `browser_smoke.py` scheiterte zufällig in etwa 40 % der Läufe beim Warten auf zwei Mützen: Auf Grafik „Niedrig“ zeichnet der Renderer Wichtel ab 19 m Kameraabstand ohne Mütze, und der Gast startet zufällig auf dem Ring um den Baum bis zu ca. 25 m entfernt. Die Mützenprüfung läuft deshalb auf „Mittel“ (32 m). `SmokeTestAssumptions` in `tests/test_rc8.py` schlägt an, wenn jemand die Detailreichweite auf „Mittel“, den Startring oder den maximalen Kamerazoom so ändert, dass das nicht mehr reicht.
 
 ## 9. Versionsgeschichte
@@ -489,7 +517,8 @@ python tests/voice_browser.py --url http://127.0.0.1:8080
 | v1.0.0-rc.10 | Look & Feel: eigene Schriften und Glas-HUD, einklappbare Steuerungshilfe, Medaillen; Tone-Mapping und „blaue Stunde“, farbiger Glow, Lichtkegel, sichtbare Lichthöfe, weiches Nordlicht; Kopfsteinpflaster, neuer Baum mit Stern, runde Wichtel mit Haaren |
 | v1.0.0-rc.11 | Nordwiese: Schlittenbahn und Wurfplatz nördlich des Dorfes; Weihnachtsmann mit Schlitten, Rentieren und Rudolph (Geschenke, Flug vor dem Geschenkeregen); neue Disziplinen Rentierschlitten-Rennen und Tannenbaum-Weitwurf; elf Disziplinen |
 | v1.0.0-rc.12 | Siegerehrung & Schneemann: Podest südlich des Baums, Pokale, Fanfaren, Feuerwerk und Kamerafahrt; 17 Ehrungen für besondere Leistungen; Sternebewertung der Disziplinen im Finale und im Export; Schneemann neu mit rollenden, wachsenden Kugeln, Stapeln und Deko |
-| v1.0.0-rc.13+ | Noch nicht implementiert; Vorschläge/Prioritäten in Abschnitt 10 |
+| v1.0.0-rc.13 | Backstube & Werkstatt: Bäckerei mit Teigen, Ausstechern, drei Öfen mit Backzeiten (hell/goldbraun/verbrannt), Verzierungen und Bestellungen; Fabrik mit vier Spielzeugarten, kaputten Spielzeugen und Werkbank, Papierfarben und Wunschzettel; 12 bzw. 5 Arbeitsplätze statt 3 bzw. 2; arbeitende NPC-Wichtel; drei neue Ehrungen (20) |
+| v1.0.0-rc.14+ | Noch nicht implementiert; Vorschläge/Prioritäten in Abschnitt 10 |
 
 Die ursprüngliche 0.1–1.0-Roadmap ist als erste Feature-Umsetzung weitgehend abgedeckt, aber der aktuelle RC ist **keine** final freigegebene v1.0. Ein höherer Versionsname macht das Spiel nicht ausgereift.
 
@@ -514,9 +543,9 @@ Die folgenden Punkte sind Arbeitsaufträge/Vorschläge, **keine bereits implemen
 ### P1 — Wettbewerbe mit Spieltiefe, nicht nur Sammeln
 
 - [ ] Baum: unterschiedlich schwierige Sammelorte, sichtbare Dekoration, sinnvolle Anreize für seltene Kugeln, Bonusaufgaben/Serien, mehrere Abgabezugänge statt eines Staus. Bei 100 Spielern Verfügbarkeit und Wege messen. Kein Zurück zum direkt daneben stehenden Abholtisch.
-- [ ] Fabrik: wechselnde Bestellungen, unterschiedliche Spielzeugtypen, arbeitende NPC-Wichtel, mehrere parallele Arbeitsstationen, sinnvolle Produktionskette/Fehlersituationen; Team- oder Gruppenwettbewerb optional. Bäckerei: echte Rezepte, verschiedene Zutaten, Backzeiten, Qualität/Bestellungen statt einfacher Lieferung. Verständliche kurze Tutorial-Aufgaben.
+- [x] *(rc.13 weitgehend: Bäckerei mit zwei Teigen, drei Formen, Backzeiten und Qualität, zwei Verzierungen, Bestellungen; Fabrik mit vier Spielzeugarten, kaputten Spielzeugen und Werkbank, Papierfarben, Wunschzettel; Schritt-für-Schritt-Hinweise; arbeitende NPC-Wichtel als Dekoration; 12 bzw. 5 Arbeitsplätze. Offen: Spielgefühl und Punkteverhältnis mit echten Menschen, Team- oder Gruppenaufträge, NPCs mit eigener Aufgabe im Spiel.)* Fabrik: wechselnde Bestellungen, unterschiedliche Spielzeugtypen, arbeitende NPC-Wichtel, mehrere parallele Arbeitsstationen, sinnvolle Produktionskette/Fehlersituationen; Team- oder Gruppenwettbewerb optional. Bäckerei: echte Rezepte, verschiedene Zutaten, Backzeiten, Qualität/Bestellungen statt einfacher Lieferung. Verständliche kurze Tutorial-Aufgaben.
 - [ ] Schneeballschlacht: abwechslungsreiche Ziele, Deckung, Trefferfeedback, faire Power-ups, mehrere Spielvarianten. Eis-Arena: mehr spielerische Entscheidungen, Hindernisse, rutschende Bewegung. Schneemannbau: unterschiedliche Teile/Größen/Zubehör statt derselben Sammelschleife — *rc.12 weitgehend: Kugeln im Tiefschnee rollen und wachsen lassen, stapeln, gemeinsam bauen, Deko bei Herrn Frost, Riesenschneemann. Offen: Spielgefühl mit echten Menschen, Punkteverhältnis, Schneemänner umwerfen oder bewerten.* Schatzsuche: wechselnde Fundorte und Hinweise. Rundlauf: Hindernisparcours. *Schlittenrennen seit rc.11 als eigene Disziplin.* Quiz: deutlich größerer, variabler Fragenpool — *rc.7 erledigt: 113 Fragen, keine Wiederholung je Partie, gemischte Antworten, Lösungseinblendung.* Nächster Schritt: Fragekategorien, Bild-/Schätzfragen oder Tempo-Bonus.
-- [ ] *(rc.9 teilweise: Teams mit Durchschnittswertung und Teamsieg, Sterne in Eis-Arena und Schatzsuche skalieren mit der Spielerzahl. Offen: Engpässe in Bäckerei/Fabrik bei 100 Spielern, teambasierte Disziplinvarianten.)* Für 24/50/100 Teilnehmer skalierende Ressourcen, parallele Bereiche/Teams oder instanzierte Wettbewerbe konzipieren, ohne das gemeinsame Dorf aufzugeben. Balancing und faire Wertung bei unterschiedlichen Gruppengrößen. Alle vier Dauern und Host-Auswahl beibehalten.
+- [ ] *(rc.9 teilweise: Teams mit Durchschnittswertung und Teamsieg, Sterne in Eis-Arena und Schatzsuche skalieren mit der Spielerzahl. rc.13: Bäckerei 12 statt 3 Stationen, Fabrik 5 statt 2 Arbeitsplätze, Bestellungen und Wünsche wachsen mit der Spielerzahl, Lasttest mit 100 Bots in der Bäckerei. Offen: Engpässe mit 100 echten Menschen beobachten, teambasierte Disziplinvarianten.)* Für 24/50/100 Teilnehmer skalierende Ressourcen, parallele Bereiche/Teams oder instanzierte Wettbewerbe konzipieren, ohne das gemeinsame Dorf aufzugeben. Balancing und faire Wertung bei unterschiedlichen Gruppengrößen. Alle vier Dauern und Host-Auswahl beibehalten.
 - [ ] *(rc.9 teilweise: Schlussspurt mit doppelten Punkten in jeder Disziplin, Teamwertung über die ganze Partie, Krampus-Jagd in den freien Phasen.)* 30-Minuten-Partie darf nicht nur ein Vorgeschmack auf dieselben 48 Fünf-Minuten-Runden sein: variable Herausforderungen, Teamwechsel, Bonusereignisse, freie Phasen und Pausen, keine Langeweile durch acht Wiederholungen.
 
 ### P2 — Soziale Sandbox und bewusst albernes Chaos
@@ -731,6 +760,43 @@ Nach jeder nächsten Version hier einen datierten Eintrag ergänzen und Abschnit
   - Firefox und Safari, 100 echte Spieler.
   - Aus rc.11: Schlitten in der freien Phase, Häuser und Dächer, Idle-Varianten.
 - **Nächste Aufgaben:** Pull Request prüfen und mergen; eine echte Partie bis zur Siegerehrung spielen und die Sternebewertungen im Export ansehen; danach Spieltiefe für Bäckerei und Fabrik oder Häuser, je nach Bewertung und Rückmeldung.
+- **Nachtrag:** Der Nutzer hat PR #8 selbst gemergt (`de05320`), der Actions-Lauf 47378181719 auf `main` war grün, und rc.12 läuft auf dem Unraid-Server („Läuft super“).
+
+### 04.12.2026 — rc.13 Backstube & Werkstatt
+
+- **Basis:** `main` mit `de05320` (rc.12, PR #8, Actions-Lauf 47378181719 grün). Arbeit auf Zweig `rc13-claude`, Pull Request nach `main`. Gemergt wird nur auf ausdrückliche Ansage des Nutzers.
+- **Auftrag:** „Ich hab schon gemerged und auf dem Server geupdatet. Läuft super. Mach bitte mit den nächsten Patches weiter.“ Ohne Rückfrage gewählt: der nächste offene P1-Punkt aus Abschnitt 10, Spieltiefe für Bäckerei und Fabrik samt Engpässen bei vielen Spielern.
+- **Implementiert:**
+  - Bäckerei: zwei Teige, drei Ausstecher, drei Öfen, in denen Bleche allein backen (hell, goldbraun, verbrannt), höchstens zwei Bleche je Bäcker, zwei Verzierungen, zwei Abgaben. Dazu Bestellungen, die mit der Spielerzahl wachsen. Schritt-Hinweise führen durch das Rezept der ältesten Bestellung, ein Ton meldet „goldbraun“, das HUD zeigt Bestellungen und eigene Bleche.
+  - Fabrik: vier Spielzeugarten mit eigenen Modellen, 15 % kaputt (Werkbank zwischen den Bändern), drei Packtische mit Papierfarbe, Lieferung nach Papierfarbe, Wunschzettel.
+  - NPC-Wichtel an den Bändern legen auf und fangen ab (nur im Client, aus den Fließband-Zeilen abgeleitet).
+  - Neue Einrichtung und getragene Gegenstände (Teigkugel, Blech mit passenden Plätzchen, Spielzeug, Geschenk), Ofenfeuer mit Glow, Rauch bei verbrannten Blechen, rauchende kaputte Spielzeuge; Kompatibilitätsrenderer zeigt alles.
+  - Drei neue Sounds, drei neue Ehrungen (jetzt 20).
+- **Dateien:**
+  - Neu: `public/workshop.js`, `tests/test_rc13.py`, `tests/workshop.test.js`, `tests/workshop_network.py`.
+  - Geändert: `server.py`, `scripts/make_world.py`, `public/world-layout.json/.js`, `public/engine.js`, `public/babylon-renderer.js`, `public/game.js`, `public/sfx.js`, `public/index.html`, `tests/test_game.py`, `tests/test_world_expansion.py`, `tests/world_network.py`, `tests/world_load.py`, `tests/clock_boundaries.py`, `tests/ui_isolated.py`, `.github/workflows/docker.yml`, `unraid-templates/nordpol-chaos.xml` (nur Beschreibung), `VERSION`, `package.json`, Doku.
+  - Keine Datenmigration. `Player.data()` unverändert; neues Snapshot-Feld `orders`, Fließband-Zeilen mit zwei Feldern mehr, neue Gegenstands-Zeichenketten. Ältere Clients müssen neu laden.
+- **Entscheidungen:**
+  - Bleche backen ohne Aufsicht: Der Ofen ist nicht mehr blockiert, während jemand wartet, und Bäcker können parallel den nächsten Teig vorbereiten. Das Risiko „verbrannt“ ersetzt das stumpfe Warten.
+  - Höchstens zwei Bleche je Bäcker statt einer Grenze je Ofen: Niemand kann alle Öfen belegen, und viele Bäcker passen trotzdem hinein.
+  - Verbrannt gibt noch 3 Punkte, erfüllt aber nie eine Bestellung: Fehler kosten, bestrafen aber nicht mit null.
+  - Bestellungen nie doppelt, die älteste zählt zuerst: vorhersehbar, und die Hinweise können zielgerichtet führen. Anzahl `3 + online // 12` (höchstens 8), damit große Gruppen genug Ziele haben.
+  - Papierfarbe vom Packtisch statt von der Spielzeugfarbe: Spieler entscheiden selbst (Wunschzettel), und drei Tische verteilen die Wege.
+  - Kaputte Spielzeuge mit kleinem Bonus (+5): ein Fehlerfall, der Abwechslung bringt, ohne sich wie Strafe anzufühlen.
+  - Fabrikwichtel nur im Client: kein Netzverkehr, keine Kollision, kein Einfluss auf Punkte.
+  - Gegenstände bleiben Zeichenketten in `Player.item`: kein neues Spielerfeld, kleine Snapshots.
+  - Alle Modelle prozedural, alle Sounds synthetisch; keine neuen Fremd-Assets.
+- **Tests:** siehe Abschnitt 8 und `TEST_RESULTS.md`.
+  - Angepasst, nicht abgeschwächt: `test_game.py`, `test_world_expansion.py` und `world_network.py` prüfen die neuen Abläufe statt der alten; `clock_boundaries.py` kennt die neuen Zeiten; `ui_isolated.py` nutzt das neue Spielzeugformat. `world_load.py` hat eine Bäckerei-Phase dazubekommen.
+  - `browser_smoke.py` ist unverändert; sein Fehlschlag führte zur Korrektur des Fabrik-Panels.
+- **GitHub-/Unraid-Status:** Zweig gepusht, Pull Request offen; CI-Ergebnis siehe Pull Request. Unraid unbekannt.
+- **Offen:**
+  - Spielgefühl mit echten Menschen: Backzeiten, Bestellbonus, Anteil kaputter Spielzeuge, Punkteverhältnis zu den anderen Disziplinen.
+  - 100 echte Wichtel in Bäckerei und Fabrik (im Bild bis 12 geprüft, im Lasttest 100 Bots), Hörtest der neuen Sounds.
+  - Firefox und Safari.
+  - `ui_isolated.py` ist seit rc.8 veraltet (lädt `input.js` nicht) und nicht in der CI.
+  - Aus rc.11/rc.12: Schlitten in der freien Phase, Häuser und Dächer, Idle-Varianten.
+- **Nächste Aufgaben:** Pull Request prüfen und mergen; eine echte Partie mit Backstube und Werkstatt spielen und die Sternebewertungen beider Disziplinen ansehen; danach Häuser oder Spieltiefe für Baum und Schneeballschlacht.
 
 ### Vorlage für den nächsten Eintrag
 

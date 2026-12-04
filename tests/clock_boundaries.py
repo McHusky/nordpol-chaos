@@ -18,7 +18,10 @@ DURATIONS = sorted({.33, .35, .5, .6, .7, .8, .85, 1, 1.1, 1.2, 1.3, 2, 3, 4, 5,
                     server.SANTA_COOLDOWN, server.SANTA_LEAD, server.SANTA_FLIGHT_SECONDS, server.TRACK['countdown'],
                     server.TRACK['boostSeconds'], server.TOSS_MAX_HOLD, server.TOSS_MARKER_SECONDS,
                     # rc.12 award ceremony: the beats, the end of the podium freeze, rating cooldown.
-                    *(at for _, at in server.CEREMONY_BEATS), server.CEREMONY_SECONDS, server.RATE_COOLDOWN})
+                    *(at for _, at in server.CEREMONY_BEATS), server.CEREMONY_SECONDS, server.RATE_COOLDOWN,
+                    # rc.13 Backstube & Werkstatt: bake deadlines and the timed jobs.
+                    *(server.BAKERY[k] for k in ('pale', 'golden', 'burnt', 'cut', 'decorate')),
+                    *(server.FACTORY[k] for k in ('repair', 'wrap'))})
 
 
 def traps(d, low, limit):

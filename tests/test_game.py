@@ -20,9 +20,13 @@ class Rules(unittest.TestCase):
  def test_tree(self):
   self.r.phase='contest';self.r.game='tree';self.r.ornaments=[[1,0,40,'red']];self.p.x,self.p.z=0,40;self.r.action(self.p,'interact');self.assertEqual(self.p.item,'ornament-red');self.p.x,self.p.z=0,5.8;self.p.last_action=-100;self.r.action(self.p,'interact');self.assertEqual(self.p.raw,10);self.assertEqual(self.p.item,'')
  def test_bakery(self):
-  self.r.phase='contest';self.r.game='cookies';self.at('cookies');self.assertEqual(self.p.raw,0);self.at('flour');self.at('oven');self.assertEqual(self.p.item,'dough');self.r.advance_work(self.p,2);self.assertEqual(self.p.item,'cookie');self.at('cookies');self.assertEqual(self.p.raw,15)
+  # rc.13 rule change: dough -> cutter -> oven (bake time) -> counter instead of "2 s at the oven".
+  self.r.phase='contest';self.r.game='cookies';self.r.orders=[];self.at('cookies');self.assertEqual(self.p.raw,0);self.at('flour');self.assertEqual(self.p.item,'dough-butter')
+  self.at('oven');self.assertEqual(self.p.item,'dough-butter');self.at('cut_star');self.r.advance_work(self.p,s.BAKERY['cut']);self.assertEqual(self.p.item,'dough-butter-star')
+  self.at('oven');self.assertEqual(self.p.item,'');self.r.trays[0][5]-=s.BAKERY['golden']+.5;self.at('oven');self.assertEqual(self.p.item,'cookie-butter-star-golden');self.at('cookies');self.assertEqual(self.p.raw,15)
  def test_gifts(self):
-  self.r.phase='contest';self.r.game='gifts';self.r.belt_items=[[1,0,34,-29,'red']];self.p.x,self.p.z=34,-27;self.r.action(self.p,'interact');self.assertEqual(self.p.item,'toy-red');self.at('wrap');self.r.advance_work(self.p,1.5);self.at('delivery_red');self.assertEqual(self.p.raw,25)
+  # rc.13: belt items carry a toy kind; the packing table decides the paper colour.
+  self.r.phase='contest';self.r.game='gifts';self.r.orders=[];self.r.belt_items=[[1,0,34,-29,'teddy',0]];self.p.x,self.p.z=34,-27;self.r.action(self.p,'interact');self.assertEqual(self.p.item,'toy-teddy');self.at('wrap_red');self.r.advance_work(self.p,1.5);self.assertEqual(self.p.item,'gift-red-teddy');self.at('delivery_red');self.assertEqual(self.p.raw,25)
  def test_snowman(self):
   # rc.12 rule change: no more "carry snow to the snowman for 10 points". The pile gives a
   # bigger start ball, Herr Frost gives decoration, and points only come for a finished

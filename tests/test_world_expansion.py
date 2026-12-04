@@ -63,26 +63,29 @@ class WorldExpansion(unittest.TestCase):
  def test_factory_interior_conveyor_and_color_sort(self):
   self.r.game='gifts';self.r.seed_belts();self.assertEqual(len(self.r.belt_items),12)
   initial=self.r.belt_items[0][2];self.r.tick_belts(.5);self.assertGreater(self.r.belt_items[0][2],initial)
-  self.r.belt_items=[[1,0,34,-29,'blue']]
+  self.r.orders=[];self.r.belt_items=[[1,0,34,-29,'robot',0]]
   self.interact(self.p,34,-10);self.assertEqual(self.p.item,'')
   self.interact(self.p,34,-27);self.interact(self.q,34,-27)
-  self.assertEqual(self.p.item,'toy-blue');self.assertFalse(self.r.belt_items);self.assertEqual(self.q.item,'')
+  self.assertEqual(self.p.item,'toy-robot');self.assertFalse(self.r.belt_items);self.assertEqual(self.q.item,'')
   self.station(self.p,'delivery_blue');self.assertEqual(self.p.raw,0)
-  self.station(self.p,'wrap');self.r.advance_work(self.p,.5);self.assertEqual(self.p.item,'toy-blue');self.assertAlmostEqual(self.p.work,1)
-  self.p.x,self.p.z=34,-25;self.r.advance_work(self.p,2);self.assertEqual(self.p.item,'toy-blue');self.assertEqual(self.p.work,0)
-  self.station(self.p,'wrap2');self.r.advance_work(self.p,1.5);self.assertEqual(self.p.item,'gift-blue')
-  self.station(self.p,'delivery_red');self.assertEqual(self.p.raw,0);self.assertEqual(self.p.item,'gift-blue')
+  self.station(self.p,'wrap_red');self.r.advance_work(self.p,.5);self.assertEqual(self.p.item,'toy-robot');self.assertAlmostEqual(self.p.work,1)
+  self.p.x,self.p.z=34,-25;self.r.advance_work(self.p,2);self.assertEqual(self.p.item,'toy-robot');self.assertEqual(self.p.work,0)
+  self.station(self.p,'wrap_blue');self.r.advance_work(self.p,1.5);self.assertEqual(self.p.item,'gift-blue-robot')
+  self.station(self.p,'delivery_red');self.assertEqual(self.p.raw,0);self.assertEqual(self.p.item,'gift-blue-robot')
   self.station(self.p,'delivery_blue');self.assertEqual(self.p.raw,25);self.assertEqual(self.p.item,'')
   for i in range(3000):self.r.tick_belts(.05)
   self.assertLessEqual(len(self.r.belt_items),16)
  def test_work_and_conveyor_pause(self):
-  self.r.game='gifts';self.r.seed_belts();self.p.item='toy-green';self.station(self.p,'wrap');self.assertEqual(self.p.work,1.5)
+  self.r.game='gifts';self.r.seed_belts();self.p.item='toy-train';self.station(self.p,'wrap_green');self.assertEqual(self.p.work,1.5)
   self.r.paused_at=s.now();before=[q[:] for q in self.r.belt_items];self.r.tick(s.now()+1,.1)
   self.assertEqual(self.p.work,1.5);self.assertEqual(before,self.r.belt_items)
  def test_bakery_requires_inside_and_wait(self):
   self.r.game='cookies';self.interact(self.p,-34,-10);self.assertEqual(self.p.item,'')
-  self.station(self.p,'flour');self.station(self.p,'oven');self.r.advance_work(self.p,1.99);self.assertEqual(self.p.item,'dough')
-  self.r.advance_work(self.p,.01);self.assertEqual(self.p.item,'cookie');self.station(self.p,'cookies');self.assertEqual(self.p.raw,15)
+  # rc.13: cutting is timed work, baking runs in the oven; a raw tray stays in.
+  self.r.orders=[];self.station(self.p,'flour');self.station(self.p,'cut_star');self.r.advance_work(self.p,.59);self.assertEqual(self.p.item,'dough-butter')
+  self.r.advance_work(self.p,.01);self.assertEqual(self.p.item,'dough-butter-star');self.station(self.p,'oven');self.assertEqual(self.p.item,'')
+  self.r.trays[0][5]=s.now()-3.5;self.station(self.p,'oven');self.assertEqual((self.p.item,len(self.r.trays)),('',1))
+  self.r.trays[0][5]=s.now()-7;self.station(self.p,'oven');self.assertEqual(self.p.item,'cookie-butter-star-golden');self.station(self.p,'cookies');self.assertEqual(self.p.raw,15)
  def test_projectiles_and_shoves_blocked_by_walls(self):
   self.r.game='snowballs';self.p.x,self.p.z,self.p.a=44,-25,math.pi/2;self.q.x,self.q.z=47,-25
   self.r.action(self.p,'push');self.assertEqual(self.q.kx,0)
