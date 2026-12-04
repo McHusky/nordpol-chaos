@@ -21,7 +21,9 @@ DURATIONS = sorted({.33, .35, .5, .6, .7, .8, .85, 1, 1.1, 1.2, 1.3, 2, 3, 4, 5,
                     *(at for _, at in server.CEREMONY_BEATS), server.CEREMONY_SECONDS, server.RATE_COOLDOWN,
                     # rc.13 Backstube & Werkstatt: bake deadlines and the timed jobs.
                     *(server.BAKERY[k] for k in ('pale', 'golden', 'burnt', 'cut', 'decorate')),
-                    *(server.FACTORY[k] for k in ('repair', 'wrap'))})
+                    *(server.FACTORY[k] for k in ('repair', 'wrap')),
+                    # rc.14 Schneeballkönig: a target stands, pops up again after a hit or folds away.
+                    server.SNOWFIGHT['life'], server.SNOWFIGHT['respawn'], .4})
 
 
 def traps(d, low, limit):

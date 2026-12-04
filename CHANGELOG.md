@@ -1,3 +1,43 @@
+# 1.0.0-rc.14 - Lichterbaum & Schneeballkönig
+
+Rückmeldung zu rc.13: „Läuft super. Mach bitte mit den nächsten Patches weiter.“ Nach Backstube und Werkstatt bekommen die beiden ältesten Disziplinen mehr Spieltiefe: Baum schmücken wird ein gemeinsames Ziel mit Wettlauf zum Schluss, die Schneeballschlacht bekommt Ziele und einen Gejagten.
+
+- **Baum schmücken (neue Regeln):**
+  - Seltene Kugeln liegen weiter draußen: Rot ab 17 m, Blau ab 25 m, Gold ab 40 m vom Baum (alle bis 63 m). Vorher lagen alle Farben zwischen 17 und 63 m. Punkte (10/20/35) und Häufigkeit der Farben sind unverändert.
+  - **Lichterstufen:** Alle Kugeln zählen gemeinsam. Pro Stufe braucht es 6 Kugeln plus 2 je Wichtel im Raum (zu zweit 10, mit 10 Wichteln 26). Jede Stufe hängt eine neue Lichterkette mit großen Birnen und goldener Perlenschnur an den Baum, von unten nach oben.
+  - Wer in dieser Runde mindestens eine Kugel gebracht hat, bekommt pro Stufe +15. Im Endspurt zählt der Bonus wie alle Punkte doppelt. Dazu gibt es Konfetti, einen Glitzerton und eine Meldung.
+  - **Spitzenstern:** Die Baumspitze bleibt beim Schmücken leer. Nach der dritten Stufe taucht 40 bis 63 m entfernt der Spitzenstern auf (Fanfare, Meldung, Stern auf der Minimap).
+    - Wer ihn mit E aufhebt, trägt ihn zum Baum. Dort setzt E ihn auf die Spitze: +50, Fanfare und ein Kranz aus goldenen Lichtern.
+    - Lässt der Träger ihn fallen (R), wird er umgeboxt oder verlässt das Spiel, liegt der Stern dort, wo er zuletzt war.
+    - Ein nicht gesetzter Stern verschwindet mit dem Rundenende. In allen anderen Phasen steht der Stern wie bisher auf der Spitze.
+  - Das HUD zeigt Stufe, fehlende Kugeln, Legende und wo der Stern gerade ist. Die Hinweise führen zum Stern und mit ihm zum Baum.
+- **Schneeballschlacht (neue Regeln):**
+  - **Zielscheiben:** Bemalte Holzwichtel mit Zielscheibe klappen rund um den Platz hoch (8 bis 26 m vom Baum, mindestens 3 m auseinander, der Baum im Rücken der Werfer). Es sind 4, dazu eine je 4 Wichtel, höchstens 16.
+    - Treffer: +5, goldener Holzwichtel (15 %) +15. Nur Bälle unter 1,75 m Höhe zählen.
+    - Nach einem Treffer klappt die Scheibe um und taucht nach 1,5 s anderswo auf. Ohne Treffer steht sie 9 s, dann klappt sie weg und erscheint woanders.
+    - Eine Pause hält die Standzeit an.
+  - **Schneeballkönig:** Wer online ist und die meisten Disziplinpunkte hat (mindestens 30), trägt eine goldene Krone. Bei Gleichstand behält der König sie, wer offline geht, gibt sie ab.
+    - Ein Treffer auf den König bringt +15 extra, also 25 statt 10. Teammitglieder bekommen weiterhin keine Punkte füreinander.
+  - Treffer auf andere Wichtel bringen wie bisher 10 Punkte.
+  - Das HUD zeigt jetzt auch in der Schneeballschlacht eine Tafel: Zielscheiben, Punkte und den König. Der Hinweis zeigt die nächste Zielscheibe, die Minimap Scheiben und Krone.
+- **Grafik:**
+  - Lichterketten mit großen, funkelnden Birnen in vier Farben und goldenen Perlen, je Stufe ein Band.
+  - Spitzenstern am Boden mit aufsteigenden Funken, in der Hand des Trägers und auf der Spitze mit Lichterkranz.
+  - Holzwichtel-Zielscheibe (grün oder golden mit kleinem Stern) mit Hochklappen, kurzem Nachwippen und Wegklappen. Goldene Krone über dem Kopf des Königs.
+  - Der Kompatibilitätsrenderer ohne WebGL zeigt Lichterketten, Stern, Zielscheiben und Krone ebenfalls.
+- **Sounds:** drei neue synthetische Effekte (Holz-Treffer, Lichterstufe, Krone), alle unter 0,5 s.
+- **Ehrungen:** drei neue Kategorien, jetzt 23: Spitzenstern-Bringer, Zielscheiben-Ass, Königsjäger.
+- **Technik:**
+  - Neues Modul `public/plaza.js`: Texte, Hinweise, Modelle und Animationen für Baum und Schneeballschlacht. Die Zahlen kommen wie in `server.py` aus `world-layout.json` (`treefest`, `snowfight`).
+  - Neue Snapshot-Felder: `treeFest` (Stufe, Bedarf, Helfer, Stern), `targets` (nur stehende Scheiben mit Alter) und `snowKing`. `Player.data()` ist unverändert.
+  - Neuer Gegenstand `topstar`.
+  - Der Stern auf der Baumspitze ist nicht mehr Teil des Dorfmodells. Er wird jetzt von `plaza.js` gezeichnet, damit die Spitze beim Schmücken leer bleiben kann.
+  - Unraid-Template: Der Beschreibungstext nennt Lichterbaum und Schneeballkönig, die Einstellungen sind unverändert.
+- **Tests:**
+  - Neu: `tests/test_rc14.py` (40 Tests), `tests/plaza.test.js` (10 Tests) und `tests/plaza_network.py` mit echten WebSockets (in der CI).
+  - `world_load.py` prüft zusätzlich die Schneeballschlacht mit 100 Wichteln und 16 Zielscheiben sowie den Baum mit allen Lichterstufen und dem Stern auf dem Feld.
+  - `clock_boundaries.py` kennt die Standzeiten der Zielscheiben.
+
 # 1.0.0-rc.13 - Backstube & Werkstatt
 
 Rückmeldung zu rc.12: „Läuft super. Mach bitte mit den nächsten Patches weiter.“ Als Nächstes stand im Übergabedokument: Bäckerei und Fabrik bekommen echte Spieltiefe, mehr Stationen gegen Gedränge bei vielen Wichteln und arbeitende NPC-Wichtel.

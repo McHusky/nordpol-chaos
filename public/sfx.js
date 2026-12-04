@@ -38,6 +38,11 @@ export const SFX_PRESETS=Object.freeze({
  clank:[['square',520,380,.08,.05,0],['noise',2600,900,.1,.06,0],['triangle',1240,1180,.2,.03,.02]],
  order:[['sine',1760,1755,.32,.07,0],['sine',2637,2630,.22,.03,0],['sine',2093,2090,.32,.06,.16],['sine',3136,3130,.2,.025,.16]],
  repair:[['noise',1800,600,.05,.08,0],['square',300,200,.05,.04,0],['noise',1900,650,.05,.08,.15],['square',320,210,.05,.04,.15],['triangle',900,1250,.14,.03,.3]],
+ // rc.14 Lichterbaum & Schneeballkönig: a wooden target knocked over (hollow clonk and a
+ // little ding), a light stage of the tree (rising shimmer), the crown changing heads.
+ targethit:[['triangle',420,210,.09,.1,0],['noise',1400,380,.08,.07,0],['sine',1319,1310,.22,.045,.06],['sine',1976,1970,.18,.025,.06]],
+ treestage:[['sine',784,788,.2,.06,0],['sine',988,992,.2,.06,.1],['sine',1175,1180,.2,.06,.2],['sine',1568,1572,.36,.06,.3],['triangle',3136,3300,.3,.02,.32],['noise',6000,4200,.3,.02,.34]],
+ crown:[['sawtooth',523,523,.12,.045,0],['sawtooth',784,784,.3,.05,.11],['triangle',1047,1047,.3,.04,.11],['sine',2093,2400,.25,.025,.2]],
 });
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function spatialMix(x,z,listener,yaw=0){

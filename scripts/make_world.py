@@ -48,6 +48,18 @@ layout['bakery']={'doughs':['butter','ginger'],'shapes':['star','heart','tree'],
 # brings `points`, a gift that matches an open wish (kind and paper) `wish` more.
 layout['factory']={'kinds':['teddy','train','robot','rocket'],'papers':{'wrap_red':'red','wrap_green':'green','wrap_blue':'blue'},
  'broken':.15,'repair':1.5,'wrap':1.5,'points':25,'wish':15,'fixed':5,'wishes':3,'perPlayers':12,'maxWishes':8}
+# rc.14 Lichterbaum: the whole room lights the tree in `stages` steps of `stage + perPlayer
+# · online` ornaments; everyone who helped gets `stageBonus`. After the last stage a top
+# star appears far out (`starRing`); bringing it to the tree is worth `star`. Rarer
+# ornaments lie farther out (`ring`: minimum distance from the tree per colour).
+layout['treefest']={'stage':6,'perPlayer':2,'stages':3,'stageBonus':15,'ring':{'red':17,'blue':25,'gold':40},'outer':63,
+ 'star':50,'starRing':[40,63],'reach':2.2}
+# rc.14 Schneeballkönig: pop-up targets around the plaza (wooden elves, rarely golden),
+# `targets + online // perPlayers` of them (at most `maxTargets`), each standing `life`
+# seconds; a hit one comes back after `respawn` seconds elsewhere. The player with the most
+# discipline points (at least `king`) wears the crown; a hit on the king brings `kingBonus`.
+layout['snowfight']={'hit':10,'targets':4,'perPlayers':4,'maxTargets':16,'life':9,'respawn':1.5,'points':{'elf':5,'gold':15},'gold':.15,
+ 'radius':.75,'height':1.75,'ring':[8,26],'gap':3,'king':30,'kingBonus':15}
 station('tree',0,0,6.7,'Weihnachtsbaum');prop(0,0,8.2,8.2,2,'#59775e','treebase')
 station('snowpile',-48,25,3,'Schnee');station('snowman',-20,34,3.1,'Herr Frost');prop(-20,34,1.8,1.8,3.4,'#eef5ff','snowman')
 station('chaos',10,8,2.5,'Geschenkekiste');prop(10,8,1.5,1.5,.95,'#b77a4b')

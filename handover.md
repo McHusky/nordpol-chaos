@@ -1,7 +1,7 @@
 # Nordpol Chaos — Developer Handover
 
-**Stand:** 04.12.2026 · letzter erstellter Build: `1.0.0-rc.13` (Backstube & Werkstatt) auf Zweig `rc13-claude` mit Pull Request nach `main`. `main` steht auf rc.12 (`de05320`, PR #8, Actions-Lauf 47378181719 grün, Image `latest` = rc.12, laut Nutzer auf Unraid aktualisiert und „läuft super“)  
-**Nächster sinnvoller Schritt:** rc.13 prüfen und mergen (nur auf ausdrückliche Ansage des Nutzers). Dann eine Partie mit Backstube und Werkstatt mit echten Menschen spielen und Backzeiten, Bestellbonus und Anteil kaputter Spielzeuge nachjustieren. Danach Häuser oder die nächste Disziplin mit Spieltiefe (Baum, Schneeballschlacht; Abschnitt 10). Keine vorschnelle Umbenennung in 1.0 final.  
+**Stand:** 04.12.2026 · letzter erstellter Build: `1.0.0-rc.14` (Lichterbaum & Schneeballkönig) auf Zweig `rc14-claude` mit Pull Request nach `main`. `main` steht auf rc.13 (`880ebeb`, PR #9, Actions-Lauf 47392271987 grün, Image `latest` = rc.13, laut Nutzer auf Unraid aktualisiert und „läuft super“)  
+**Nächster sinnvoller Schritt:** rc.14 prüfen und mergen (nur auf ausdrückliche Ansage des Nutzers). Dann eine Partie mit echten Menschen spielen und den Bedarf je Lichterstufe, Stufenbonus, Zielscheiben- und Königspunkte nachjustieren (alles in `scripts/make_world.py`). Danach Häuser und Dächer oder die nächste Disziplin mit Spieltiefe (Eis-Arena, Schatzsuche, Rundlauf; Abschnitt 10). Keine vorschnelle Umbenennung in 1.0 final.  
 **Sprache:** Deutsch für Kommunikation, Oberfläche und Anwenderdokumentation; bestehende englische Codebezeichner und Commit-Konventionen beibehalten.
 
 > Diese Datei ist der zentrale Einstieg für einen neuen Entwicklungs-Chat. Sie dokumentiert Projektziele, Entscheidungen, technische Ausgangslage, bereits implementierte Funktionen, bekannte Grenzen und Prioritäten. Sie ersetzt nicht den Quellcode. Den tatsächlichen Repository-Stand vor Änderungen immer mit dem letzten Paket abgleichen. Nach jedem Update diese Datei fortschreiben.
@@ -46,7 +46,7 @@ Leitidee: Die Leute sollen nach den Wettbewerben freiwillig noch im Weihnachtsdo
 |---|---|
 | Letztes vollständiges geliefertes Archiv | `Nordpol-Chaos-v1.0.0-rc.6-GitHub-Unraid.zip` |
 | Letztes Delta | `Nordpol-Chaos-v1.0.0-rc.6-Update.zip` (nur für rc.5 als Ausgangspunkt); rc.7 wird als Git-Zweig statt als ZIP geliefert |
-| Version im Paket | `1.0.0-rc.13` auf Zweig `rc13-claude` (Pull Request, Merge nur auf ausdrückliche Ansage des Nutzers). `main` = rc.12 (PR #8, `de05320`, Actions-Lauf 47378181719 grün, Image `latest` = rc.12) |
+| Version im Paket | `1.0.0-rc.14` auf Zweig `rc14-claude` (Pull Request, Merge nur auf ausdrückliche Ansage des Nutzers). `main` = rc.13 (PR #9, `880ebeb`, Actions-Lauf 47392271987 grün, Image `latest` = rc.13) |
 | Öffentlicher Repository-Link des Nutzers | https://github.com/McHusky/nordpol-chaos |
 | GitHub Actions | https://github.com/McHusky/nordpol-chaos/actions |
 | Image | `ghcr.io/mchusky/nordpol-chaos:latest` |
@@ -67,6 +67,8 @@ Leitidee: Die Leute sollen nach den Wettbewerben freiwillig noch im Weihnachtsdo
 **rc.12 (04.12.2026):** Der Nutzer hat rc.11 (PR #7) gemergt: „Okay, das läuft alles super. Wie können wir das noch verbessern?“ Aus den Vorschlägen hat er „Siegerehrung + Schneemann“ gewählt. rc.12 bringt eine Siegerehrung mit Podest, Pokalen, Feuerwerk und Kamerafahrt, Ehrungen für besondere Leistungen, eine kleine Sternebewertung der Disziplinen im Finale (als Teil des Vorschlags mitgeliefert) und baut „Schneemann bauen“ zu Rollen, Stapeln und Schmücken um. Zweig `rc12-claude`, Pull Request nach `main`.
 
 **rc.13 (04.12.2026):** Der Nutzer hat rc.12 (PR #8) selbst gemergt und auf dem Server aktualisiert: „Läuft super. Mach bitte mit den nächsten Patches weiter.“ Gewählt wurde der nächste offene Punkt aus Abschnitt 10: Spieltiefe für Bäckerei und Fabrik (Rezepte, Backzeiten, Qualität, Bestellungen; Spielzeugarten, kaputte Spielzeuge, Werkbank, Papierfarben, Wunschzettel), arbeitende NPC-Wichtel und mehr Stationen gegen Engpässe bei 100 Spielern. Zweig `rc13-claude`, Pull Request nach `main`.
+
+**rc.14 (04.12.2026):** Der Nutzer hat rc.13 (PR #9) selbst gemergt und auf dem Server aktualisiert: „Läuft super. Mach bitte mit den nächsten Patches weiter.“ Gewählt wurde der nächste offene P1-Punkt aus Abschnitt 10: Spieltiefe für Baum schmücken (seltene Kugeln weiter draußen, gemeinsame Lichterstufen mit Helferbonus, Spitzenstern) und Schneeballschlacht (hochklappende Zielscheiben, Krone und Kopfgeld auf den Schneeballkönig). Zweig `rc14-claude`, Pull Request nach `main`.
 
 **Archiv-Identifikation (SHA-256, lokal geprüft):**
 
@@ -134,6 +136,7 @@ nordpol-chaos/
     nordwiese.js                  Schlittenbahn, Tore, Turbo-Felder, Startaufstellung, Wurfkraft und -bogen; Formeln identisch zu server.py (rc.11)
     santa.js                      Weihnachtsmann, Rentiere, Schlitten, Tanne als Teilmodelle; Flugbahn des Weihnachtsmanns (rc.11)
     festive.js                    Siegerehrung (Ablauf, Banner, Kamerafahrt, Feuerwerk), Schneemann-Modelle und -Hinweise, Schneeregeln identisch zu server.py (rc.12)
+    plaza.js                      Lichterbaum & Schneeballkönig: Tafeln, Hinweise, Lichterketten, Spitzenstern, Zielscheiben, Krone; Zahlen aus world-layout wie server.py (rc.14)
     workshop.js                   Backstube & Werkstatt: Gegenstände lesen, Namen, Backzeiten, Punkte, Hinweise, HUD-Texte, Modelle, Fabrikwichtel; Zahlen aus world-layout wie server.py (rc.13)
   scripts/
     make_world.py                 Weltgenerator
@@ -162,7 +165,7 @@ nordpol-chaos/
   handover.md                     diese Datei, neu hinzuzufügen
 ```
 
-## 5. Aktuelles Gameplay und Regeln (rc.13)
+## 5. Aktuelles Gameplay und Regeln (rc.14)
 
 ### Ablauf und Gastgeber
 
@@ -216,7 +219,7 @@ Karte 136 × 106 Spieleinheiten (ca. 2,5-fache nominelle Fläche der ersten Kart
 - Podest südlich des Baums (`world-layout` `podium`: Stufen `[Platz, x, z, Oberkante]` bei z = −8,6, 1,6 × 1,6 m, Oberkanten 0,9/0,65/0,45; Publikum ab z = −12,6 in Reihen zu 15 mit 1,15 m Abstand, Reihen 1,5 m). Die Stufen sind dauerhafte Hindernisse, wie Bänke überspringbar (`JUMPABLE` `podium: 0` in Server und `motion.js`). Siegerblick `PODIUM_FACING` = π (Süden), Publikum schaut nach Norden.
 - `begin_ceremony`: Wettkampf-Rangfolge, `honours` = `[Platz, [Namen], Punkte]` nur mit Punkten > 0; höchstens zwei Online-Gewinner je Stufe (x ± 0,3) per `place_player`, `podium` = `[[id, Platz]]`; alle anderen nach Rang in Reihen von der Mitte nach außen, blockierte Plätze werden übersprungen.
 - Ablauf `CEREMONY_BEATS` (gleiche Liste `BEATS` in `festive.js`): 7 s Platz 3, 10,5 s Platz 2, 14 s Sieg, 18 s Team, 21 s Ehrungen, 26 s Ende (`CEREMONY_SECONDS`). `ceremony_tick` feuert jeden Schritt einmal per Endzeitpunkt. Ehrung: Ereignistext, `fanfare` + Konfetti, `item = 'trophy1..3'`, Emote `cheer`. `on_podium()` friert Gewinner bis zum Ende ein (Tick überspringt Bewegung, Eingabewinkel wird ignoriert).
-- Ehrungen `AWARDS` (17 Kategorien, seit rc.13 20 mit `orders`, `wishes`, `repairs`) aus `Player.stats` (`count`, `record`; `lap` als Minimum, Pausen werden aus `lap_at` herausgerechnet). Glöckchen zählen über die Bitmaske. Bis zu vier Namen, Zahlen mit deutschem Komma.
+- Ehrungen `AWARDS` (17 Kategorien, seit rc.13 20 mit `orders`, `wishes`, `repairs`, seit rc.14 23 mit `topstars`, `targets`, `kinghits`) aus `Player.stats` (`count`, `record`; `lap` als Minimum, Pausen werden aus `lap_at` herausgerechnet). Glöckchen zählen über die Bitmaske. Bis zu vier Namen, Zahlen mit deutschem Komma.
 - Bewertung: Befehl `{t:'rate', game, stars}` nur im Finale, `stars` als echte Ganzzahl 1–5, nur gespielte Disziplinen (`played()` aus der Historie), Abklingzeit 0,2 s; die letzte Stimme je Spieler und Disziplin zählt. Neue Ehrung setzt die Stimmen zurück.
 - Snapshot `ceremony` (nur im Finale): `{age, honours, podium, awards, played, ratings}` (`ratings` = Zählungen 1–5 je Disziplin). Export (`report`) zusätzlich `podium`, `awards`, `ratings` (Durchschnitt, Stimmen, Verteilung).
 - Client: Banner `#ceremony` (`ceremonyBeat`), Kamerafahrt `ceremonyCamera` (aus bei Bewegung, Mausdrehung oder Ziehen nach 1,5 s), Feuerwerk `fireworks`/`fireworkBursts` (deterministisch aus dem Alter, 56 Raketen alle 0,45 s, Funken als leuchtende Thin-Instances `spark:0..4`), Knall mit `spatialMix`. Ergebnisfenster während der Ehrung ausgeblendet; „Gesamtwertung zeigen“ überspringt. Der Gastgeber-Knopf `#reset` wandert während der Ehrung in `#ceremonyActions` und danach zurück ins Ergebnisfenster. Weihnachtsmann steht im Finale mit Pose `cheer` neben dem Podest.
@@ -238,14 +241,39 @@ Karte 136 × 106 Spieleinheiten (ca. 2,5-fache nominelle Fläche der ersten Kart
 - Snapshot: `orders` (nur im Wettbewerb von `cookies`/`gifts`), Fließband-Zeilen `[id, Band, x, z, Art, kaputt]`, `progress` in der Bäckerei = eigene Bleche `[Ofen 0–2, Teig 0–1, Form 0–2, Sekunden]` (nur Spieler mit Blechen). `Player.data()` unverändert.
 - Client: `bakeryTarget`/`factoryTarget` wählen die nächste Station nach der ältesten passenden Bestellung, `bakeryHint`/`factoryHint` zeigen „[ E ]“ nur bei `< r − 0,05`, `bakeryPanel`/`factoryPanel` im Aufgabenfeld (das Wort „Fließband“ braucht `browser_smoke.py`). Ton bei neuem goldbraunem eigenem Blech. Renderer: Item-Batches aus `workshopItems()`, Ofenfeuer `shop:fire` (Glow) und Rauch `shop:smoke` aus `ovenLoad`, kaputte Spielzeuge wackeln, rauchen und sprühen Funken. `WorkerCrew` (rein im Client, aus den Fließband-Zeilen abgeleitet): je Band ein Wichtel, der auflegt, und einer, der Durchgelaufenes auffängt.
 
+**Lichterbaum & Schneeballkönig (rc.14, `public/plaza.js`, Server-Abschnitt „rc.14 Lichterbaum & Schneeballkönig“, Zahlen in `world-layout` `treefest` und `snowfight`):**
+- Kugeln: `new_ornament` wählt erst die Farbe (Gewichte 65/27/8 wie bisher), dann den Abstand ab `treefest.ring[Farbe]` (17/25/40 m) bis `outer` (63 m).
+- Lichterstufen: `tree_need()` = `stage + perPlayer · online` (6 + 2 je Wichtel). Stufe k leuchtet ab `k · need` gelieferten Kugeln (`tree_count`). Eine `while`-Schleife in `deliver_ornament` kann mehrere Stufen auf einmal zünden.
+  - Jede Stufe gibt allen in `tree_helpers` (wer in dieser Runde eine Kugel brachte) `gain(stageBonus)`, also im Endspurt doppelt. Dazu Burst, Sound `treestage` und Meldung ✨.
+  - Nach Stufe 3 folgt `spawn_top_star`.
+- Spitzenstern: `room.top_star` = `{x, z, carrier, placed}`, Gegenstand `topstar`. Er erscheint im Ring `starRing` (40–63 m), frei und im Freien (Ersatzpunkt 0/40).
+  - E nimmt ihn mit freien Händen innerhalb `reach` (2,2 m) und mit freier Sicht (`take_top_star`, vor dem Kugel-Aufheben).
+  - E mit Stern am Baum (`near(p,'tree')`): `place_top_star`, +50, Zähler `topstars`.
+  - `star_tick` lässt ihn dem Träger folgen. Ist der Träger offline oder hält ihn nicht mehr (R, Umboxen), bleibt der Stern an der letzten Position liegen.
+  - Rundenende: nicht gesetzt → `top_star=None` und `topstar` aus allen Händen. Wechsel der Disziplin setzt Stufe, Helfer und Stern zurück.
+- Zielscheiben: `room.targets` = `[id, x, z, 'elf'|'gold', sichtbar ab]`. Anzahl `clamp(4 + online//4, 1, 16)`, Ring 8–26 m, 3 m Abstand, frei und im Freien, golden mit 15 %.
+  - Treffer im Geschossloop vor den Wichteln: nur sichtbare Scheiben, Radius 0,75, Ballhöhe unter 1,75. Punkte +5/+15, Zähler `targets`, Sound `targethit`. Neue Scheibe nach `respawn` (1,5 s).
+  - `targets_tick`: Wegklappen bei `not t < sichtbar_ab + life` (9 s), neue Scheibe nach 0,4 s. `resume()` verschiebt `sichtbar ab` um die Pause.
+- Schneeballkönig: `update_king` nach jedem Tick der Schneeballschlacht. Krone für den Online-Wichtel mit den meisten `raw` (mindestens 30). Bei Gleichstand bleibt der König, offline gibt sie ab. Sound `crown` und Meldung 👑.
+  - Treffer auf den König: zusätzlich `gain(kingBonus)` (+15), Zähler `kinghits`. Die Teamregel bleibt (kein Punkt für Teammitglieder).
+- Snapshot:
+  - `treeFest` (nur Baum in Wettbewerb und Ergebnis): `stage`, `stages`, `count`, `need`, `helpers`. Dazu `star` (nur liegend), `carrier` und `placed` (Name).
+  - `targets`: nur sichtbare Scheiben, mit Alter statt Startzeit.
+  - `snowKing` (Spieler-ID).
+- Client:
+  - `treePanel`/`snowPanel` im Aufgabenfeld; das Feld ist jetzt auch in der Schneeballschlacht sichtbar, „Gold 35“ braucht `browser_smoke.py`.
+  - `treeHint`/`snowHint` zeigen „[ E ]“ nur bei `< r − 0,05`. Minimap mit Stern, Scheiben und Krone. `targetsNow` lässt das Alter zwischen Snapshots weiterlaufen.
+  - Renderer: `plazaParts(view, t, add)` zeichnet für Babylon und den Software-Pfad. Dazu gehören Lichterketten (`bulbPositions`/`beadPositions`, Birnen mit eigenem unbeleuchtetem Material und Glow), Stern am Boden, Stern mit Lichterkranz, Zielscheiben (`targetPitch`: 0,35 s hoch, 0,4 s weg) und Krone.
+  - Der Stern auf der Baumspitze ist **nicht mehr im Dorfmodell** (`engine.js`), sondern kommt aus `plazaParts`. `view.top=false` lässt die Spitze leer, das gilt nur beim Schmücken bis zum Aufsetzen.
+
 **Skalierung (rc.9):** Sterne in Eis-Arena `clamp(online//2, 24, 48)` und Schatzsuche `clamp(online*2//3, 32, 64)`.
 
 | Spiel-ID | Disziplin | Derzeitiger Mechanismus |
 |---|---|---|
-| `tree` | Baum schmücken | 40–120 zufällig verteilte Kugeln, eine gleichzeitig tragen, an den Baum bringen; rot 10, blau 20, gold 35 Punkte; eingesammelte Kugeln erscheinen an anderer Stelle, Baum zeigt tatsächliche Farben |
+| `tree` | Baum schmücken | 40–120 zufällig verteilte Kugeln, eine gleichzeitig tragen, an den Baum bringen; rot 10, blau 20, gold 35 Punkte; eingesammelte Kugeln erscheinen an anderer Stelle, Baum zeigt tatsächliche Farben. Seit rc.14: Blau ab 25 m, Gold ab 40 m; drei gemeinsame Lichterstufen (+15 je Helfer), danach Spitzenstern holen und aufsetzen (+50) |
 | `cookies` | Plätzchen backen | Seit rc.13: Teig (Butter/Lebkuchen), ausstechen (Stern/Herz/Tanne), Blech in einen von drei Öfen (backt allein; hell/goldbraun/verbrannt nach 4/6,5/11 s, höchstens zwei je Bäcker), verzieren (Zuckerguss/Streusel), abgeben; 15/8/3 Punkte, verziert +5, Bestellung +20/+10; 3–8 offene Bestellungen |
 | `gifts` | Geschenkefabrik | Seit rc.13: vier Spielzeugarten auf zwei serverseitigen Fließbändern, 15 % kaputt (erst Werkbank, +5), drei Packtische bestimmen die Papierfarbe, Lieferung in die Zone der Papierfarbe; 25 Punkte, Wunsch +15; vier NPC-Wichtel legen auf und fangen ab (Dekoration) |
-| `snowballs` | Schneeballschlacht | 10 Punkte je Treffer; Spielzeugwaffen zugelassen |
+| `snowballs` | Schneeballschlacht | 10 Punkte je Treffer; Spielzeugwaffen zugelassen. Seit rc.14: Holzwichtel-Zielscheiben (+5, golden +15, 4–16 Stück, 9 s Standzeit), Schneeballkönig ab 30 Punkten (Treffer auf ihn +15 extra) |
 | `snowman` | Schneemann bauen | Seit rc.12: Kugel im Tiefschnee rollen (wächst mit der Strecke), Fuß ab Ø 1,40 m abstellen, zwei kleinere Kugeln aufsetzen; Punkte erst für den fertigen Schneemann (40·r³ je eigener Kugel + 15, Riese + 10), Deko bei Herrn Frost 5 je Teil |
 | `ice` | Eis-Arena | Goldene Sterne sammeln, 5 Punkte; seit rc.6 Trägheit auf dem Eis |
 | `race` | Nordpol-Rundlauf | Acht Checkpoints in Reihenfolge, seit rc.6 automatisch registriert (E auch möglich); 5 je Checkpoint, 20 Zusatz pro Runde |
@@ -370,6 +398,17 @@ Datei `.github/workflows/docker.yml`:
 
 ### Aktuell nachgewiesen
 
+**rc.14, 04.12.2026, lokal unter Windows 11:**
+- Python **242/242** (40 neue in `test_rc14.py`), `clock_boundaries.py` (242 Tests bei 58 Uhrwerten), `npm test` **108/108** (10 neue in `plaza.test.js`).
+- Neuer `plaza_network.py` (fünfmal hintereinander bestanden), alle bisherigen `*_network.py` und alle Lasttests bestanden. `world_load.py` jetzt mit Schneeballschlacht: 100 Bots, 16 Zielscheiben, Median 115 ms. `load_test.py` 30 s: Median 135 ms.
+- `sfx_browser.py` (33 Effekte), `browser_smoke.py` (1 von 1), `voice_browser.py`, Syntax-/Template-Prüfungen bestanden.
+- Sichtprüfung mit Grafikkarte und 8 Bots: Lichterstufen, Stern am Boden, getragen und gesetzt, Zielscheiben und Krone.
+  - Dabei nachgebessert: größere Birnen mit Perlenschnur, weil die ersten Ketten zwischen den Baumlichtern untergingen.
+  - Der feste Stern auf der Spitze kam aus dem Dorfmodell heraus, sonst hätte „Spitzenstern aufsetzen“ keinen Sinn ergeben.
+  - Das Aufgabenfeld ist jetzt in der Schneeballschlacht sichtbar.
+  - Software-Renderer ohne Konsolenfehler.
+- **GitHub Actions, Docker-Image und Unraid für rc.14: noch offen**, siehe Pull Request. Details in `TEST_RESULTS.md`.
+
 **rc.13, 04.12.2026, lokal unter Windows 11:**
 - Python **202/202** (27 neue in `test_rc13.py`), `clock_boundaries.py` (202 Tests bei 56 Uhrwerten), `npm test` **98/98** (15 neue in `workshop.test.js`).
 - Neuer `workshop_network.py`, alle bisherigen `*_network.py` und alle Lasttests bestanden. `world_load.py` jetzt mit voller Bäckerei: 100 Bots, 200 Bleche, Median 136 ms wie die Fabrik.
@@ -377,7 +416,7 @@ Datei `.github/workflows/docker.yml`:
 - `browser_smoke.py`: 1 von 1 nach Korrektur. Das Fabrik-Panel sagte „Band“ statt „Fließband“; das Panel wurde korrigiert, nicht der Test.
 - `world_network.py` auf die neuen Fließband-Zeilen umgestellt, mit gleicher Abdeckung.
 - Sichtprüfung mit Grafikkarte und 12 Bots (Öfen mit Feuerschein und Rauch, alle Spielzeuge, Werkbank, NPC-Wichtel, HUD), dabei Nudelhölzer, Feuerschein und Rauch nachgebessert. Software-Renderer ohne Konsolenfehler.
-- **GitHub Actions, Docker-Image und Unraid für rc.13: noch offen**, siehe Pull Request. Details in `TEST_RESULTS.md`.
+- GitHub Actions nach dem Merge von PR #9 (`880ebeb`, Lauf 47392271987): grün, `latest` = rc.13, laut Nutzer auf Unraid aktualisiert und läuft.
 
 **rc.12, 04.12.2026, lokal unter Windows 11:** Python **175/175** (38 neue in `test_rc12.py`), `clock_boundaries.py` (175 Tests bei 50 Uhrwerten), `npm test` **83/83** (9 neue in `festive.test.js`), neuer `festive_network.py` und alle bisherigen `*_network.py`, alle Lasttests, `sfx_browser.py` (27 Effekte), `browser_smoke.py` (1 von 1 nach Korrektur), `voice_browser.py`, Syntax-/Template-Prüfungen bestanden. `browser_smoke.py` fand einen echten Rückschritt: „Neue Partie vorbereiten“ war während der 26-sekündigen Siegerehrung unerreichbar; der Knopf steht jetzt im Banner. `load_test.py`: Median 136 ms wie rc.11; die Intervalle von `chaos_load.py`/`compression_load.py` schwanken abwechselnd gemessen bei rc.11 und rc.12 gleich (109–138 ms). Sichtprüfung mit Grafikkarte und bis zu 12 Wichteln: Siegerehrung mit Kamerafahrt, Pokalen und Feuerwerk, Schneemänner mit Deko, Riesenschneemann; Software-Renderer ohne Konsolenfehler. **GitHub Actions nach dem Merge** (PR #8, `de05320`, [Lauf 47378181719](https://github.com/McHusky/nordpol-chaos/actions/runs/47378181719)): grün, `latest` veröffentlicht; laut Nutzer auf Unraid aktualisiert. Details in `TEST_RESULTS.md`.
 
@@ -494,6 +533,10 @@ python tests/voice_browser.py --url http://127.0.0.1:8080
 - rc.13: Backzeiten als Endzeitpunkt (`tray_quality`), Startzeiten der Bleche in `resume()` um die Pause verschieben. `clock_boundaries.py` kennt die Back- und Arbeitszeiten.
 - rc.13: Stationen dürfen sich die Reichweite nicht teilen (`test_rc13`), ihr Mittelpunkt darf nicht blockiert sein. Die Ostseite der Fabrik (um x = 44, z = −25) muss frei bleiben: `quality.test.js` prüft dort die Kamera an der Wand. Die Werkbank stand zuerst dort und steht deshalb zwischen den Bändern.
 - rc.13: Das Fabrik-Panel muss „Fließband“ enthalten (`browser_smoke.py`, festgehalten in `workshop.test.js`).
+- rc.14: Baum und Schneeballschlacht haben ihre Zahlen nur in `world-layout.json` (`treefest`, `snowfight`); `server.py` und `plaza.js` lesen sie dort. Punkte für Stufen, Stern, Scheiben und König laufen über `gain()`.
+- rc.14: Der Spitzenstern auf der Baumspitze gehört nicht ins Dorfmodell (`plaza.test.js` prüft das). Sonst steht beim Schmücken schon ein Stern oben.
+- rc.14: Zielscheiben verfallen nach `life` Sekunden. Tests und Debug-Werkzeuge, die feste Scheiben setzen, müssen sofort prüfen oder die Startzeit selbst setzen.
+- rc.14: Die Aufgabentafel am Baum muss „Gold 35“ enthalten (`browser_smoke.py`, festgehalten in `plaza.test.js`).
 - rc.13: Tests mit fester Punktzahl in der Fabrik oder Bäckerei setzen `room.orders` selbst, sonst bringt ein zufällig passender Wunsch oder eine passende Bestellung Bonuspunkte (`world_network.py`, `test_game.py`).
 - rc.8: `browser_smoke.py` scheiterte zufällig in etwa 40 % der Läufe beim Warten auf zwei Mützen: Auf Grafik „Niedrig“ zeichnet der Renderer Wichtel ab 19 m Kameraabstand ohne Mütze, und der Gast startet zufällig auf dem Ring um den Baum bis zu ca. 25 m entfernt. Die Mützenprüfung läuft deshalb auf „Mittel“ (32 m). `SmokeTestAssumptions` in `tests/test_rc8.py` schlägt an, wenn jemand die Detailreichweite auf „Mittel“, den Startring oder den maximalen Kamerazoom so ändert, dass das nicht mehr reicht.
 
@@ -518,7 +561,8 @@ python tests/voice_browser.py --url http://127.0.0.1:8080
 | v1.0.0-rc.11 | Nordwiese: Schlittenbahn und Wurfplatz nördlich des Dorfes; Weihnachtsmann mit Schlitten, Rentieren und Rudolph (Geschenke, Flug vor dem Geschenkeregen); neue Disziplinen Rentierschlitten-Rennen und Tannenbaum-Weitwurf; elf Disziplinen |
 | v1.0.0-rc.12 | Siegerehrung & Schneemann: Podest südlich des Baums, Pokale, Fanfaren, Feuerwerk und Kamerafahrt; 17 Ehrungen für besondere Leistungen; Sternebewertung der Disziplinen im Finale und im Export; Schneemann neu mit rollenden, wachsenden Kugeln, Stapeln und Deko |
 | v1.0.0-rc.13 | Backstube & Werkstatt: Bäckerei mit Teigen, Ausstechern, drei Öfen mit Backzeiten (hell/goldbraun/verbrannt), Verzierungen und Bestellungen; Fabrik mit vier Spielzeugarten, kaputten Spielzeugen und Werkbank, Papierfarben und Wunschzettel; 12 bzw. 5 Arbeitsplätze statt 3 bzw. 2; arbeitende NPC-Wichtel; drei neue Ehrungen (20) |
-| v1.0.0-rc.14+ | Noch nicht implementiert; Vorschläge/Prioritäten in Abschnitt 10 |
+| v1.0.0-rc.14 | Lichterbaum & Schneeballkönig: seltene Kugeln weiter draußen, drei gemeinsame Lichterstufen mit Helferbonus, Spitzenstern zum Holen und Aufsetzen; hochklappende Holzwichtel-Zielscheiben, Krone und Bonus auf den Schneeballkönig; drei neue Ehrungen (23) |
+| v1.0.0-rc.15+ | Noch nicht implementiert; Vorschläge/Prioritäten in Abschnitt 10 |
 
 Die ursprüngliche 0.1–1.0-Roadmap ist als erste Feature-Umsetzung weitgehend abgedeckt, aber der aktuelle RC ist **keine** final freigegebene v1.0. Ein höherer Versionsname macht das Spiel nicht ausgereift.
 
@@ -542,9 +586,9 @@ Die folgenden Punkte sind Arbeitsaufträge/Vorschläge, **keine bereits implemen
 
 ### P1 — Wettbewerbe mit Spieltiefe, nicht nur Sammeln
 
-- [ ] Baum: unterschiedlich schwierige Sammelorte, sichtbare Dekoration, sinnvolle Anreize für seltene Kugeln, Bonusaufgaben/Serien, mehrere Abgabezugänge statt eines Staus. Bei 100 Spielern Verfügbarkeit und Wege messen. Kein Zurück zum direkt daneben stehenden Abholtisch.
+- [x] *(rc.14 weitgehend: seltene Kugeln weiter draußen, gemeinsame Lichterstufen mit Helferbonus und sichtbaren Lichterketten, Spitzenstern als Wettlauf zum Schluss. Offen: Spielgefühl mit echten Menschen, Bedarf je Stufe, mehrere Abgabeseiten bei 100 Spielern.)* Baum: unterschiedlich schwierige Sammelorte, sichtbare Dekoration, sinnvolle Anreize für seltene Kugeln, Bonusaufgaben/Serien, mehrere Abgabezugänge statt eines Staus. Bei 100 Spielern Verfügbarkeit und Wege messen. Kein Zurück zum direkt daneben stehenden Abholtisch.
 - [x] *(rc.13 weitgehend: Bäckerei mit zwei Teigen, drei Formen, Backzeiten und Qualität, zwei Verzierungen, Bestellungen; Fabrik mit vier Spielzeugarten, kaputten Spielzeugen und Werkbank, Papierfarben, Wunschzettel; Schritt-für-Schritt-Hinweise; arbeitende NPC-Wichtel als Dekoration; 12 bzw. 5 Arbeitsplätze. Offen: Spielgefühl und Punkteverhältnis mit echten Menschen, Team- oder Gruppenaufträge, NPCs mit eigener Aufgabe im Spiel.)* Fabrik: wechselnde Bestellungen, unterschiedliche Spielzeugtypen, arbeitende NPC-Wichtel, mehrere parallele Arbeitsstationen, sinnvolle Produktionskette/Fehlersituationen; Team- oder Gruppenwettbewerb optional. Bäckerei: echte Rezepte, verschiedene Zutaten, Backzeiten, Qualität/Bestellungen statt einfacher Lieferung. Verständliche kurze Tutorial-Aufgaben.
-- [ ] Schneeballschlacht: abwechslungsreiche Ziele, Deckung, Trefferfeedback, faire Power-ups, mehrere Spielvarianten. Eis-Arena: mehr spielerische Entscheidungen, Hindernisse, rutschende Bewegung. Schneemannbau: unterschiedliche Teile/Größen/Zubehör statt derselben Sammelschleife — *rc.12 weitgehend: Kugeln im Tiefschnee rollen und wachsen lassen, stapeln, gemeinsam bauen, Deko bei Herrn Frost, Riesenschneemann. Offen: Spielgefühl mit echten Menschen, Punkteverhältnis, Schneemänner umwerfen oder bewerten.* Schatzsuche: wechselnde Fundorte und Hinweise. Rundlauf: Hindernisparcours. *Schlittenrennen seit rc.11 als eigene Disziplin.* Quiz: deutlich größerer, variabler Fragenpool — *rc.7 erledigt: 113 Fragen, keine Wiederholung je Partie, gemischte Antworten, Lösungseinblendung.* Nächster Schritt: Fragekategorien, Bild-/Schätzfragen oder Tempo-Bonus.
+- [ ] *(rc.14 teilweise: hochklappende Holzwichtel-Zielscheiben, goldene Scheiben, Schneeballkönig mit Krone und Bonus. Offen: Deckung, Power-ups, Spielvarianten.)* Schneeballschlacht: abwechslungsreiche Ziele, Deckung, Trefferfeedback, faire Power-ups, mehrere Spielvarianten. Eis-Arena: mehr spielerische Entscheidungen, Hindernisse, rutschende Bewegung. Schneemannbau: unterschiedliche Teile/Größen/Zubehör statt derselben Sammelschleife — *rc.12 weitgehend: Kugeln im Tiefschnee rollen und wachsen lassen, stapeln, gemeinsam bauen, Deko bei Herrn Frost, Riesenschneemann. Offen: Spielgefühl mit echten Menschen, Punkteverhältnis, Schneemänner umwerfen oder bewerten.* Schatzsuche: wechselnde Fundorte und Hinweise. Rundlauf: Hindernisparcours. *Schlittenrennen seit rc.11 als eigene Disziplin.* Quiz: deutlich größerer, variabler Fragenpool — *rc.7 erledigt: 113 Fragen, keine Wiederholung je Partie, gemischte Antworten, Lösungseinblendung.* Nächster Schritt: Fragekategorien, Bild-/Schätzfragen oder Tempo-Bonus.
 - [ ] *(rc.9 teilweise: Teams mit Durchschnittswertung und Teamsieg, Sterne in Eis-Arena und Schatzsuche skalieren mit der Spielerzahl. rc.13: Bäckerei 12 statt 3 Stationen, Fabrik 5 statt 2 Arbeitsplätze, Bestellungen und Wünsche wachsen mit der Spielerzahl, Lasttest mit 100 Bots in der Bäckerei. Offen: Engpässe mit 100 echten Menschen beobachten, teambasierte Disziplinvarianten.)* Für 24/50/100 Teilnehmer skalierende Ressourcen, parallele Bereiche/Teams oder instanzierte Wettbewerbe konzipieren, ohne das gemeinsame Dorf aufzugeben. Balancing und faire Wertung bei unterschiedlichen Gruppengrößen. Alle vier Dauern und Host-Auswahl beibehalten.
 - [ ] *(rc.9 teilweise: Schlussspurt mit doppelten Punkten in jeder Disziplin, Teamwertung über die ganze Partie, Krampus-Jagd in den freien Phasen.)* 30-Minuten-Partie darf nicht nur ein Vorgeschmack auf dieselben 48 Fünf-Minuten-Runden sein: variable Herausforderungen, Teamwechsel, Bonusereignisse, freie Phasen und Pausen, keine Langeweile durch acht Wiederholungen.
 
@@ -797,6 +841,36 @@ Nach jeder nächsten Version hier einen datierten Eintrag ergänzen und Abschnit
   - `ui_isolated.py` ist seit rc.8 veraltet (lädt `input.js` nicht) und nicht in der CI.
   - Aus rc.11/rc.12: Schlitten in der freien Phase, Häuser und Dächer, Idle-Varianten.
 - **Nächste Aufgaben:** Pull Request prüfen und mergen; eine echte Partie mit Backstube und Werkstatt spielen und die Sternebewertungen beider Disziplinen ansehen; danach Häuser oder Spieltiefe für Baum und Schneeballschlacht.
+- **Nachtrag:** Der Nutzer hat PR #9 selbst gemergt (`880ebeb`), der Actions-Lauf 47392271987 auf `main` war grün, und rc.13 läuft auf dem Unraid-Server („Läuft super“).
+
+### 04.12.2026 — rc.14 Lichterbaum & Schneeballkönig
+
+- **Basis:** `main` mit `880ebeb` (rc.13, PR #9, Actions-Lauf 47392271987 grün). Arbeit auf Zweig `rc14-claude`, Pull Request nach `main`. Gemergt wird nur auf ausdrückliche Ansage des Nutzers.
+- **Auftrag:** „Ich hab schon gemerged und auf dem Server geupdatet. Läuft super. Mach bitte mit den nächsten Patches weiter.“ Ohne Rückfrage gewählt: der nächste offene P1-Punkt aus Abschnitt 10, Spieltiefe für Baum schmücken und Schneeballschlacht.
+- **Implementiert:**
+  - Baum: Kugeln nach Farbe weiter draußen (Rot ab 17, Blau ab 25, Gold ab 40 m). Drei gemeinsame Lichterstufen (6 + 2 Kugeln je Wichtel), jede mit Lichterkette am Baum und +15 für alle Helfer der Runde. Danach der Spitzenstern weit draußen: holen, tragen, aufsetzen (+50, Lichterkranz). Die Spitze bleibt bis dahin leer.
+  - Schneeballschlacht: Holzwichtel-Zielscheiben rund um den Platz (4 bis 16, +5, golden +15, 9 s Standzeit, Hochklappen und Wegklappen). Dazu der Schneeballkönig mit Krone (ab 30 Punkten, Treffer +15 extra).
+  - Tafeln im Aufgabenfeld (jetzt auch in der Schneeballschlacht), Hinweise, Minimap. Drei neue Sounds, drei neue Ehrungen (23). Kompatibilitätsrenderer zeigt alles.
+- **Dateien:**
+  - Neu: `public/plaza.js`, `tests/test_rc14.py`, `tests/plaza.test.js`, `tests/plaza_network.py`.
+  - Geändert: `server.py`, `scripts/make_world.py`, `public/world-layout.json/.js`, `public/engine.js` (Spitzenstern raus aus dem Dorfmodell), `public/babylon-renderer.js`, `public/game.js`, `public/sfx.js`, `public/index.html`, `tests/world_load.py`, `tests/clock_boundaries.py`, `.github/workflows/docker.yml`, `unraid-templates/nordpol-chaos.xml` (nur Beschreibung), `VERSION`, `package.json`, Doku.
+  - Keine Datenmigration. `Player.data()` unverändert; neue Snapshot-Felder `treeFest`, `targets`, `snowKing`, neuer Gegenstand `topstar`. Ältere Clients müssen neu laden.
+- **Entscheidungen:**
+  - Gemeinsame Stufen statt Einzelwertung: Der Baum wird ein Ziel für alle, und wer mitmacht, wird belohnt. Der Bedarf wächst mit der Spielerzahl, damit Stufe 3 auch mit 100 Wichteln etwas Arbeit ist.
+  - Bonus nur für Helfer der Runde: Wer nichts bringt, profitiert nicht. Der Bonus läuft über `gain()`, damit der Endspurt ihn verdoppelt wie alle Punkte.
+  - Spitzenstern als Wettlauf am Ende: ein klarer Höhepunkt mit Ansage, der auch Nachzügler in der Wertung nach vorne bringen kann. Er fällt zu Boden statt zu verschwinden, damit Umboxen ihn zum Streitobjekt macht.
+  - Stern raus aus dem Dorfmodell: Nur so kann die Spitze beim Schmücken leer sein. In allen anderen Phasen sieht der Baum aus wie bisher.
+  - Zielscheiben mit Standzeit und neuem Ort: Bewegung statt Camping, und auch wer niemanden trifft, sammelt Punkte. Golden selten und weiter verteilt.
+  - Schneeballkönig erst ab 30 Punkten und nur mit echtem Vorsprung: kein Flackern der Krone. Ein Kopfgeld auf den Führenden hält die Runde offen.
+  - Alle Modelle prozedural, alle Sounds synthetisch; keine neuen Fremd-Assets.
+- **Tests:** siehe Abschnitt 8 und `TEST_RESULTS.md`. `world_load.py` hat eine Schneeballschlacht-Phase dazubekommen, `clock_boundaries.py` kennt die Standzeiten. Kein bestehender Test wurde abgeschwächt.
+- **GitHub-/Unraid-Status:** Zweig gepusht, Pull Request offen; CI-Ergebnis siehe Pull Request. Unraid unbekannt.
+- **Offen:**
+  - Spielgefühl mit echten Menschen: Ist Stufe 3 in gut 4 Minuten erreichbar? Wie verhalten sich Stufenbonus, Sternpunkte, Zielscheiben- und Königspunkte zu den anderen Disziplinen?
+  - 100 echte Wichtel in der Schneeballschlacht (im Bild bis 9, im Lasttest 100 Bots), Hörtest der neuen Sounds.
+  - Firefox und Safari.
+  - Aus früheren Ständen: `ui_isolated.py` veraltet, Schlitten in der freien Phase, Häuser und Dächer, Idle-Varianten.
+- **Nächste Aufgaben:** Pull Request prüfen und mergen; eine echte Partie mit Baum und Schneeballschlacht spielen und die Sternebewertungen ansehen; danach Häuser oder Spieltiefe für Eis-Arena, Schatzsuche oder Rundlauf.
 
 ### Vorlage für den nächsten Eintrag
 
