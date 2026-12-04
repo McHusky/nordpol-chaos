@@ -1,3 +1,38 @@
+# 1.0.0-rc.16 - Quizshow & Schneeburg
+
+Rückmeldung zu rc.15: „Ich hab schon gemerged und auf dem Server geupdatet. Läuft super. Mach bitte mit den nächsten Patches weiter.“ Im Übergabedokument standen für das Quiz ein Tempo-Bonus und Schätzfragen als nächster Schritt, für die Schneeballschlacht Deckung.
+
+- **Weihnachtsquiz (neue Regeln):**
+  - **Sechs Fragen je Runde:** fünf Fragen mit A, B und C wie bisher (jetzt je etwa 42 s), danach eine Schätzfrage.
+  - **Tempo-Bonus:** Eine richtige Antwort bringt weiter 20 Punkte, dazu bis +10 für Schnelligkeit. Der Bonus beginnt bei +10, sinkt etwa alle 3,3 s um einen Punkt und ist nach 80 % der Fragezeit (rund 33 s) vorbei. Die Tafel zeigt den aktuellen Bonus.
+  - **Schätzfrage:** Hinter den Antwortfeldern liegt ein 24 m langer Zahlenstrahl mit Skala. Wer sich an die Stelle seines Tipps stellt und E drückt, legt den Tipp fest, einmal je Runde.
+    - Nach dem Abpfiff zählt der Abstand zur Lösung, gemessen an der ganzen Skala: bis 25 Punkte, ab einem Viertel der Skala daneben 0. Volltreffer (höchstens 2 % daneben) +10. Die Schätzfrage zählt doppelt, also bis 70 Punkte.
+    - Ein goldener Pfahl mit leuchtendem Stern zeigt die Lösung auf dem Strahl, eine Glocke läutet, die Meldung nennt die Lösung und den nächsten Tipp. Jeder sieht seinen eigenen Tipp als Fähnchen und das eigene Ergebnis.
+    - 23 Schätzfragen: elf über Weihnachten und den Winter (zum Beispiel Minuten am Heiligabend oder Geschenke im Lied „The Twelve Days of Christmas“) und zwölf über das Nordpol-Dorf selbst (zum Beispiel Glöckchen, Schneeblöcke, Wichtel-Kombinationen). Die Dorf-Antworten werden aus dem Spiel berechnet und stimmen deshalb immer. Innerhalb einer Partie keine Wiederholung, bis alle dran waren.
+- **Schneeballschlacht (neue Regeln):**
+  - **Schneeburgen:** Vier Burgen aus je fünf Schneeblöcken stehen schräg um den Platz, rund 18 m vom Baum. Ihre gebogene Mauer zeigt zum Baum. Die Blöcke sind 1,05 m hoch und halten auf: Ein Schneeball, der tiefer fliegt als der Block hoch ist, bleibt darin stecken. Wer dicht dahinter steht, ist vor Würfen aus der Ferne geschützt. Wer direkt an der Mauer steht, wirft darüber.
+  - **Einstürzen:** Jeder Treffer macht einen Block niedriger, nach vier Treffern stürzt er zu einem Schneehaufen ein. Treffer auf Blöcke bringen keine Punkte. Über einen Haufen fliegen Bälle hinweg.
+  - **Aufbauen:** E neben einem beschädigten Block (bis 1,8 m) baut ihn wieder voll auf. Ein eingestürzter bringt dabei +3. Von selbst steht ein Haufen nach 15 s wieder.
+  - Man läuft nicht durch die Mauern, auch nicht durch die Fugen zwischen zwei Blöcken. Wer hoch genug springt, kommt über einen niedrigen Block. Zielscheiben stehen nie direkt an einer Burg.
+- **Grafik:**
+  - Schneeblöcke aus versetzt gemauerten Schneeziegeln mit weicher Schneehaube, je nach Schaden niedriger und mit losen Brocken davor. Eingestürzte Blöcke als Schneehaufen.
+  - Zahlenstrahl als dunkler Holzsteg mit weißen Strichen, goldenen Vierteln und Pfosten, dazu eine Beschriftung mit fünf Werten. Fähnchen für den eigenen Tipp, Pfahl mit Stern und Schild „Lösung“.
+  - Die Minimap zeigt Zahlenstrahl und Schneeburgen. Der Kompatibilitätsrenderer ohne WebGL zeigt alles ebenfalls.
+- **Sounds:** zwei neue synthetische Effekte (einstürzender Block, eingerasteter Tipp), beide unter 0,5 s. Jetzt sind es 40 Effekte. Treffer auf Blöcke und das Aufbauen nutzen vorhandene Schneesounds.
+- **Ehrungen:** drei neue Kategorien, jetzt 30: Burgbaumeister (eingestürzte Blöcke aufgebaut), Blitzmerker (Tempo-Punkte) und Schätzkönig (Volltreffer).
+- **Behoben:** Drei Tests lasen Dateien mit der Systemkodierung und scheiterten deshalb unter Windows ohne UTF-8-Modus (`test_world_expansion.py`, `sfx_browser.py`, `ui_isolated.py`). Sie lesen jetzt immer UTF-8. Die Prüfungen sind unverändert.
+- **Technik:**
+  - Neues Modul `public/arena.js` mit Regeln, Texten, Hinweisen, Modellen und Zeichnung für Quizshow und Schneeburgen.
+  - Die Zahlen kommen wie in `server.py` aus `world-layout.json` (`quizshow`, `snowforts`) und werden von `scripts/make_world.py` erzeugt. Die Schätzfragen stehen in `server.py` (`ESTIMATES`).
+  - Snapshot: Die Quizfrage hat zusätzlich `age` und `window` (Sekunden) für den Tempo-Bonus. Die Schätzfrage kommt als `{'index': 5, 'answers': [], 'estimate': [von, bis, Schritt, Einheit]}`, ihre Auflösung in `quizReveal` als `{'index': 5, 'estimate', 'answer', 'best'}`. Neues Feld `forts` mit beschädigten Blöcken `[Index, Treffer übrig, Sekunden seit dem Einsturz oder −1]`. `progress` im Quiz enthält beim Tipp `[…, 5, Tipp]`. `Player.data()` ist unverändert.
+  - Die Schätzfrage wird immer vor der Rundenwertung aufgelöst, auch wenn die Ergebnisphase übersprungen oder die Partie beendet wird.
+  - Unraid-Template: Der Beschreibungstext nennt Schneeburgen und das Quiz mit Tempo-Bonus und Schätzfrage, die Einstellungen sind unverändert.
+- **Tests:**
+  - Neu: `tests/test_rc16.py` (42 Tests), `tests/arena.test.js` (9 Tests) und `tests/arena_network.py` mit echten WebSockets (in der CI).
+  - `world_load.py` prüft zusätzlich die Schätzfrage mit 100 Wichteln auf dem Zahlenstrahl und die Schneeballschlacht mit beschädigten Burgen.
+  - `clock_boundaries.py` kennt die Wiederaufbauzeit der Blöcke.
+  - `test_rc14.py` erwartet jetzt 30 statt 27 Ehrungen.
+
 # 1.0.0-rc.15 - Eisbahn, Schatzkarte & Hürdenlauf
 
 Rückmeldung zu rc.14: „Läuft super. Mach bitte mit den nächsten Patches weiter.“ Als Nächstes standen im Übergabedokument drei Disziplinen, die bisher nur aus Sternesammeln oder Laufen bestanden: die Eisbahn, die Schatzsuche und der Rundlauf.

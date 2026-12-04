@@ -15,7 +15,7 @@ class WorldExpansion(unittest.TestCase):
   p.x,p.z=x,z;p.last_action=-100;self.r.action(p,'interact')
  def station(self,p,name): self.interact(p,*s.STATIONS[name][:2])
  def test_layout_matches_browser(self):
-  text=(s.ROOT/'world-layout.js').read_text();data=json.loads(text.split('export const WORLD=',1)[1].split(';\n',1)[0]);self.assertEqual(data,s.WORLD)
+  text=(s.ROOT/'world-layout.js').read_text(encoding='utf-8');data=json.loads(text.split('export const WORLD=',1)[1].split(';\n',1)[0]);self.assertEqual(data,s.WORLD)
  def test_walls_stop_sprint_push_and_long_displacement(self):
   for x in (-34,34):
    self.p.x,self.p.z=x+6,-10

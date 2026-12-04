@@ -51,6 +51,10 @@ export const SFX_PRESETS=Object.freeze({
  chest:[['sawtooth',180,240,.18,.035,0],['noise',1200,500,.12,.05,0],['sine',1568,1560,.3,.06,.16],['sine',2093,2090,.3,.05,.24],['sine',2637,2630,.35,.04,.32]],
  hurdle:[['noise',1600,400,.1,.09,0],['triangle',300,160,.12,.08,0],['noise',1300,350,.09,.07,.12],['triangle',260,140,.1,.06,.12]],
  hop:[['noise',2400,1200,.08,.04,0],['sine',660,990,.1,.04,0]],
+ // rc.16 Quizshow & Schneeburg: a snow block collapsing (soft thump and trickling snow), a guess
+ // fixed on the number line (two quick rising pings).
+ crumble:[['noise',900,180,.22,.12,0],['sine',130,55,.2,.11,0],['noise',2600,900,.3,.05,.12],['noise',1700,500,.2,.04,.26]],
+ lockin:[['sine',988,992,.09,.05,0],['sine',1319,1325,.16,.05,.08],['triangle',2637,2640,.12,.015,.08]],
 });
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function spatialMix(x,z,listener,yaw=0){

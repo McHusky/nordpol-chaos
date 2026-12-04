@@ -20,7 +20,7 @@ def main(executable=None):
     const rms=channels.map(ch=>Math.sqrt(ch.reduce((sum,v)=>sum+v*v,0)/ch.length));let peak=0;for(const ch of channels)for(const v of ch){if(!Number.isFinite(v))throw Error('non-finite sample');peak=Math.max(peak,Math.abs(v));}
     output[kind]={rms,peak};
    }return output;
-  }''',(ROOT/'public/sfx.js').read_text())
+  }''',(ROOT/'public/sfx.js').read_text(encoding='utf-8'))
   for kind,m in result.items():
    assert .001<m['peak']<.95,(kind,m)
    assert m['rms'][0]>.0001 and m['rms'][0]>m['rms'][1]*1.3,(kind,m)

@@ -35,6 +35,7 @@ jobs:
       - run: python tests/workshop_network.py
       - run: python tests/plaza_network.py
       - run: python tests/parcours_network.py
+      - run: python tests/arena_network.py
       - run: python tests/social_network.py
       - run: python tests/chaos_network.py
       - run: python tests/team_network.py
@@ -70,6 +71,7 @@ jobs:
           node --check public/workshop.js
           node --check public/plaza.js
           node --check public/parcours.js
+          node --check public/arena.js
           node --check scripts/vendor.mjs
           python scripts/validate_template.py
 
