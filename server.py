@@ -377,12 +377,34 @@ AWARDS=(
  ('hurdles','🚧','Hürdenkönig','max','{} Hürde','{} Hürden'),
  ('krampus','👹','Krampus-Schreck','max','{} Treffer am Krampus','{} Treffer am Krampus'),
  ('punches','🥊','Box-Champion','max','{} Treffer','{} Treffer'),
+ ('sledspeed','💨','Rodel-Rakete','max','{} km/h','{} km/h'),
  ('bells','🔔','Glöckchen-Finder','max','{} Glöckchen','{} Glöckchen'),
  ('horns','📯','Lautester Wichtel','max','{}× getrötet','{}× getrötet'),
  ('emotes','💃','Stimmungskanone','max','{} Emote','{} Emotes'),
  ('santa','🎅','Liebling des Weihnachtsmanns','max','{} Geschenk vom Weihnachtsmann','{} Geschenke vom Weihnachtsmann'),
 )
 def on_path(x,z): return any(abs(x-px)<=w/2 and abs(z-pz)<=d/2 for px,pz,w,d in PATHS)
+# rc.17 Rodelhang: free sleds in lobby and preparation, a hill in the track's infield. The same
+# formulas are in public/rodel.js; the numbers live in world-layout.json (make_world.py).
+SLED=WORLD['sledding']; HILL=SLED['hill']; SLED_RACKS=[tuple(r) for r in SLED['racks']]
+def hill_height(x,z):
+ # Plateau west edge at `top`, cosine slope towards -x, a short back slope, soft flanks.
+ tx,tz=HILL['top']; u=tx-x; v=abs(z-tz); hw=HILL['width']/2; side=HILL['side']
+ if v>=hw+side or u>=HILL['length'] or u<=-HILL['plateau']-HILL['back']: return 0.
+ f=(1+math.cos(math.pi*u/HILL['length']))/2 if u>=0 else 1. if u>=-HILL['plateau'] else (1+math.cos(math.pi*(-u-HILL['plateau'])/HILL['back']))/2
+ g=1. if v<=hw else (1+math.cos(math.pi*(v-hw)/side))/2
+ return HILL['height']*f*g
+def hill_slope(x,z,e=.05):
+ # Central differences: (dh/dx, dh/dz); downhill is the negative gradient.
+ return ((hill_height(x+e,z)-hill_height(x-e,z))/(2*e),(hill_height(x,z+e)-hill_height(x,z-e))/(2*e))
+def sled_velocity(p,dt,scale=1.):
+ # Like the race sleighs, the velocity follows the input with `grip`; the slope pulls downhill.
+ top=(SLED['sprint'] if p.run else SLED['speed'])*scale*(SLED['path'] if on_path(p.x,p.z) else 1)
+ gx,gz=hill_slope(p.x,p.z); a=1-math.exp(-dt*SLED['grip'])
+ p.slide_x+=(p.mx*top-gx*SLED['pull']-p.slide_x)*a; p.slide_z+=(p.mz*top-gz*SLED['pull']-p.slide_z)*a
+ return p.slide_x,p.slide_z
+def near_rack(x,z):
+ return next((r for r in SLED_RACKS if (x-r[0])**2+(z-r[1])**2<=SLED['reach']**2 and clear_line(x,z,r[0],r[1],ignore_end=True)),None)
 def snowy(x,z):
  # Deep snow: outdoors, off the plaza, the cleared paths and the ice rink.
  ix,iz,ir=SNOW['ice']
@@ -532,6 +554,8 @@ class Player:
   self.stats={}; self.ball=0.; self.lap_at=None; self.last_rate=-100.
   # rc.15: star chain on the ice, bollard sound cooldown, run lap timing and cleared hurdles.
   self.chain=0; self.chain_at=-100.; self.last_bump=-100.; self.run_at=None; self.run_best=0.; self.hurdle_mark={}
+  # rc.17: on a free sled from a rack (lobby and preparation only).
+  self.sled=False
  def count(self,key,n=1): self.stats[key]=self.stats.get(key,0)+n
  def record(self,key,value,low=False):
   old=self.stats.get(key)
@@ -582,7 +606,7 @@ class Room:
   self.sfx=[]; self.effects=[]
   for p in self.players.values():
    if p.knock_until: p.kx=p.kz=0.
-   p.punch_until=p.knock_until=p.protect_until=0.; p.pad_inside=False; p.buff=''; p.buff_until=0.
+   p.punch_until=p.knock_until=p.protect_until=0.; p.pad_inside=False; p.buff=''; p.buff_until=0.; p.sled=False
  def rewound(self,q,when):
   # Trail sample closest to `when`, or None when the trail has no sample near it.
   best=min(q.trail,key=lambda e:abs(e[0]-when),default=None)
@@ -663,7 +687,7 @@ class Room:
   if t<p.last_seat+.35: return
   p.last_seat=t
   if p.seat: self.stand(p); return
-  if self.phase not in ('lobby','free') or p.y>.15 or p.item or p.work: return
+  if self.phase not in ('lobby','free') or p.y>.15 or p.item or p.work or p.sled: return
   occupied={q.seat for q in self.players.values() if q.online and q.seat}
   choices=[q for q in SEATS if q[0] not in occupied and not blocked(q[1],q[3]) and (p.x-q[1])**2+(p.z-q[3])**2<1.6**2 and clear_line(p.x,p.z,q[1],q[3])]
   if choices:
@@ -1403,6 +1427,7 @@ class Room:
   if kind!='interact' or t<p.last_action+.33: return
   p.last_action=t
   if self.phase!='contest':
+   if self.toggle_sled(p,t): return
    if not p.item:
     closest=min(self.props,key=lambda q:(q[1]-p.x)**2+(q[2]-p.z)**2,default=None)
     if closest and (closest[1]-p.x)**2+(closest[2]-p.z)**2<2.2**2 and clear_line(p.x,p.z,closest[1],closest[2]): self.props.remove(closest); p.item='gift'; return
@@ -1454,6 +1479,13 @@ class Room:
     if new and p.bells==ALL_BELLS: self.emit(f'🔔 {p.name} hat alle {len(BELLS)} goldenen Glöckchen gefunden!')
     return True
   return False
+ def toggle_sled(self,p,t):
+  # rc.17: E at a rack takes a sled, E on a sled gets off again (the sled goes back).
+  if not self.chaos_allowed(): return False
+  if p.sled:
+   p.sled=False; p.slide_x=p.slide_z=0.; self.sound('sled',p.x,p.z,t,p.id); return True
+  if p.seat or p.y>.15 or p.work or near_rack(p.x,p.z) is None: return False
+  p.sled=True; p.slide_x=p.slide_z=0.; p.emote=''; self.sound('sled',p.x,p.z,t,p.id); return True
  def stall_treat(self,p,t):
   # Market stalls only serve in lobby and preparation, once per cooldown per player.
   stall=nearest_stall(p.x,p.z)
@@ -1636,6 +1668,9 @@ class Room:
    speed=(9.0 if p.run else 6.0)*(1.25 if self.modifier=='turbo' else 1)*(COCOA_SPEED if self.buffed(p,'cocoa',t) else 1)*(ball_speed(p.ball) if rolling else 1)
    vx,vz=(0.,0.) if t<p.knock_until else (p.mx*speed,p.mz*speed)
    sleigh=self.sleighing(p)
+   # rc.17: a free sled ends with the free phases, a knockdown or a seat.
+   if p.sled and (self.phase not in ('lobby','free') or t<p.knock_until or p.seat): p.sled=False
+   sled=p.sled
    if sleigh:
     go=t>=self.race_go(); top=(TRACK['sprint'] if p.run else TRACK['speed'])*(1.25 if self.modifier=='turbo' else 1)*(1 if on_track(p.x,p.z) else TRACK['offtrack'])*(TRACK['boost'] if t<p.boost_until else 1)
     a=1-math.exp(-dt*TRACK['grip']); p.slide_x+=(p.mx*top-p.slide_x)*a; p.slide_z+=(p.mz*top-p.slide_z)*a
@@ -1643,6 +1678,9 @@ class Room:
     p.kx=p.kz=0.
    ice=self.phase=='contest' and self.game=='ice' and on_ice(p.x,p.z,p.y)
    if sleigh: vx,vz=p.slide_x,p.slide_z
+   elif sled:
+    vx,vz=sled_velocity(p,dt,(1.25 if self.modifier=='turbo' else 1)*(COCOA_SPEED if self.buffed(p,'cocoa',t) else 1))
+    p.record('sledspeed',round(math.hypot(vx,vz)*3.6))
    elif ice:
     # Slippery momentum: braking and steering take time; collisions still win.
     a=1-math.exp(-dt*2.7); p.slide_x+=(vx-p.slide_x)*a; p.slide_z+=(vz-p.slide_z)*a; vx,vz=p.slide_x,p.slide_z
@@ -1768,7 +1806,9 @@ class Room:
    'hurdles':[[i,round(t-d,2)] for i,d in sorted(self.hurdles_down.items()) if t<d+HURDLES['reset']] if self.phase=='contest' and self.game=='race' else [],
    'runRecord':self.run_record if self.game=='race' and self.phase in ('contest','results') else None,
    # rc.16: damaged and collapsed snow blocks [index, hp, seconds since collapse or -1].
-   'forts':[[i,hp,round(t-self.fort_down[i],2) if hp==0 and i in self.fort_down else -1] for i,hp in enumerate(self.fort_hp) if hp<SNOWFORTS['hp']] if self.phase=='contest' and self.game=='snowballs' else []}
+   'forts':[[i,hp,round(t-self.fort_down[i],2) if hp==0 and i in self.fort_down else -1] for i,hp in enumerate(self.fort_hp) if hp<SNOWFORTS['hp']] if self.phase=='contest' and self.game=='snowballs' else [],
+   # rc.17: who sits on a free sled (lobby and preparation).
+   'sleds':[q.id for q in self.players.values() if q.sled and q.online] if self.phase in ('lobby','free') else []}
 
 async def send(ws,obj):
  if not ws.closed: await ws.send_str(json.dumps(obj,separators=(',',':'),ensure_ascii=False))

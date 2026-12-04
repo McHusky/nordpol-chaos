@@ -1,5 +1,6 @@
 """Local 100-client load test of the active expanded games (tree, factory, bakery, snowball fight with snow forts,
-ice rink, treasure hunt, hurdle run, the estimate of the quiz show), without 30 s setup waits."""
+ice rink, treasure hunt, hurdle run, the estimate of the quiz show) and of 100 sleds on the Rodelhang in the
+lobby, without 30 s setup waits."""
 import asyncio, json, math, statistics, sys, time
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
@@ -96,6 +97,35 @@ async def main():
    print(f'{game}: 100 active clients, 8 s, min/median snapshots {min(counts)}/{statistics.median(counts):.0f}, median interval {statistics.median(gaps)*1000:.0f} ms, max {max(gaps)*1000:.0f} ms, {sum(payload)/1e6:.2f} MB',flush=True)
   # rc.16: the bots pressed E all over the line; their guesses are fixed and scored after the whistle.
   assert sum(p.answered==s.ESTIMATE_INDEX for p in room.players.values())>=90
+  # rc.17: back in the lobby, all 100 on sleds packed onto the Rodelhang, steering and sprinting.
+  room.reset();assert room.phase=='lobby'
+  tx,tz=s.HILL['top']
+  for i,(_,w) in enumerate(clients):
+   p=room.players[w['id']];p.x,p.z=tx-(i%10)*1.4,tz-3.6+(i//10)*.8;p.sled=True
+  counts=[0]*100;gaps=[];payload=[0]*100;end=time.monotonic()+8
+  async def rider(i,ws):
+   async def tx_():
+    n=0
+    while time.monotonic()<end:
+     a=-math.pi/2+math.sin(i+n*.1)*.8;await ws.send_json({'t':'input','x':math.sin(a),'z':math.cos(a),'a':a,'run':n%3==0})
+     n+=1;await asyncio.sleep(.075)
+   async def rx():
+    last=None
+    while time.monotonic()<end:
+     try:m=await asyncio.wait_for(ws.receive(),1)
+     except asyncio.TimeoutError:continue
+     assert m.type==WSMsgType.TEXT
+     d=json.loads(m.data)
+     if d.get('t')=='state' and d['phase']=='lobby':
+      assert len(d['sleds'])==100,len(d['sleds'])
+      counts[i]+=1;payload[i]+=len(m.data.encode());t=time.monotonic()
+      if i==0 and last:gaps.append(t-last)
+      last=t
+   await asyncio.gather(tx_(),rx())
+  await asyncio.gather(*(rider(i,ws) for i,(ws,_) in enumerate(clients)))
+  assert min(counts)>=24,('sleds',min(counts))
+  assert max(p.stats.get('sledspeed',0) for p in room.players.values())>30
+  print(f'sleds: 100 riders on the Rodelhang, 8 s, min/median snapshots {min(counts)}/{statistics.median(counts):.0f}, median interval {statistics.median(gaps)*1000:.0f} ms, max {max(gaps)*1000:.0f} ms, {sum(payload)/1e6:.2f} MB',flush=True)
   await asyncio.gather(*(ws.close() for ws,_ in clients))
  print('Expanded world load PASS')
 if __name__=='__main__':asyncio.run(main())

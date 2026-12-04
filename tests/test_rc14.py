@@ -436,9 +436,9 @@ class Honours(unittest.TestCase):
     def test_new_awards(self):
         keys = [row[0] for row in s.AWARDS]
         # 23 rows up to rc.14; rc.15 adds comets, chests, runlap and hurdles (tests/test_rc15.py),
-        # rc.16 adds forts, speedy and bullseyes (tests/test_rc16.py).
-        self.assertEqual(len(keys), 30)
-        self.assertEqual(len(set(keys)), 30)
+        # rc.16 adds forts, speedy and bullseyes (tests/test_rc16.py), rc.17 sledspeed (tests/test_rc17.py).
+        self.assertEqual(len(keys), 31)
+        self.assertEqual(len(set(keys)), 31)
         rows = {row[0]: row for row in s.AWARDS}
         self.assertEqual(rows['topstars'][1:3], ('🌟', 'Spitzenstern-Bringer'))
         self.assertEqual(rows['targets'][1:3], ('🎯', 'Zielscheiben-Ass'))

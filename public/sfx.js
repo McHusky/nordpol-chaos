@@ -55,6 +55,8 @@ export const SFX_PRESETS=Object.freeze({
  // fixed on the number line (two quick rising pings).
  crumble:[['noise',900,180,.22,.12,0],['sine',130,55,.2,.11,0],['noise',2600,900,.3,.05,.12],['noise',1700,500,.2,.04,.26]],
  lockin:[['sine',988,992,.09,.05,0],['sine',1319,1325,.16,.05,.08],['triangle',2637,2640,.12,.015,.08]],
+ // rc.17 Rodelhang: a wooden sled set down in the snow (knock, soft swish).
+ sled:[['triangle',240,150,.08,.08,0],['noise',1500,500,.2,.07,.03],['sine',520,380,.06,.03,0]],
 });
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function spatialMix(x,z,listener,yaw=0){

@@ -2,6 +2,7 @@
 // The server remains authoritative; this module never sends positions or scores.
 import {OBSTACLES,BOUNDS,WORLD} from './world-layout.js';
 import {TRACK,onTrack} from './nordwiese.js';
+import {sledVelocity} from './rodel.js';
 export {OBSTACLES};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const angleDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
@@ -50,7 +51,8 @@ export function sleighVelocity(p,input,dt,speedScale,sleigh){
 export function predict(p,input,dt,now,rtt,speedScale=1,ice=false,sleigh=null){
  dt=clamp(dt,0,.1);const speed=(input.run?9:6)*speedScale;
  let vx=input.x*speed,vz=input.z*speed;
- if(sleigh)[vx,vz]=sleighVelocity(p,input,dt,speedScale,sleigh);
+ // rc.17: {free:true} is a free sled in lobby and preparation (rodel.js), otherwise the race.
+ if(sleigh)[vx,vz]=sleigh.free?sledVelocity(p,input,dt,speedScale):sleighVelocity(p,input,dt,speedScale,sleigh);
  else if(ice){const a=1-Math.exp(-dt*2.7);p.slideX=(p.slideX||0)+(vx-(p.slideX||0))*a;p.slideZ=(p.slideZ||0)+(vz-(p.slideZ||0))*a;vx=p.slideX;vz=p.slideZ;}else{p.slideX=vx;p.slideZ=vz;}
  // Advance the local avatar immediately, then gently correct toward a bounded
  // estimate of server position. This is continuous-input prediction, not exact replay.

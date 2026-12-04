@@ -93,7 +93,7 @@ export class Footprints{
  constructor(limit=420,lifetime=14){this.limit=limit;this.lifetime=lifetime;this.prints=[];this.last=new Map();}
  update(actors,t,eye,iceActive=false){
   for(const p of actors){
-   if(!p||p.y>.08||p.seat||p.knock||Math.hypot(p.x-eye[0],p.z-eye[2])>32)continue;
+   if(!p||p.y>.08||p.seat||p.knock||p.sledding||(p.ground||0)>.03||Math.hypot(p.x-eye[0],p.z-eye[2])>32)continue;
    if(iceActive&&Math.hypot(p.x-36,p.z-34)<12)continue;
    if(WORLD.buildings.some(b=>b[7]&&inside(p.x,p.z,b,.2)))continue;
    const key=p.id??p,prev=this.last.get(key);
@@ -123,7 +123,7 @@ export function breathPuffs(actors,t,eye,limit=60){
   if(!p||p.knock||p.seat||out.length>=limit||!(Math.hypot(p.x-eye[0],p.z-eye[2])<=BREATH_RANGE))continue;
   const period=p.running&&p.moving?BREATH_RUN_PERIOD:BREATH_PERIOD,phase=(t+offset(p.id))%period;
   if(phase>BREATH_LIFE)continue;
-  const k=phase/BREATH_LIFE,fx=Math.sin(p.a||0),fz=Math.cos(p.a||0),mouth=(p.y||0)+1.42;
+  const k=phase/BREATH_LIFE,fx=Math.sin(p.a||0),fz=Math.cos(p.a||0),mouth=(p.y||0)+(p.ground||0)+1.42;
   for(let i=0;i<3&&out.length<limit;i++){
    const q=k-i*.13;if(q<0)continue;const d=.45+q*.6+i*.04;
    out.push({x:p.x+fx*d,y:mouth+q*.2+i*.02,z:p.z+fz*d,scale:(.3+q*.95)*(1-q*.6)});

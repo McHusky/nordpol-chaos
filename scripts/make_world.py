@@ -160,6 +160,20 @@ layout['paths']=[[0,-8,118,6],[0,-25,7,51],[0,26,7,52],[0,23,113,6],[-34,-9,6,12
 # it at the big snowman (Herr Frost). No growth on the plaza, the paths, the ice or indoors.
 layout['snowman']={'start':.3,'pile':.45,'grow':.012,'max':1.1,'min':.4,'base':.7,'step':.1,'reach':1.5,'gap':2.4,
  'limit':80,'slow':.35,'plaza':12.5,'ice':[36,34,12.5],'points':40,'done':15,'giant':.95,'giantPoints':10,'deco':5}
+# rc.17 Rodelhang: a snowy hill in the east infield of the sleigh track, for the free phases.
+# Height profile (public/rodel.js and server.py use the same formula): a plateau at the top
+# (`top` is its west edge), a cosine slope `length` metres down towards -x, a short steep back
+# and soft flanks `side` metres wide beside the full `width`. Only drawing and the sleds use the
+# height; positions stay ground-relative for everything else. Sleds come from the racks (E):
+# `speed`/`sprint` on snow, times `path` on cleared paths; `pull` turns the slope into downhill
+# speed; `grip` is how fast the velocity follows the input (like the race sleighs).
+# The whole footprint (x 24 to 45.4, z 78.8 to 92.2) stays inside the track's edge posts (radius
+# 14.15 around the east curve's centre, 13.3 with a margin) and east of the toss field's end (x 23).
+layout['sledding']={'hill':{'top':[40,85.5],'height':3.6,'length':16,'plateau':3,'back':2.4,'width':9,'side':2.2},
+ 'racks':[[41.7,89],[25.5,77.6],[-7,52.5],[-17,3]],'reach':2.2,'speed':7.5,'sprint':9.5,'path':.6,'pull':30,'grip':1.6}
+# Four pines frame the hill; they stand beside the run, off the track and the toss field.
+for x,z,size in [(27.5,74.8,1.17),(31,96,1.01),(38,75.8,.85),(24.5,96.2,1.33)]:
+ layout['trees'].append([x,z,size]);prop(x,z,1.6*size,1.6*size,3.5*size,'#33735b','pine')
 layout['obstacles']=[[x,z,w/2,d/2] for x,z,w,d,*_ in layout['walls']+layout['props']]
 text=json.dumps(layout,ensure_ascii=False,separators=(',',':'))
 (ROOT/'public/world-layout.json').write_text(text+'\n',encoding='utf-8')

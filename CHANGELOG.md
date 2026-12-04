@@ -1,3 +1,58 @@
+# 1.0.0-rc.17 - Rodelhang & Fachwerkdorf
+
+Rückmeldung zu rc.16: „Ich krieg das ja alleine gemerged. Ich gehe mal davon aus, dass alles gut ist. Ich hab leider nicht so viel Zeit um am PC zu checken. Könntest du die nächsten Patches in ein großes Update packen?“ Gewünscht waren drei offene Punkte aus dem Gespräch: Schlittenfahren in der freien Zeit mit einem kleinen Rodelhang, ein schöneres Dorf (Fachwerk, verschneite Schindeldächer, Schilder, Kränze) und lebendigere Wichtel (Gesichtsausdrücke, Bewegungen im Stehen, eine richtige Sturz- und Aufstehanimation).
+
+- **Rodelhang und freie Schlitten (Lobby und Vorbereitung):**
+  - Im Innenfeld der Schlittenbahn, östlich vom Wurffeld, steht ein verschneiter Rodelhang. Er ist 3,6 m hoch, die Abfahrt nach Westen ist 16 m lang.
+  - Oben liegt ein flaches Plateau mit Startbogen, bunten Wimpeln und zwei Laternen. An der Abfahrt stehen rot-weiße Stangen, in der festgefahrenen Bahn laufen zwei Kufenspuren.
+  - **Vier Schlittenständer:** oben auf dem Plateau, unten neben dem Hang mit Holzschild, am Nordende der Dorfstraße und auf dem Dorfplatz. E am Ständer nimmt einen Schlitten, E auf dem Schlitten stellt ihn zurück.
+  - **Fahren:** WASD lenkt, Shift macht schneller: 7,5 bzw. 9,5 m/s auf Schnee, auf geräumten Wegen langsamer. Lässt man los, gleitet der Schlitten noch ein Stück.
+  - **Am Hang:** Die Neigung zieht nach unten. Ohne Sprint erreicht man unten rund 50 km/h, mit Sprint etwa 55 km/h. Bergauf kommt man nur zu Fuß, das sagt auch der Hinweis.
+  - Der Hinweis zeigt auf dem Schlitten die Geschwindigkeit in km/h.
+  - Die Kamera folgt beim Rodeln wie im Schlittenrennen von hinten. Ab etwa 15 km/h stiebt Pulverschnee.
+  - Der Wichtel sitzt im Holzschlitten, und der Schlitten neigt sich mit dem Hang.
+  - Die Fahrt endet, wenn ein Wettbewerb beginnt, wenn man umgeboxt wird oder wenn man sich setzt. Auf dem Schlitten kann man sich nicht auf eine Bank setzen.
+  - Neue Ehrung „Rodel-Rakete“ für die höchste Schlittengeschwindigkeit (in den Vorbereitungsphasen einer Partie). Jetzt gibt es 31 Ehrungen.
+  - Ein neuer synthetischer Sound beim Auf- und Absteigen. Jetzt sind es 41 Effekte.
+- **Schöneres Dorf:**
+  - **Fachwerkhäuser:** Die sechs Häuser stehen jetzt auf einem Steinsockel und haben dunkles Fachwerk mit hellen Putzfeldern.
+    - Beleuchtete Fenster gibt es an allen Seiten, vorne mit Fensterläden und Blumenkästen voller Tannengrün und Schnee.
+    - Giebel mit rundem Dachfenster.
+    - Eine Plankentür mit Messinggriff, darüber ein Türkranz und eine Girlande mit Lichtern.
+  - **Verschneite Schindeldächer:** versetzte Schindelreihen, darauf eine wellige Schneedecke. Schneewehen auf dem First, Ortgangbretter und Eiszapfen an der Traufe, gemauerte Schornsteine.
+  - **Schilder:** Hängende Holzschilder an schmiedeeisernen Auslegern zeigen, was im Haus ist:
+    - Plätzchen am Markthaus West, Geschenk am Markthaus Ost
+    - Tasse an der Hütte Südwest, Glocke an der Hütte Südost
+    - Tanne an der Waldhütte, Stern an der Hütte im Nordosten
+  - **Backstube und Geschenkefabrik:** Schindeldach mit Schnee und Eiszapfen, verputzte Giebel und Schornstein. Am Namensschild hängen Symbole (Plätzchen, Herz und Stern bzw. Geschenk, Teddy und Zahnrad), neben dem Tor Kränze.
+  - Kollision unverändert. Unterhalb der Kopfhöhe ragt nichts weiter aus der Wand, als Wichtel ohnehin Abstand halten.
+- **Lebendigere Wichtel:**
+  - **Gesichter:** zehn Ausdrücke: neutral, blinzelnd, fröhlich, überrascht, benommen, konzentriert, frierend, traurig, zwinkernd und gähnend. Sie folgen dem Geschehen:
+    - fröhlich bei Punkten, beim Jubeln und auf schneller Fahrt
+    - überrascht im hohen Sprung und bei Höchstgeschwindigkeit
+    - konzentriert beim Sprinten und Boxen
+    - benommen nach dem Umboxen
+    - frierend beim Zittern
+    - Jeder Wichtel blinzelt in seinem eigenen Takt.
+  - **Im Stehen:** Die Wichtel atmen, verlagern das Gewicht und schauen sich um.
+    - Nach drei Sekunden Stillstand kommen kleine Aktionen: umsehen, strecken, Hände reiben, mit dem Fuß tippen, am Kopf kratzen, gähnen. Jeder Wichtel hat seine eigene Reihenfolge.
+    - Mit vollen Händen schaut er sich nur um.
+  - **Sturz und Aufstehen:** Ein umgeboxter Wichtel kippt mit rudernden Armen nach hinten, schlägt auf und federt kurz nach. Dann bleibt er einen Moment liegen und stemmt sich über ein Knie wieder hoch. Die Animation passt sich der tatsächlichen Umfallzeit an.
+- **Technik:**
+  - Neue Module:
+    - `public/rodel.js`: Höhenprofil, Schlittenphysik und Hinweise, gespiegelt zu `server.py`, dazu Modelle und Zeichnung.
+    - `public/village.js`: Fachwerk, Schindeldächer, Schilder und Kränze.
+  - Positionen bleiben bodenbezogen. Die Hanghöhe kommt nur beim Zeichnen, in der Kamera und bei der Hangneigung der Schlitten dazu. Sprünge, Treffer, Bänke und alle anderen Serverregeln bleiben unverändert.
+  - Die Zahlen stehen in `world-layout.json` unter `sledding` und werden von `scripts/make_world.py` erzeugt. Vier neue Tannen rahmen den Hang.
+  - Snapshot: neues Feld `sleds` mit den IDs der Wichtel auf einem Schlitten (nur in Lobby und Vorbereitung). `Player.data()` ist unverändert.
+  - Die statische Weltgeometrie bleibt unter dem bisherigen Budget von 350.000 Ecken (jetzt rund 331.000). Damit die neuen Häuser hineinpassen, werden verdeckte Deckel von Zylindern, Tannen und Pfosten nicht mehr erzeugt.
+  - Unraid-Template: Der Beschreibungstext nennt den Rodelhang. Die Einstellungen sind unverändert.
+- **Tests:**
+  - Neu: `tests/test_rc17.py` (25 Tests), `tests/rodel.test.js` (8), `tests/village.test.js` (7) und 5 neue Wichtel-Tests in `tests/avatar.test.js`.
+  - Neu: `tests/rodel_network.py` mit echten WebSockets (in der CI).
+  - `world_load.py` prüft zusätzlich 100 Wichtel auf Schlitten am Rodelhang.
+  - `test_rc14.py` und `test_rc16.py` erwarten 31 Ehrungen, `avatar.test.js` 63 statt 53 geteilte Modellteile.
+
 # 1.0.0-rc.16 - Quizshow & Schneeburg
 
 Rückmeldung zu rc.15: „Ich hab schon gemerged und auf dem Server geupdatet. Läuft super. Mach bitte mit den nächsten Patches weiter.“ Im Übergabedokument standen für das Quiz ein Tempo-Bonus und Schätzfragen als nächster Schritt, für die Schneeballschlacht Deckung.

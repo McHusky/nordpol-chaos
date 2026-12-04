@@ -210,7 +210,7 @@ class Numbers(unittest.TestCase):
                     self.assertLess(sign * ((x - ax) * ux + (z - az) * uz), 0, 'still on its own side')
 
     def test_new_awards(self):
-        self.assertEqual(len(s.AWARDS), 30)
+        self.assertEqual(len(s.AWARDS), 31)  # rc.17 adds sledspeed (tests/test_rc17.py)
         rows = {row[0]: row for row in s.AWARDS}
         self.assertEqual(rows['forts'], ('forts', '🏰', 'Burgbaumeister', 'max', '{} Schneeblock', '{} Schneeblöcke'))
         self.assertEqual(rows['speedy'][1:4], ('⚡', 'Blitzmerker', 'max'))
