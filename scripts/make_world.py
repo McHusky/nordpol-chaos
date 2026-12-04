@@ -92,6 +92,23 @@ def _hurdle(k,f=None,at=None,yaw=None):
 layout['hurdles']={'height':.5,'clear':.3,'width':5,'points':3,'stumble':.6,'reset':2.5,
  'list':[_hurdle(0,.5),_hurdle(1,at=(-50,-30),yaw=math.pi),_hurdle(2,.24),_hurdle(3,.76),
   _hurdle(4,at=(50,-20),yaw=0.),_hurdle(5,at=(53,8),yaw=0.),_hurdle(6,.5),_hurdle(7,.7)]}
+# rc.16 Quizshow & Schneeburg. Quiz: the speed bonus shrinks to 0 at `speedUntil` of a question;
+# the last question of every quiz round is an estimate on a number line north of the A/B/C fields
+# (players stand on their guess, E locks it). Points from the error relative to the scale.
+layout['quizshow']={'points':20,'speed':10,'speedUntil':.8,
+ 'line':{'from':[-12,19.5],'to':[12,19.5],'width':2.4},
+ 'estimate':{'points':25,'tolerance':.25,'bullseye':.02,'bullseyeBonus':10,'double':True}}
+# Snowball fight: four snow forts of five blocks on an arc facing the tree. A block stops snowballs
+# below its height, loses a layer per hit and collapses after `hp` hits; E rebuilds it, otherwise it
+# rises again after `rebuild` seconds.
+def _forts(r=20,arc=2.6,step=.4):
+ out=[]
+ for f,ang in enumerate((45,135,225,315)):
+  a=math.radians(ang);cx,cz=math.sin(a)*r,math.cos(a)*r;face=math.atan2(-cx,-cz)
+  for k in range(-2,3):
+   b=face+k*step;out.append([round(cx+math.sin(b)*arc,2),round(cz+math.cos(b)*arc,2),round(b,4),f])
+ return out
+layout['snowforts']={'height':1.05,'radius':.55,'hp':4,'rebuild':15,'build':3,'reach':1.8,'blocks':_forts()}
 station('tree',0,0,6.7,'Weihnachtsbaum');prop(0,0,8.2,8.2,2,'#59775e','treebase')
 station('snowpile',-48,25,3,'Schnee');station('snowman',-20,34,3.1,'Herr Frost');prop(-20,34,1.8,1.8,3.4,'#eef5ff','snowman')
 station('chaos',10,8,2.5,'Geschenkekiste');prop(10,8,1.5,1.5,.95,'#b77a4b')

@@ -265,6 +265,78 @@ def hurdle_cross(h,ox,oz,x,z):
  if not a<0<=b: return False
  f=a/(a-b); px,pz=ox+(x-ox)*f-hx,oz+(z-oz)*f-hz
  return abs(px*uz-pz*ux)<=HURDLES['width']/2
+# rc.16 Quizshow & Schneeburg: mirrored in public/arena.js (same formulas, same numbers).
+QUIZSHOW=WORLD['quizshow']; SNOWFORTS=WORLD['snowforts']; FORT_BLOCKS=SNOWFORTS['blocks']
+QUIZ_SLOTS=6; ESTIMATE_INDEX=5  # five multiple-choice questions, then the estimate on the number line
+def speed_bonus(age_us,window_us):
+ # Whole microseconds: full bonus at the start of a question, one point less per step, 0 from
+ # `speedUntil` of the question time on.
+ until=max(1,int(window_us*QUIZSHOW['speedUntil'])); top=QUIZSHOW['speed']
+ return max(0,top-top*max(0,age_us)//until)
+def on_line(x,z):
+ ln=QUIZSHOW['line']; (x0,z0),(x1,_)=ln['from'],ln['to']
+ return x0-.5<=x<=x1+.5 and abs(z-z0)<=ln['width']/2
+def estimate_value(x,lo,hi,step):
+ (x0,_),(x1,_)=QUIZSHOW['line']['from'],QUIZSHOW['line']['to']
+ v=lo+clamp((x-x0)/(x1-x0),0,1)*(hi-lo)
+ return min(hi,lo+math.floor((v-lo)/step+.5)*step)
+def estimate_x(v,lo,hi):
+ (x0,_),(x1,_)=QUIZSHOW['line']['from'],QUIZSHOW['line']['to']; return x0+(x1-x0)*clamp((v-lo)/(hi-lo),0,1)
+def estimate_points(guess,answer,lo,hi):
+ # Points from the error relative to the whole scale; a near miss is a bullseye with a bonus.
+ c=QUIZSHOW['estimate']; e=abs(guess-answer)/(hi-lo)
+ pts=math.floor(c['points']*max(0.,1-e/c['tolerance'])+.5); bull=e<=c['bullseye']
+ return pts+(c['bullseyeBonus'] if bull else 0),bull
+def block_height(hp):
+ return SNOWFORTS['height']*(.45+.55*hp/SNOWFORTS['hp']) if hp>0 else 0.
+def fort_push(x,z,hps,y=0.,radius=.45):
+ # Push a body out of the standing snow blocks it is not jumping over. In the seam between two
+ # blocks it leaves along the normal of the wall on its own side: pushing straight away from one
+ # block would bounce it into the other and back, and it could slip through.
+ lim=SNOWFORTS['radius']+radius; inside=lim*lim-1e-9
+ standing=[(bx,bz) for (bx,bz,_,_),hp in zip(FORT_BLOCKS,hps) if hp>0 and y<block_height(hp)]
+ for _ in range(3):
+  hit=sorted(((x-bx)**2+(z-bz)**2,bx,bz) for bx,bz in standing if (x-bx)**2+(z-bz)**2<lim*lim+1e-6)
+  if not hit or hit[0][0]>=inside: break
+  if len(hit)==1:
+   d2,bx,bz=hit[0]; dx,dz,d=x-bx,z-bz,math.sqrt(d2)
+   if d<1e-6: dx,dz,d=-bx,-bz,math.hypot(bx,bz)  # dead centre: towards the tree
+   x,z=bx+dx/d*lim,bz+dz/d*lim; continue
+  (_,ax,az),(_,cx,cz)=hit[0],hit[1]; mx,mz=(ax+cx)/2,(az+cz)/2; g=math.hypot(cx-ax,cz-az)
+  nx,nz=-(cz-az)/g,(cx-ax)/g; side=(x-mx)*nx+(z-mz)*nz
+  if abs(side)<1e-6: side=-(mx*nx+mz*nz)  # dead in the seam: towards the tree
+  if side<0: nx,nz=-nx,-nz
+  out=math.sqrt(max(0.,lim*lim-g*g/4)); x,z=mx+nx*out,mz+nz*out
+ return x,z
+def german_number(v):
+ return f'{v:,}'.replace(',','.') if isinstance(v,int) else str(v).replace('.',',')
+# Estimates for the number line: (question, answer, scale from, scale to, step, unit). Village facts
+# come from the game itself, so they never drift from the code.
+ESTIMATES=[
+ ('Wie viele Türchen hat ein klassischer Adventskalender?',24,0,50,1,''),
+ ('Wie viele Rentiere ziehen den Schlitten des Weihnachtsmanns, Rudolph mitgezählt?',9,0,20,1,''),
+ ('Der wievielte Dezember ist der Nikolaustag?',6,1,31,1,''),
+ ('Der wievielte Dezember ist der zweite Weihnachtsfeiertag?',26,1,31,1,''),
+ ('Wie viel Grad hat schmelzendes Eis bei normalem Luftdruck?',0,-20,20,1,'°C'),
+ ('Wie viele Arme hat ein Schneekristall?',6,0,12,1,''),
+ ('Wie viele Minuten hat der Heiligabend?',1440,0,3000,10,''),
+ ('Wie viele Geschenke gibt es im Lied „The Twelve Days of Christmas“ insgesamt?',364,0,600,2,''),
+ ('Wie viele Zacken hat ein klassischer Herrnhuter Stern?',25,0,50,1,''),
+ ('Wie viele volle Wochen hat ein Jahr?',52,0,100,1,''),
+ ('Wie viele Tage hat der Dezember?',31,0,60,1,''),
+ ('Wie viele goldene Glöckchen hängen im Nordpol-Dorf?',len(BELLS),0,20,1,''),
+ ('Wie viele Checkpoints hat der Nordpol-Rundlauf?',len(RACE),0,20,1,''),
+ ('Wie viele Tore hat die Schlittenbahn auf der Nordwiese?',TRACK['gates'],0,40,1,''),
+ ('Wie viele Emotes kennt ein Wichtel in Nordpol Chaos?',len(EMOTES),0,30,1,''),
+ ('Wie viele Outfit-Kombinationen hat der Überraschungs-Wichtel?',len(COLORS)*len(HATS)*len(SKINS)*len(OUTFITS),0,8000,8,''),
+ ('Wie viele Wichtel passen höchstens in einen Raum?',MAX_PLAYERS,0,250,1,''),
+ ('An wie vielen Orten im Dorf können Schatztruhen versteckt sein?',len(TREASURE['spots']),0,40,1,''),
+ ('Wie viele Fragen hat der Quiz-Pool, ohne Schätzfragen?',len(QUIZ),0,300,1,''),
+ ('Wie viele Punkte bringt eine goldene Baumkugel?',ORNAMENT_VALUES['gold'],0,100,1,''),
+ ('Wie viele Disziplinen hat die Weihnachtsolympiade?',len(GAMES),0,30,1,''),
+ ('Wie viele Schneeblöcke haben die vier Schneeburgen zusammen?',len(FORT_BLOCKS),0,50,1,''),
+ ('Wie viele Kometen gleiten höchstens gleichzeitig über das Eis?',ICERINK['maxComets'],0,12,1,''),
+]
 RECIPE_NAMES={'butter':'Butter','ginger':'Lebkuchen','star':'Stern','heart':'Herz','tree':'Tanne','icing':'mit Zuckerguss','sprinkles':'mit Streuseln',
  'teddy':'Teddy','train':'Eisenbahn','robot':'Roboter','rocket':'Rakete','red':'in Rot','green':'in Grün','blue':'in Blau'}
 def order_name(order):
@@ -286,6 +358,7 @@ AWARDS=(
  ('topstars','🌟','Spitzenstern-Bringer','max','{} Spitzenstern','{} Spitzensterne'),
  ('targets','🎯','Zielscheiben-Ass','max','{} Zielscheibe','{} Zielscheiben'),
  ('kinghits','👑','Königsjäger','max','{} Treffer am König','{} Treffer am König'),
+ ('forts','🏰','Burgbaumeister','max','{} Schneeblock','{} Schneeblöcke'),
  ('cookies','🍪','Ofenzauber','max','{} Plätzchen','{} Plätzchen'),
  ('gifts','🎁','Fließband-Champion','max','{} Geschenk','{} Geschenke'),
  ('orders','🧾','Meisterbäckerei','max','{} Bestellung','{} Bestellungen'),
@@ -297,6 +370,8 @@ AWARDS=(
  ('comets','☄️','Kometenfänger','max','{} Komet','{} Kometen'),
  ('chests','🗝️','Schatzjäger','max','{} Schatztruhe','{} Schatztruhen'),
  ('quiz','🧠','Quiz-Genie','max','{} richtige Antwort','{} richtige Antworten'),
+ ('speedy','⚡','Blitzmerker','max','{} Tempo-Punkt','{} Tempo-Punkte'),
+ ('bullseyes','📏','Schätzkönig','max','{} Volltreffer','{} Volltreffer'),
  ('checkpoints','🏃','Rundlauf-Rakete','max','{} Kontrollpunkt','{} Kontrollpunkte'),
  ('runlap','⏱️','Schnellste Laufrunde','min','{:.1f} s','{:.1f} s'),
  ('hurdles','🚧','Hürdenkönig','max','{} Hürde','{} Hürden'),
@@ -487,6 +562,9 @@ class Room:
   self.trays=[]; self.tray_seq=0; self.orders=[]; self.order_seq=0
   self.tree_stage=0; self.tree_helpers=set(); self.top_star=None; self.targets=[]; self.target_seq=0; self.snow_king=None
   self.comets=[]; self.comet_seq=0; self.chests=[]; self.chest_seq=0; self.hurdles_down={}; self.run_record=None
+  # rc.16: the estimate of this quiz round, estimates already asked, its result; snow fort blocks.
+  self.quiz_estimate=None; self.estimate_seen=set(); self.estimate_done=False; self.estimate_result=None
+  self.fort_hp=[SNOWFORTS['hp']]*len(FORT_BLOCKS); self.fort_down={}
  @property
  def started(self):
   return None if self._started_us is None else self._started_us/CLOCK_SCALE
@@ -691,6 +769,7 @@ class Room:
    p=random.choice(candidates); p.last_scare=t; p.scare_pending=True
  def reset(self):
   self._started_us=None; self.phase='lobby'; self.round=-1; self.last_awarded=-1; self.game='tree'; self.projectiles=[]; self.stars=[]; self.last_result=[]; self.paused_at=None; self.quiz_index=-1; self.history=[]; self.final_results=[]; self.schedule=[]; self.quiz_seen=set(); self.quiz_perm={}; self.weather='twilight'; self.modifier='normal'; self.ornaments=[]; self.belt_items=[]; self.tree_count=0; self.tree_decorations=[]; self.seed_props()
+  self.estimate_seen=set(); self.quiz_estimate=None; self.estimate_done=False; self.estimate_result=None; self.reset_forts()
   self.players={k:p for k,p in self.players.items() if p.online}
   self.seed_toys(); self.clear_chaos(); self.stretch=False; self.teams=[]; self.team_points={}; self.team_round=[]; self.final_teams=[]; self.clear_nordwiese()
   self.ceremony_at=None; self.ceremony_done=set(); self.podium=[]; self.honours=[]; self.final_awards=[]; self.ratings={}; self.snowmen=[]
@@ -746,6 +825,7 @@ class Room:
   for q in self.comets: q[5]+=shift
   for q in self.chests: q[5]+=shift
   self.hurdles_down={i:d+shift for i,d in self.hurdles_down.items()}
+  self.fort_down={i:d+shift for i,d in self.fort_down.items()}  # rc.16: collapsed blocks keep their time
   self.emit('Weiter geht es!'); return True
  def stop(self,t):
   if self.phase in ('lobby','final'): return
@@ -753,8 +833,9 @@ class Room:
  def finish(self,t,text):
   # One final whistle for both ways into the final (time is up, or the host stops early).
   # The ceremony event comes before the team announcement, which stays the last event.
+  if self.phase=='contest' and self.game=='quiz': self.resolve_estimate(t)
   self.award(); self.capture_final(); self.phase='final'; self.paused_at=None; self.clear_chaos(); self.projectiles=[]; self.stars=[]; self.ornaments=[]; self.belt_items=[]; self.tosses=[]; self.snowmen=[]; self.trays=[]; self.orders=[]; self.stretch=False; self.targets=[]; self.top_star=None; self.snow_king=None
-  self.comets=[]; self.chests=[]; self.hurdles_down={}; self.run_record=None
+  self.comets=[]; self.chests=[]; self.hurdles_down={}; self.run_record=None; self.reset_forts()
   self.emit(text); self.begin_ceremony(t); self.announce_team_winner()
  def capture_final(self):
   self.final_results=[{'name':q.name,'points':q.total,'id':q.id,'team':q.team} for q in sorted(self.players.values(),key=lambda q:(-q.total,q.name,q.id))]
@@ -884,11 +965,13 @@ class Room:
    return
   idx,inside_us=divmod(elapsed_us,ROUND_US)
   if idx!=self.round:
+   if self.phase=='contest' and self.game=='quiz': self.resolve_estimate(t)  # skipped results: still score it
    self.award(); self.round=idx; self.game=self.schedule[idx] if idx<len(self.schedule) else GAMES[idx%len(GAMES)]; self.phase='free'; self.projectiles=[]; self.stars=[]; self.last_result=[]
    self.seed_props(); self.seed_toys(); self.ornaments=[]; self.belt_items=[]; self.tree_count=0; self.tree_decorations=[]; self.quiz_index=-1; self.quiz_order=[]; self.weather=['twilight','night','day'][idx%3]; self.modifier='normal' if idx<6 else ['turbo','normal','lowgravity'][idx%3]
    self.clear_nordwiese(); self.snowmen=[]; self.trays=[]; self.orders=[]
    self.tree_stage=0; self.tree_helpers=set(); self.top_star=None; self.targets=[]; self.snow_king=None
    self.comets=[]; self.chests=[]; self.hurdles_down={}; self.run_record=None
+   self.quiz_estimate=None; self.estimate_done=False; self.estimate_result=None; self.reset_forts()
    for p in self.players.values(): p.chain=0; p.run_at=None; p.run_best=0.; p.hurdle_mark={}
    for p in self.players.values(): p.raw=0; p.ball=0.; p.item=''; p.work=0.; p.work_station=''; p.slide_x=p.slide_z=0.; p.checkpoint=0; p.answered=-1; p.answer=-1
   phase='free' if inside_us<FREE_US else 'contest' if inside_us<CONTEST_END_US else 'results'
@@ -904,7 +987,7 @@ class Room:
      if self.game!='snowballs': p.toy=''; p.ammo=0
     self.projectiles=[]
     if self.game=='tree': self.seed_ornaments(); self.tree_stage=0; self.tree_helpers=set(); self.top_star=None
-    if self.game=='snowballs': self.targets=[]; self.snow_king=None; self.fill_targets(t)
+    if self.game=='snowballs': self.targets=[]; self.snow_king=None; self.reset_forts(); self.fill_targets(t)
     if self.game=='gifts': self.seed_belts()
     if self.game in ('cookies','gifts'): self.orders=[]; self.fill_orders()
     online=sum(p.online for p in self.players.values())
@@ -915,14 +998,17 @@ class Room:
     if self.game in ('sleigh','treetoss'): self.line_up()
     self.emit('Disziplin gestartet!' if self.game!='sleigh' else '🛷 Alle Schlitten in die Startaufstellung! 3 … 2 … 1 …')
    elif phase=='results':
-    self.clear_chaos(); self.award(); self.projectiles=[]; self.stars=[]; self.ornaments=[]; self.belt_items=[]; self.tosses=[]; self.trays=[]; self.targets=[]; self.snow_king=None
-    self.comets=[]; self.chests=[]; self.hurdles_down={}
+    self.clear_chaos()
+    # After clear_chaos() (it empties the sounds, the bell must stay) and before award(): the estimate counts for this round.
+    if self.game=='quiz': self.resolve_estimate(t)
+    self.award(); self.projectiles=[]; self.stars=[]; self.ornaments=[]; self.belt_items=[]; self.tosses=[]; self.trays=[]; self.targets=[]; self.snow_king=None
+    self.comets=[]; self.chests=[]; self.hurdles_down={}; self.reset_forts()
     if self.top_star and not self.top_star.get('placed'): self.top_star=None
     for p in self.players.values():
      p.work=0.; p.work_station=''
      if p.item=='topstar': p.item=''
   if phase=='contest' and self.game=='quiz' and self.quiz_order:
-   self.quiz_index=min(4,(inside_us-FREE_US)*5//(CONTEST_END_US-FREE_US))
+   self.quiz_index=min(QUIZ_SLOTS-1,(inside_us-FREE_US)*QUIZ_SLOTS//(CONTEST_END_US-FREE_US))
   self._round_end_us=self._started_us+idx*ROUND_US+(FREE_US if phase=='free' else CONTEST_END_US if phase=='contest' else ROUND_US)
  def pick_quiz(self):
   # Five unseen questions per quiz round; the pool only refills when exhausted.
@@ -930,6 +1016,10 @@ class Room:
   if len(pool)<5: self.quiz_seen=set(); pool=list(range(len(QUIZ)))
   self.quiz_order=random.sample(pool,5); self.quiz_seen.update(self.quiz_order)
   self.quiz_perm={q:random.sample(range(3),3) for q in self.quiz_order}
+  # rc.16: one estimate per quiz round, no repeats within a match until the pool is used up.
+  left=[i for i in range(len(ESTIMATES)) if i not in self.estimate_seen]
+  if not left: self.estimate_seen=set(); left=list(range(len(ESTIMATES)))
+  self.quiz_estimate=random.choice(left); self.estimate_seen.add(self.quiz_estimate); self.estimate_done=False; self.estimate_result=None
  def quiz_answers(self,q):
   perm=self.quiz_perm.get(q,(0,1,2)); return [QUIZ[q][1][j] for j in perm]
  def quiz_correct(self,q):
@@ -1029,6 +1119,7 @@ class Room:
    a=random.uniform(0,math.tau); r=random.uniform(lo,hi); x,z=math.cos(a)*r,math.sin(a)*r
    if blocked(x,z,1.) or indoors(x,z): continue
    if any((x-q[1])**2+(z-q[2])**2<SNOWFIGHT['gap']**2 for q in self.targets): continue
+   if any((x-bx)**2+(z-bz)**2<(SNOWFORTS['radius']+1.2)**2 for bx,bz,_,_ in FORT_BLOCKS): continue  # rc.16
    break
   return [self.target_seq,round(x,2),round(z,2),'gold' if random.random()<SNOWFIGHT['gold'] else 'elf',t+delay]
  def fill_targets(self,t):
@@ -1106,6 +1197,64 @@ class Room:
   self.burst(c[1],c[2],t,self.sound('chest',c[1],c[2],t,p.id))
   self.emit(f'🗝️ {p.name} hat einen Schatz gefunden: {TREASURE["spots"][c[6]][2]} · +{TREASURE["points"]}')
   self.chests[self.chests.index(c)]=self.new_chest(t,c[6],2.)
+  return True
+# --- rc.16 Quizshow & Schneeburg -------------------------------------------------
+ def quiz_age_us(self,t):
+  # Microseconds since the current quiz question appeared (None without a running clock).
+  if self._started_us is None or self.quiz_index<0: return None
+  inside=max(0,clock_us(t)-self._started_us)%ROUND_US; span=CONTEST_END_US-FREE_US
+  return inside-FREE_US-(-(-self.quiz_index*span//QUIZ_SLOTS))
+ def quiz_bonus(self,t):
+  age=self.quiz_age_us(t)
+  return 0 if age is None else speed_bonus(age,(CONTEST_END_US-FREE_US)//QUIZ_SLOTS)
+ def lock_estimate(self,p,t):
+  if self.quiz_estimate is None or p.answered==ESTIMATE_INDEX or not on_line(p.x,p.z): return False
+  _,_,lo,hi,step,_=ESTIMATES[self.quiz_estimate]
+  p.answered=ESTIMATE_INDEX; p.answer=estimate_value(p.x,lo,hi,step); self.sound('lockin',p.x,p.z,t,p.id)
+  return True
+ def resolve_estimate(self,t):
+  # After the last question: every fixed guess scores by its error; the closest are announced.
+  if self.estimate_done or self.quiz_estimate is None: return
+  self.estimate_done=True; _,answer,lo,hi,_,unit=ESTIMATES[self.quiz_estimate]; rows=[]
+  for p in self.players.values():
+   if p.answered!=ESTIMATE_INDEX: continue
+   pts,bull=estimate_points(p.answer,answer,lo,hi)
+   if pts: self.gain(p,pts,QUIZSHOW['estimate']['double'])
+   if bull: p.count('bullseyes')
+   rows.append((abs(p.answer-answer),p.name,p.answer))
+  rows.sort(key=lambda r:(r[0],r[1])); unit=' '+unit if unit else ''
+  self.estimate_result={'answer':answer,'best':[[n,g] for _,n,g in rows[:3]]}
+  self.emit(f'📏 Schätzfrage: {german_number(answer)}{unit}'+(f' · am nächsten: {rows[0][1]} ({german_number(rows[0][2])}{unit})' if rows else ''))
+  (x0,z0),(x1,_)=QUIZSHOW['line']['from'],QUIZSHOW['line']['to']; self.sound('bell',estimate_x(answer,lo,hi),z0,t)
+ def reset_forts(self):
+  self.fort_hp=[SNOWFORTS['hp']]*len(FORT_BLOCKS); self.fort_down={}
+ def fort_collide(self,p):
+  x,z=fort_push(p.x,p.z,self.fort_hp,p.y)
+  if (x,z)!=(p.x,p.z) and not blocked(x,z,y=p.y): p.x,p.z=x,z
+ def forts_tick(self,t):
+  for i,d in list(self.fort_down.items()):
+   if not t<d+SNOWFORTS['rebuild']:
+    del self.fort_down[i]; self.fort_hp[i]=SNOWFORTS['hp']; bx,bz,_,_=FORT_BLOCKS[i]; self.sound('snowstack',bx,bz,t)
+ def block_hit(self,s):
+  lim=(SNOWFORTS['radius']+.1)**2
+  for i,(bx,bz,_,_) in enumerate(FORT_BLOCKS):
+   hp=self.fort_hp[i]
+   if hp>0 and s[4]<block_height(hp) and (s[2]-bx)**2+(s[3]-bz)**2<lim: return i
+  return None
+ def damage_block(self,i,s,t):
+  bx,bz,_,_=FORT_BLOCKS[i]; self.fort_hp[i]-=1
+  if self.fort_hp[i]>0: self.sound('snowhit',s[2],s[3],t,s[1]); return
+  self.fort_down[i]=t; self.sound('crumble',bx,bz,t,s[1])
+ def rebuild_block(self,p,t):
+  # E next to a damaged or collapsed block: back to full height; a collapsed one scores.
+  reach=SNOWFORTS['reach']**2; full=SNOWFORTS['hp']
+  near_blocks=[(i,(p.x-bx)**2+(p.z-bz)**2) for i,(bx,bz,_,_) in enumerate(FORT_BLOCKS) if self.fort_hp[i]<full]
+  i=min((q for q in near_blocks if q[1]<=reach),key=lambda q:q[1],default=(None,0))[0]
+  if i is None: return False
+  bx,bz,_,_=FORT_BLOCKS[i]
+  if not clear_line(p.x,p.z,bx,bz): return False
+  if self.fort_hp[i]==0: self.gain(p,SNOWFORTS['build']); p.count('forts')
+  self.fort_hp[i]=full; self.fort_down.pop(i,None); self.sound('snowstack',bx,bz,t,p.id)
   return True
 # --- rc.13 Backstube & Werkstatt -------------------------------------------------
  def fill_orders(self):
@@ -1280,16 +1429,21 @@ class Room:
    for i,station in enumerate(QUIZ_STATIONS):
     if near(p,station):
      p.answered=self.quiz_index; p.answer=i
-     if i==self.quiz_correct(self.quiz_order[self.quiz_index]): self.gain(p,20); p.count('quiz')
+     if i==self.quiz_correct(self.quiz_order[self.quiz_index]):
+      bonus=self.quiz_bonus(t); self.gain(p,QUIZSHOW['points']+bonus); p.count('quiz')
+      if bonus: p.count('speedy',bonus)
      break
+  elif g=='quiz' and self.quiz_index==ESTIMATE_INDEX: self.lock_estimate(p,t)
+  elif g=='snowballs': self.rebuild_block(p,t)
   elif g=='ice' and self.catch_comet(p,t): pass
   elif g=='hunt' and self.open_chest(p,t): pass
   elif g in ('ice','hunt'):
    for i,s in enumerate(self.stars):
     if (p.x-s[1])**2+(p.z-s[2])**2<2.2**2 and clear_line(p.x,p.z,s[1],s[2]):
      self.gain(p,self.ice_points(p,t,ICERINK['star']) if g=='ice' else TREASURE['star']); p.count('stars'); self.stars[i]=self.new_star(s[0]) if g=='ice' else self.new_hunt(s[0]); break
- def gain(self,p,points):
-  p.raw+=points*(2 if self.stretch else 1)
+ def gain(self,p,points,double=None):
+  # `double` overrides the final stretch, e.g. for the estimate that is scored after the whistle.
+  p.raw+=points*(2 if (self.stretch if double is None else double) else 1)
  def buffed(self,p,kind,t): return p.buff==kind and t<p.buff_until and self.chaos_allowed()
  def ring_bell(self,p,t):
   if not self.chaos_allowed(): return False
@@ -1503,6 +1657,7 @@ class Room:
    p.trail.append((t,p.x,p.z,p.y))
    while p.trail and t-p.trail[0][0]>TRAIL_SECONDS: p.trail.pop(0)
    if self.phase=='contest' and self.game=='ice' and p.y<1.: self.bollards(p,t)
+   if self.phase=='contest' and self.game=='snowballs': self.fort_collide(p)
    if self.phase=='contest' and self.game=='race': self.hurdle_check(p,ox,oz,t); self.race_checkpoint(p,t)
    if sleigh and t>=self.race_go(): self.sleigh_gate(p,t); self.sleigh_boost(p,t)
    self.advance_work(p,dt); self.bounce_tick(p,t)
@@ -1536,6 +1691,9 @@ class Room:
     k=self.krampus
     if k and not k['flee'] and t>=k['born']+.6 and (k['x']-s[2])**2+(k['z']-s[3])**2<KRAMPUS_HIT_RADIUS**2 and s[4]<3.4:
      hit=True; self.krampus_hit(k,s,t); break
+    if self.phase=='contest' and self.game=='snowballs':
+     b=self.block_hit(s)
+     if b is not None: hit=True; self.damage_block(b,s,t); break
     if self.targets and self.phase=='contest' and self.game=='snowballs':
      tg=next((q for q in self.targets if not t<q[4] and (q[1]-s[2])**2+(q[2]-s[3])**2<SNOWFIGHT['radius']**2 and s[4]<SNOWFIGHT['height']),None)
      if tg is not None: hit=True; self.target_hit(tg,s,t); break
@@ -1560,7 +1718,7 @@ class Room:
     if self.phase in ('lobby','free'): self.add_prop(s[2],s[3])
     self.effects.append([s[0],round(s[2],2),round(s[3],2),t]); self.effects=self.effects[-20:]
   self.projectiles=keep
-  if self.phase=='contest' and self.game=='snowballs': self.targets_tick(t); self.update_king(t)
+  if self.phase=='contest' and self.game=='snowballs': self.targets_tick(t); self.update_king(t); self.forts_tick(t)
   if self.phase=='contest' and self.game=='tree': self.star_tick()
   if self.phase=='contest' and self.game=='ice': self.comets_tick(t,dt)
   if self.phase=='contest' and self.game=='hunt': self.fill_chests(t)  # late joiners get more chests
@@ -1593,14 +1751,24 @@ class Room:
   question=None
   if self.phase=='contest' and self.game=='quiz' and 0<=self.quiz_index<len(self.quiz_order):
    q=self.quiz_order[self.quiz_index]; question={'index':self.quiz_index,'text':QUIZ[q][0],'answers':self.quiz_answers(q)}
+   # rc.16: age and length of the question for the speed bonus shown in the client.
+   age=self.quiz_age_us(t)
+   if age is not None: question['age']=round(max(0,age)/CLOCK_SCALE,2); question['window']=round((CONTEST_END_US-FREE_US)/QUIZ_SLOTS/CLOCK_SCALE,2)
+  elif self.phase=='contest' and self.game=='quiz' and self.quiz_index==ESTIMATE_INDEX and self.quiz_estimate is not None:
+   e=ESTIMATES[self.quiz_estimate]; question={'index':ESTIMATE_INDEX,'text':e[0],'answers':[],'estimate':[e[2],e[3],e[4],e[5]]}
   reveal=None
   if self.game=='quiz' and self.quiz_order and (self.phase=='contest' and self.quiz_index>0 or self.phase=='results'):
-   i=min(4,self.quiz_index-1 if self.phase=='contest' else 4); q=self.quiz_order[i]; c=self.quiz_correct(q); reveal={'index':i,'choice':c,'answer':self.quiz_answers(q)[c]}
+   if self.phase=='results' and self.estimate_result is not None:
+    e=ESTIMATES[self.quiz_estimate]; reveal={'index':ESTIMATE_INDEX,'estimate':[e[2],e[3],e[4],e[5]],'answer':self.estimate_result['answer'],'best':self.estimate_result['best']}
+   else:
+    i=min(4,self.quiz_index-1 if self.phase=='contest' else 4); q=self.quiz_order[i]; c=self.quiz_correct(q); reveal={'index':i,'choice':c,'answer':self.quiz_answers(q)[c]}
   return {'t':'state','room':self.code,'host':self.host,'duration':self.duration,'phase':self.phase,'game':self.game,'round':self.round+1,'rounds':self.duration//5,'remaining':seconds_left(end_us,t_us),'phaseRemaining':seconds_left(self._round_end_us,t_us) if self.phase not in ('lobby','final') else 0,'p':[p.data(t) for p in self.players.values()],'shots':[[s[0],round(s[2],2),round(s[3],2),round(s[4],2),s[8]] for s in self.projectiles],'stars':self.stars,'result':self.last_result,'events':self.events,'eventSeq':self.event_seq,'paused':self.paused_at is not None,'locked':self.locked,'mode':self.mode,'playlist':self.playlist,'weather':self.weather,'modifier':self.modifier,'quiz':question,'quizReveal':reveal,'props':self.props if self.phase in ('lobby','free') else [],'finalResults':self.final_results if self.phase=='final' else [],'ornaments':self.ornaments if self.phase=='contest' and self.game=='tree' else [],'belt':[[q[0],q[1],round(q[2],2),q[3],q[4],q[5]] for q in self.belt_items] if self.phase=='contest' and self.game=='gifts' else [],'treeDecorations':self.tree_decorations if self.game=='tree' and self.phase in ('contest','results') else [],'treeProgress':min(72,self.tree_count) if self.game=='tree' and self.phase in ('contest','results') else 0,'confetti':[[eid,x,z,round(max(0,t-born),2)] for eid,x,z,born in self.effects if t<born+.8],'toyLoot':self.toys if self.toy_allowed() else [],'pads':BOUNCE_PADS if self.chaos_allowed() else [],'sfx':[e[:6] for e in self.sfx if 0<=t<e[6]+SFX_LIFETIME],'chat':self.chat[-60:],'voiceActive':[q.player.id for q in self.voice_peers.values() if q.player.online and now()<q.last+.5],'progress':self.progress_data(t),'go':round(max(0.,self.race_go()-(t if self.paused_at is None else self.paused_at)),2) if self.phase=='contest' and self.game=='sleigh' else 0,'tosses':[[q[0],q[1],q[2],q[3],q[4],q[5],round(max(0.,t-q[6]),2),round(q[7],2),q[8],q[9]] for q in self.tosses] if self.phase=='contest' and self.game=='treetoss' else [],'santa':round(t-self.santa_flight,2) if self.santa_flying(t) else None,'teamMode':self.team_mode,'teams':self.team_rows(),'teamRound':self.team_round if self.phase in ('results','final') else [],'finalTeams':self.final_teams if self.phase=='final' else [],'krampus':self.krampus_data(t),'stretch':self.stretch,'snowmen':self.snowmen_data() if self.game=='snowman' and self.phase in ('contest','results') else [],'ceremony':self.ceremony_data(t),'orders':self.orders if self.game in ('cookies','gifts') and self.phase=='contest' else [],'targets':[[q[0],q[1],q[2],q[3],round(t-q[4],2)] for q in self.targets if not t<q[4]] if self.phase=='contest' and self.game=='snowballs' else [],'snowKing':self.snow_king if self.phase=='contest' and self.game=='snowballs' else None,'treeFest':self.tree_data() if self.game=='tree' and self.phase in ('contest','results') else None,
    'comets':[[q[0],round(q[1],2),round(q[2],2),round(q[3],2),round(q[4],2)] for q in self.comets if not t<q[5]] if self.phase=='contest' and self.game=='ice' else [],
    'chests':[[q[0],q[1],q[2],q[3],q[4],round(t-q[5],1),q[6]] for q in self.chests if not t<q[5]] if self.phase=='contest' and self.game=='hunt' else [],
    'hurdles':[[i,round(t-d,2)] for i,d in sorted(self.hurdles_down.items()) if t<d+HURDLES['reset']] if self.phase=='contest' and self.game=='race' else [],
-   'runRecord':self.run_record if self.game=='race' and self.phase in ('contest','results') else None}
+   'runRecord':self.run_record if self.game=='race' and self.phase in ('contest','results') else None,
+   # rc.16: damaged and collapsed snow blocks [index, hp, seconds since collapse or -1].
+   'forts':[[i,hp,round(t-self.fort_down[i],2) if hp==0 and i in self.fort_down else -1] for i,hp in enumerate(self.fort_hp) if hp<SNOWFORTS['hp']] if self.phase=='contest' and self.game=='snowballs' else []}
 
 async def send(ws,obj):
  if not ws.closed: await ws.send_str(json.dumps(obj,separators=(',',':'),ensure_ascii=False))

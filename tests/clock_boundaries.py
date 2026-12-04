@@ -28,7 +28,10 @@ DURATIONS = sorted({.33, .35, .5, .6, .7, .8, .85, 1, 1.1, 1.2, 1.3, 2, 3, 4, 5,
                     # light beam over a chest, a new chest hiding, stumbling, a knocked hurdle, the
                     # bollard sound cooldown.
                     server.ICERINK['chain'], server.ICERINK['cometRespawn'], server.TREASURE['reveal'], 2,
-                    server.HURDLES['stumble'], server.HURDLES['reset'], .25})
+                    server.HURDLES['stumble'], server.HURDLES['reset'], .25,
+                    # rc.16 Quizshow & Schneeburg: a collapsed snow block rebuilds itself. The quiz
+                    # slots and the speed bonus run on integer microseconds.
+                    server.SNOWFORTS['rebuild']})
 
 
 def traps(d, low, limit):

@@ -22,13 +22,13 @@ with sync_playwright() as pw:
     page=browser.new_page(viewport={'width':1280,'height':800})
     errors=[];page.on('pageerror',lambda e: errors.append(str(e)))
     import re
-    html=(ROOT/'index.html').read_text()
+    html=(ROOT/'index.html').read_text(encoding='utf-8')
     html=re.sub(r'<script[^>]*>.*?</script>','',html,flags=re.S)
     html=re.sub(r'<link[^>]*stylesheet[^>]*>','',html)
     page.set_content(html)
-    page.add_style_tag(content=(ROOT/'style.css').read_text())
+    page.add_style_tag(content=(ROOT/'style.css').read_text(encoding='utf-8'))
     page.evaluate(MOCK+"\nhistory.replaceState=()=>{};window.effectStarts=0;const orig=AudioContext.prototype.createOscillator;AudioContext.prototype.createOscillator=function(){const o=orig.call(this);const start=o.start;o.start=function(...args){window.effectStarts++;return start.apply(this,args);};return o;};void 0;")
-    sources={name:(ROOT/name).read_text() for name in ['world-layout.js','engine.js','motion.js','camera.js','wire.js','avatar.js','visuals.js','babylon-renderer.js','voice.js','social.js','sfx.js','game.js']}
+    sources={name:(ROOT/name).read_text(encoding='utf-8') for name in ['world-layout.js','engine.js','motion.js','camera.js','wire.js','avatar.js','visuals.js','babylon-renderer.js','voice.js','social.js','sfx.js','game.js']}
     page.evaluate("""async sources=>{
       const urls={};for(const name of ['world-layout.js','engine.js','motion.js','camera.js','wire.js','avatar.js','visuals.js','babylon-renderer.js','voice.js','social.js','sfx.js','game.js']){
         let source=sources[name];for(const [dep,url] of Object.entries(urls))source=source.replaceAll("'./"+dep+"'",JSON.stringify(url));

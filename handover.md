@@ -1,7 +1,7 @@
 # Nordpol Chaos — Developer Handover
 
-**Stand:** 04.12.2026 · letzter erstellter Build: `1.0.0-rc.15` (Eisbahn, Schatzkarte & Hürdenlauf) auf Zweig `rc15-claude` mit Pull Request nach `main`. `main` steht auf rc.14 (`8e1fbc7`, PR #10, Actions-Lauf 47403362288 grün, Image `latest` = rc.14, laut Nutzer auf Unraid aktualisiert und „läuft super“)  
-**Nächster sinnvoller Schritt:** rc.15 prüfen und mergen (nur auf ausdrückliche Ansage des Nutzers). Dann eine Partie mit echten Menschen spielen und Kometenpunkte, Kettenfenster, Suchkreis und Hürdenhöhe nachjustieren (alles in `scripts/make_world.py`). Danach Häuser und Dächer, Quiz und Schneemann-Feinschliff oder der Ausbau der sozialen Sandbox (Abschnitt 10). Keine vorschnelle Umbenennung in 1.0 final.  
+**Stand:** 04.12.2026 · letzter erstellter Build: `1.0.0-rc.16` (Quizshow & Schneeburg) auf Zweig `rc16-claude` mit Pull Request nach `main`. `main` steht auf rc.15 (`7134247`, PR #11, Actions-Lauf 47426804747 grün, Image `latest` = rc.15, laut Nutzer auf Unraid aktualisiert und „läuft super“)  
+**Nächster sinnvoller Schritt:** rc.16 prüfen und mergen (nur auf ausdrückliche Ansage des Nutzers). Dann eine Partie mit echten Menschen spielen und Tempo-Bonus, Punkte der Schätzfrage, Trefferzahl und Wiederaufbau der Schneeblöcke nachjustieren (alles in `scripts/make_world.py`, die Schätzfragen in `server.py`). Danach Häuser und Dächer, Schneemann-Feinschliff, Power-ups in der Schneeballschlacht oder der Ausbau der sozialen Sandbox (Abschnitt 10). Keine vorschnelle Umbenennung in 1.0 final.  
 **Sprache:** Deutsch für Kommunikation, Oberfläche und Anwenderdokumentation; bestehende englische Codebezeichner und Commit-Konventionen beibehalten.
 
 > Diese Datei ist der zentrale Einstieg für einen neuen Entwicklungs-Chat. Sie dokumentiert Projektziele, Entscheidungen, technische Ausgangslage, bereits implementierte Funktionen, bekannte Grenzen und Prioritäten. Sie ersetzt nicht den Quellcode. Den tatsächlichen Repository-Stand vor Änderungen immer mit dem letzten Paket abgleichen. Nach jedem Update diese Datei fortschreiben.
@@ -46,7 +46,7 @@ Leitidee: Die Leute sollen nach den Wettbewerben freiwillig noch im Weihnachtsdo
 |---|---|
 | Letztes vollständiges geliefertes Archiv | `Nordpol-Chaos-v1.0.0-rc.6-GitHub-Unraid.zip` |
 | Letztes Delta | `Nordpol-Chaos-v1.0.0-rc.6-Update.zip` (nur für rc.5 als Ausgangspunkt); rc.7 wird als Git-Zweig statt als ZIP geliefert |
-| Version im Paket | `1.0.0-rc.15` auf Zweig `rc15-claude` (Pull Request, Merge nur auf ausdrückliche Ansage des Nutzers). `main` = rc.14 (PR #10, `8e1fbc7`, Actions-Lauf 47403362288 grün, Image `latest` = rc.14) |
+| Version im Paket | `1.0.0-rc.16` auf Zweig `rc16-claude` (Pull Request, Merge nur auf ausdrückliche Ansage des Nutzers). `main` = rc.15 (PR #11, `7134247`, Actions-Lauf 47426804747 grün, Image `latest` = rc.15) |
 | Öffentlicher Repository-Link des Nutzers | https://github.com/McHusky/nordpol-chaos |
 | GitHub Actions | https://github.com/McHusky/nordpol-chaos/actions |
 | Image | `ghcr.io/mchusky/nordpol-chaos:latest` |
@@ -71,6 +71,8 @@ Leitidee: Die Leute sollen nach den Wettbewerben freiwillig noch im Weihnachtsdo
 **rc.14 (04.12.2026):** Der Nutzer hat rc.13 (PR #9) selbst gemergt und auf dem Server aktualisiert: „Läuft super. Mach bitte mit den nächsten Patches weiter.“ Gewählt wurde der nächste offene P1-Punkt aus Abschnitt 10: Spieltiefe für Baum schmücken (seltene Kugeln weiter draußen, gemeinsame Lichterstufen mit Helferbonus, Spitzenstern) und Schneeballschlacht (hochklappende Zielscheiben, Krone und Kopfgeld auf den Schneeballkönig). Zweig `rc14-claude`, Pull Request nach `main`.
 
 **rc.15 (04.12.2026):** Der Nutzer hat rc.14 (PR #10) selbst gemergt und auf dem Server aktualisiert: „Läuft super. Mach bitte mit den nächsten Patches weiter.“ Gewählt wurden die nächsten offenen P1-Punkte aus Abschnitt 10: Spieltiefe für die Eis-Arena (Schneepoller, Kometen, Sternenkette), die Schatzsuche (Truhen mit Hinweisen, schrumpfender Suchkreis, Lichtstrahl) und den Rundlauf (Hürden mit sauberem Sprung oder Stolpern, Rundenzeiten, Raumrekord). Zweig `rc15-claude`, Pull Request nach `main`.
+
+**rc.16 (04.12.2026):** Der Nutzer hat rc.15 (PR #11) selbst gemergt und auf dem Server aktualisiert: „Läuft super. Mach bitte mit den nächsten Patches weiter.“ Gewählt wurden die offenen Punkte aus Abschnitt 10, die dort ausdrücklich als nächster Schritt standen: Tempo-Bonus und Schätzfragen im Quiz sowie Deckung in der Schneeballschlacht (Schneeburgen, die einstürzen und wieder aufgebaut werden). Zweig `rc16-claude`, Pull Request nach `main`.
 
 **Archiv-Identifikation (SHA-256, lokal geprüft):**
 
@@ -139,6 +141,7 @@ nordpol-chaos/
     santa.js                      Weihnachtsmann, Rentiere, Schlitten, Tanne als Teilmodelle; Flugbahn des Weihnachtsmanns (rc.11)
     festive.js                    Siegerehrung (Ablauf, Banner, Kamerafahrt, Feuerwerk), Schneemann-Modelle und -Hinweise, Schneeregeln identisch zu server.py (rc.12)
     plaza.js                      Lichterbaum & Schneeballkönig: Tafeln, Hinweise, Lichterketten, Spitzenstern, Zielscheiben, Krone; Zahlen aus world-layout wie server.py (rc.14)
+    arena.js                      Quizshow & Schneeburg: gespiegelte Regeln (Tempo-Bonus, Zahlenstrahl, Schätzpunkte, Blockhöhe, Mauer-Schub), Tafeln, Hinweise, Schneeblöcke, Zahlenstrahl, Lösungsstern; Zahlen aus world-layout wie server.py (rc.16)
     parcours.js                   Eisbahn, Schatzkarte & Hürdenlauf: gespiegelte Regeln (Kette, Abprallen, Kometenbahn, Suchkreis, Hürdenlinie), Tafeln, Hinweise, Poller, Kometen, Truhen, Lichtstrahl, Hürden; Zahlen aus world-layout wie server.py (rc.15)
     workshop.js                   Backstube & Werkstatt: Gegenstände lesen, Namen, Backzeiten, Punkte, Hinweise, HUD-Texte, Modelle, Fabrikwichtel; Zahlen aus world-layout wie server.py (rc.13)
   scripts/
@@ -168,7 +171,7 @@ nordpol-chaos/
   handover.md                     diese Datei, neu hinzuzufügen
 ```
 
-## 5. Aktuelles Gameplay und Regeln (rc.15)
+## 5. Aktuelles Gameplay und Regeln (rc.16)
 
 ### Ablauf und Gastgeber
 
@@ -292,6 +295,29 @@ Karte 136 × 106 Spieleinheiten (ca. 2,5-fache nominelle Fläche der ersten Kart
   - Minimap: Poller und Kometen (orange) auf dem Eis, gestrichelte goldene Suchkreise und Truhen im Lichtstrahl, rote Hürdenlinien im Rundlauf.
 - Behoben: `server.py` liest `world-layout.json` mit `encoding='utf-8'`. Vorher hing es von der Systemkodierung ab, unter Windows wurden die Hinweise zu Mojibake.
 
+**Quizshow & Schneeburg (rc.16, `public/arena.js`, Server-Abschnitt „rc.16 Quizshow & Schneeburg“ vor dem rc.13-Abschnitt, Zahlen in `world-layout` `quizshow` und `snowforts`, Schätzfragen in `ESTIMATES` in `server.py`):**
+- Gespiegelte Helfer (gleiche Formeln in `server.py` und `arena.js`, Referenzwerte in `test_rc16.py` und `arena.test.js`): `speed_bonus`/`speedBonus` (Server in Mikrosekunden, Client in Sekunden), `on_line`/`onLine`, `estimate_value`/`estimateValue`, `estimate_x`/`estimateX`, `estimate_points`/`estimatePoints`, `block_height`/`blockHeight`, `fort_push`/`fortPush`, `german_number`/`germanNumber`.
+- Quiz mit sechs Fächern (`QUIZ_SLOTS = 6`, `ESTIMATE_INDEX = 5`): `quiz_index = min(5, (inside − FREE) · 6 // (CONTEST_END − FREE))`, also je 41,67 s. Frage 5 endet bei 238,33 s, der Endspurt (ab 250 s) fällt in die Schätzfrage. Die alte Grenzprüfung in `test_clock.py` (30 + 50 · i s → Frage i) gilt weiter.
+  - Tempo-Bonus: `quiz_age_us(t)` = Mikrosekunden seit Beginn der Frage, `None` ohne laufende Uhr (dann Bonus 0; Tests, die `quiz_index` von Hand setzen, bekommen weiter genau 20). `speed_bonus(age, window) = max(0, 10 − 10 · age // until)` mit `until = int(window · 0,8)`. Richtige Antwort: `gain(20 + Bonus)`, Zähler `quiz` und `speedy` (Bonuspunkte).
+  - Schätzfrage: `ESTIMATES` = 23 Tupel `(Frage, Antwort, von, bis, Schritt, Einheit)`. Zwölf Antworten werden aus dem Code berechnet (`len(BELLS)`, `len(FORT_BLOCKS)`, Wichtel-Kombinationen usw.). `pick_quiz` wählt eine noch nicht gestellte (`estimate_seen`), erst danach wiederholt sich der Pool. Jede Antwort liegt auf dem Raster, `test_rc16.py` prüft das (die Outfit-Frage brauchte deshalb Schritt 8 statt 10).
+  - E im Schätzfach: `lock_estimate` nur auf dem Strahl (`x0 − 0,5 ≤ x ≤ x1 + 0,5`, `|z − z0| ≤ Breite/2`). `p.answered = 5`, `p.answer = estimate_value(x)`, Sound `lockin`, ein Tipp je Runde. Die Antwortfelder tun in dieser Zeit nichts.
+  - `resolve_estimate(t)`: einmalig (`estimate_done`). Für jeden Tipp `estimate_points` (bis 25, linear 0 ab einem Viertel der Skala, Volltreffer ≤ 2 % +10) über `gain(p, pts, double=True)`. `gain(…, double)` ersetzt den Endspurt, die Schätzfrage zählt also immer doppelt und nie vierfach. Zähler `bullseyes`, `estimate_result = {answer, best}` (drei nächste Tipps, nach Abstand und Name), Meldung 📏, Sound `bell` an der Lösung.
+  - Aufgelöst wird immer **vor** `award()`: beim Wechsel in die Ergebnisse (nach `clear_chaos()`, das die Sounds leert, sonst wäre die Glocke weg), beim Rundenwechsel ohne Ergebnisphase und in `finish()`.
+  - Snapshot: Die Multiple-Choice-Frage hat `age` und `window` in Sekunden. Die Schätzfrage kommt als `{'index': 5, 'text', 'answers': [], 'estimate': [von, bis, Schritt, Einheit]}`. `quizReveal` zeigt während der Schätzfrage noch die Lösung von Frage 5 und in den Ergebnissen `{'index': 5, 'estimate', 'answer', 'best'}`. `progress` bleibt `[Checkpoint, beantwortet, Antwort]`.
+- Schneeburgen: `snowforts.blocks` = 20 × `[x, z, Ausrichtung, Burg]`, vier Burgen bei 45°, 135°, 225° und 315°, je fünf Blöcke auf einem Bogen, dessen Mauer zum Baum zeigt (`_forts()` in `make_world.py`). Höhe 1,05 m, Radius 0,55, 4 Treffer, Wiederaufbau 15 s, +3, Reichweite 1,8 m.
+  - `room.fort_hp` (20 Werte) und `room.fort_down` (`{i: Einsturzzeit}`). `reset_forts()` beim Start jeder Schneeballschlacht, in den Ergebnissen, beim Rundenwechsel, in `finish()` und `reset()`.
+  - Im Geschossloop vor Zielscheiben und Wichteln: `block_hit(s)` trifft bei `hp > 0`, Ballhöhe unter `block_height(hp)` und Abstand unter Radius + 0,1. `damage_block`: ein Treffer weniger, Sound `snowhit`; bei 0 `fort_down[i] = t` und Sound `crumble`. Keine Punkte.
+  - Ein Schneeball startet auf 1,15 m und sinkt mit 0,5 m/s. Er erscheint 0,9 m vor dem Werfer, ein voller Block fängt deshalb Würfe aus mehr als etwa 5 m ab; wer direkt an der Mauer steht, wirft darüber.
+  - `forts_tick`: bei `not t < Einsturz + rebuild` wieder voll, Sound `snowstack`. `resume()` verschiebt `fort_down` um die Pause.
+  - `rebuild_block` (E in der Schneeballschlacht): nächster beschädigter Block in Reichweite mit freier Sicht. Eingestürzt: `gain(build)` und Zähler `forts`. Danach voll, Sound `snowstack`.
+  - Kollision: `fort_collide(p)` nach jeder Bewegung im Wettbewerb. `fort_push` mit der Fußhöhe (über niedrigere Blöcke springt man hinweg). Steckt jemand in der Fuge zweier Blöcke, geht es entlang der Wandnormalen auf die eigene Seite hinaus; ein einfacher Schub weg vom nächsten Block hätte ihn in den Nachbarblock und zurück geschoben. Übernommen wird der Punkt nur, wenn er nicht `blocked()` ist. Die Client-Vorhersage benutzt dasselbe `fortPush`.
+  - `new_target` hält Radius + 1,2 Abstand zu jedem Block.
+  - Snapshot `forts`: `[[i, Treffer übrig, Sekunden seit Einsturz oder −1]]` für beschädigte Blöcke, nur im Schneeball-Wettbewerb.
+- Client:
+  - `quizPanel` (Frage n/6, Tempo-Bonus, Schätzfrage mit Skala), `estimateHint` („[ E ]“ nur mit 0,05 Abstand zum Rand des Strahls), `estimateReveal` als Einblendung mit eigenen Punkten, `lineTicks` für fünf Beschriftungen, Schild „Lösung“. Die Schilder A, B und C sind während der Schätzfrage aus.
+  - `fortLine` unter der Schneeball-Tafel, `fortHint` hat Vorrang vor dem Wurf-Hinweis („[ E ]“ bei Reichweite − 0,05). `fortsNow` lässt eingestürzte Blöcke zwischen Snapshots altern. Minimap mit Strahl und Blöcken.
+  - Renderer: `arenaParts(view, t, add)` für Babylon und den Software-Pfad (`fallbackArena`, ab 60 m ausgeblendet). Modelle `arena:block:1` bis `arena:block:4` (Höhe = Kollisionshöhe), `arena:heap`, `arena:line`, `arena:pole`, `arena:flag`, leuchtend `arena:star`. In der Leuchtliste steht `arena:star` vor `parc:beam`; `parcours.test.js` prüft das Listenende.
+
 **Skalierung (rc.9):** Sterne in Eis-Arena `clamp(online//2, 24, 48)` und Schatzsuche `clamp(online*2//3, 32, 64)`.
 
 | Spiel-ID | Disziplin | Derzeitiger Mechanismus |
@@ -299,16 +325,16 @@ Karte 136 × 106 Spieleinheiten (ca. 2,5-fache nominelle Fläche der ersten Kart
 | `tree` | Baum schmücken | 40–120 zufällig verteilte Kugeln, eine gleichzeitig tragen, an den Baum bringen; rot 10, blau 20, gold 35 Punkte; eingesammelte Kugeln erscheinen an anderer Stelle, Baum zeigt tatsächliche Farben. Seit rc.14: Blau ab 25 m, Gold ab 40 m; drei gemeinsame Lichterstufen (+15 je Helfer), danach Spitzenstern holen und aufsetzen (+50) |
 | `cookies` | Plätzchen backen | Seit rc.13: Teig (Butter/Lebkuchen), ausstechen (Stern/Herz/Tanne), Blech in einen von drei Öfen (backt allein; hell/goldbraun/verbrannt nach 4/6,5/11 s, höchstens zwei je Bäcker), verzieren (Zuckerguss/Streusel), abgeben; 15/8/3 Punkte, verziert +5, Bestellung +20/+10; 3–8 offene Bestellungen |
 | `gifts` | Geschenkefabrik | Seit rc.13: vier Spielzeugarten auf zwei serverseitigen Fließbändern, 15 % kaputt (erst Werkbank, +5), drei Packtische bestimmen die Papierfarbe, Lieferung in die Zone der Papierfarbe; 25 Punkte, Wunsch +15; vier NPC-Wichtel legen auf und fangen ab (Dekoration) |
-| `snowballs` | Schneeballschlacht | 10 Punkte je Treffer; Spielzeugwaffen zugelassen. Seit rc.14: Holzwichtel-Zielscheiben (+5, golden +15, 4–16 Stück, 9 s Standzeit), Schneeballkönig ab 30 Punkten (Treffer auf ihn +15 extra) |
+| `snowballs` | Schneeballschlacht | 10 Punkte je Treffer; Spielzeugwaffen zugelassen. Seit rc.14: Holzwichtel-Zielscheiben (+5, golden +15, 4–16 Stück, 9 s Standzeit), Schneeballkönig ab 30 Punkten (Treffer auf ihn +15 extra). Seit rc.16: vier Schneeburgen aus je fünf Blöcken (Deckung bis 1,05 m, vier Treffer bis zum Einsturz, Wiederaufbau mit E +3 oder nach 15 s) |
 | `snowman` | Schneemann bauen | Seit rc.12: Kugel im Tiefschnee rollen (wächst mit der Strecke), Fuß ab Ø 1,40 m abstellen, zwei kleinere Kugeln aufsetzen; Punkte erst für den fertigen Schneemann (40·r³ je eigener Kugel + 15, Riese + 10), Deko bei Herrn Frost 5 je Teil |
 | `ice` | Eis-Arena | Goldene Sterne sammeln, 5 Punkte; seit rc.6 Trägheit auf dem Eis. Seit rc.15: fünf Schneepoller zum Abprallen, 1–4 Kometen (+20), Sternenkette binnen 4 s (+2 je Glied, bis +8) |
 | `race` | Nordpol-Rundlauf | Acht Checkpoints in Reihenfolge, seit rc.6 automatisch registriert (E auch möglich); 5 je Checkpoint, 20 Zusatz pro Runde. Seit rc.15: acht Hürden (sauber +3, zu tief 0,6 s stolpern), Rundenzeiten ab der ersten vollen Runde, Bestzeit und Raumrekord |
 | `hunt` | Sternenschatzsuche | Im Dorf verteilte Sterne finden und einsammeln, 10 Punkte. Seit rc.15: 1–5 Schatztruhen an 15 Orten mit Hinweis, Suchkreis 16 → 6 m in 45 s, dann Lichtstrahl; +40 |
 | `sleigh` | Rentierschlitten-Rennen | 8 Runden auf der Nordwiese aus der Startaufstellung, Tore in Reihenfolge, Tiefschnee bremst, Turbo-Felder; 5 je Tor, +20 je Runde, Zielbonus 60–20 bzw. 15 (rc.11) |
 | `treetoss` | Tannenbaum-Weitwurf | Tanne holen, Kraft per Halten/Loslassen, Weite ab der Linie in Metern, jede gültige Weite zählt (rc.11) |
-| `quiz` | Weihnachtsquiz | Fünf Fragen je Runde, Feld A/B/C und E; einmal antworten, 20 Punkte für richtige Antwort. Seit rc.7: 113 Fragen, keine Wiederholung je Partie (`quiz_seen`), gemischte Antworten (`quiz_perm`), Lösung der Vorfrage im Snapshot (`quizReveal`) |
+| `quiz` | Weihnachtsquiz | Fünf Fragen mit Feld A/B/C und E; einmal antworten, 20 Punkte für richtige Antwort. Seit rc.7: 113 Fragen, keine Wiederholung je Partie (`quiz_seen`), gemischte Antworten (`quiz_perm`), Lösung der Vorfrage im Snapshot (`quizReveal`). Seit rc.16: Tempo-Bonus bis +10, sechste Frage als Schätzfrage auf dem Zahlenstrahl (bis 25, Volltreffer +10, doppelt), 23 Schätzfragen ohne Wiederholung je Partie |
 
-Keine separaten Instanzen; Teams seit rc.9 nur als gemeinsame Wertung, nicht als getrennte Spielfelder. Seit rc.11 ein Schlittenrennen mit einfacher Schwung-/Haftungsphysik (keine Kollision zwischen Schlitten); seit rc.13 Rezeptkette in der Bäckerei, Fehlerfall und Wünsche in der Fabrik und arbeitende (dekorative) NPC-Wichtel; seit rc.15 Abprallen an Pollern auf dem Eis und Hürden im Rundlauf (keine Kollision zwischen Wichteln). Gegen Engpässe hat die Bäckerei 12 statt 3 Stationen und die Fabrik 5 statt 2 Arbeitsplätze; ein Lasttest mit 100 Bots in der Bäckerei ist grün, ob sich 100 Menschen dort wohlfühlen, ist nicht geprüft.
+Keine separaten Instanzen; Teams seit rc.9 nur als gemeinsame Wertung, nicht als getrennte Spielfelder. Seit rc.11 ein Schlittenrennen mit einfacher Schwung-/Haftungsphysik (keine Kollision zwischen Schlitten); seit rc.13 Rezeptkette in der Bäckerei, Fehlerfall und Wünsche in der Fabrik und arbeitende (dekorative) NPC-Wichtel; seit rc.15 Abprallen an Pollern auf dem Eis und Hürden im Rundlauf (keine Kollision zwischen Wichteln); seit rc.16 Schneeburgen als Hindernis und Deckung in der Schneeballschlacht. Gegen Engpässe hat die Bäckerei 12 statt 3 Stationen und die Fabrik 5 statt 2 Arbeitsplätze; ein Lasttest mit 100 Bots in der Bäckerei ist grün, ob sich 100 Menschen dort wohlfühlen, ist nicht geprüft.
 
 ### Social & Chaos
 
@@ -358,7 +384,7 @@ Seit rc.10 („Look & Feel“):
 - Wichtel: runde Teile, Haare, Augenbrauen; weiterhin 53 geteilte Meshes.
 - Oberfläche: Fredoka/Nunito (OFL, lokal), Glas-Panels (Unschärfe nur auf „Hoch“), Medaillen, einklappbare Steuerungshilfe (`chaosControls` in `localStorage`, automatisches Einklappen nach 75 s).
 
-Synthetische Soundeffekte (seit rc.11: 24 im Browser-Test, darunter Schlittenglocken, Turbo, Wurf, Aufprall und Zielfanfare), einschließlich eigener Waffen-, Treffer-, Box-, Umfall-, Konfetti-, Sprung- und Krampus-Effekte; Distanzabschwächung und Stereo-Panning; separate Spielsound- und Voice-Einstellungen. Seit rc.7 zwei Wettkampf-Musikstücke und ein Krampus-Gebrüll, erzeugt mit dem PixelLab-Konto des Nutzers (Herkunft in `public/audio/README.md`), eigener Musikregler. Seit rc.8 zwei ruhige Dorfstücke (`village-1/2.mp3`, ca. −18,5 LUFS, leiser als die Wettkampfmusik) in Lobby und Vorbereitung, Atemwölkchen (Mittel/Hoch) und eigene Töne für Leckereien (`treat`) und Glöckchen (`bell`). Seit rc.13 30 Effekte im Browser-Test (neu: Blech `clank`, Bestellglocke `order`, Reparatur `repair`). Tatsächlicher subjektiver Hörtest und Mischqualität noch offen.
+Synthetische Soundeffekte (seit rc.11: 24 im Browser-Test, darunter Schlittenglocken, Turbo, Wurf, Aufprall und Zielfanfare), einschließlich eigener Waffen-, Treffer-, Box-, Umfall-, Konfetti-, Sprung- und Krampus-Effekte; Distanzabschwächung und Stereo-Panning; separate Spielsound- und Voice-Einstellungen. Seit rc.7 zwei Wettkampf-Musikstücke und ein Krampus-Gebrüll, erzeugt mit dem PixelLab-Konto des Nutzers (Herkunft in `public/audio/README.md`), eigener Musikregler. Seit rc.8 zwei ruhige Dorfstücke (`village-1/2.mp3`, ca. −18,5 LUFS, leiser als die Wettkampfmusik) in Lobby und Vorbereitung, Atemwölkchen (Mittel/Hoch) und eigene Töne für Leckereien (`treat`) und Glöckchen (`bell`). Seit rc.13 30 Effekte im Browser-Test (neu: Blech `clank`, Bestellglocke `order`, Reparatur `repair`). Seit rc.16 40 Effekte (zuletzt neu: einstürzender Schneeblock `crumble`, eingerasteter Tipp `lockin`). Tatsächlicher subjektiver Hörtest und Mischqualität noch offen.
 
 ## 6. Voice-Betrieb und Netzwerkbudget
 
@@ -424,6 +450,16 @@ Datei `.github/workflows/docker.yml`:
 
 ### Aktuell nachgewiesen
 
+**rc.16, 04.12.2026, lokal unter Windows 11:**
+- Python **327/327** (42 neue in `test_rc16.py`, `test_rc14.py` erwartet 30 statt 27 Ehrungen), `clock_boundaries.py` (327 Tests bei 64 Uhrwerten), `npm test` **126/126** (9 neue in `arena.test.js`). Die Python-Suite läuft jetzt auch ohne UTF-8-Modus unter Windows durch.
+- Neuer `arena_network.py` (fünfmal hintereinander bestanden), alle bisherigen `*_network.py` und alle Lasttests bestanden. `world_load.py` jetzt mit halb zerstörten Schneeburgen (Median 110 ms) und der Schätzfrage mit allen 100 Bots dicht auf dem Strahl (Median 136 ms, so hoch wie die dichte Menge auf dem Eis in rc.15). `load_test.py` 30 s: Median 136 ms.
+- `sfx_browser.py` (40 Effekte), `browser_smoke.py` (1 von 1), `voice_browser.py`, Syntax-/Template-Prüfungen bestanden.
+- Sichtprüfung mit Grafikkarte: Tempo-Bonus auf der Tafel, Zahlenstrahl mit Bots, Tipp mit Fähnchen, Auflösung mit Pfahl und Stern (Tipp 16, Lösung 15, Skala 0–40: 46 Punkte auf Server und Client), Schneeburgen mit beschädigten und eingestürzten Blöcken.
+  - Dabei nachgebessert: Pfahl und Stern höher, weil der Stern in der Menge verschwand. „1 Block“ statt „1 Blöcke“.
+  - Software-Renderer ohne Konsolenfehler.
+- Durch die neuen Tests gefunden: Die Glocke nach der Schätzfrage wurde von `clear_chaos()` gelöscht. Die Outfit-Schätzfrage (4.608) lag nicht auf dem Raster. In den Fugen der Mauer konnte man sich durchschieben. Drei Tests lasen Dateien ohne UTF-8. Alles behoben, siehe `TEST_RESULTS.md`.
+- **GitHub Actions, Docker-Image und Unraid für rc.16: noch offen**, siehe Pull Request. Details in `TEST_RESULTS.md`.
+
 **rc.15, 04.12.2026, lokal unter Windows 11:**
 - Python **285/285** (43 neue in `test_rc15.py`, `test_rc14.py` erwartet 27 statt 23 Ehrungen), `clock_boundaries.py` (285 Tests bei 64 Uhrwerten), `npm test` **117/117** (9 neue in `parcours.test.js`).
 - Neuer `parcours_network.py` (fünfmal hintereinander bestanden), alle bisherigen `*_network.py` und alle Lasttests bestanden. `world_load.py` jetzt mit Eisbahn (4 Kometen), Schatzsuche (5 Truhen) und Hürdenlauf: je 100 Bots, Median 110–136 ms. `load_test.py` 30 s: Median 136 ms.
@@ -432,7 +468,7 @@ Datei `.github/workflows/docker.yml`:
   - Dabei nachgebessert: Der Komet ist größer und schwebt auf 1,25 m. Der Lichtstrahl ist jetzt eine leuchtende Säule statt einzelner Funken. Der Hinweis führt bei einer Truhe im Lichtstrahl direkt zur Truhe.
   - Gefunden: kaputte Umlaute in den Schatzhinweisen unter Windows, weil `server.py` die Weltdaten mit der Systemkodierung las. Jetzt immer UTF-8.
   - Software-Renderer ohne Konsolenfehler.
-- **GitHub Actions, Docker-Image und Unraid für rc.15: noch offen**, siehe Pull Request. Details in `TEST_RESULTS.md`.
+- GitHub Actions nach dem Merge von PR #11 (`7134247`, Lauf 47426804747): grün, `latest` = rc.15. Laut Nutzer auf Unraid aktualisiert: „Läuft super.“
 
 **rc.14, 04.12.2026, lokal unter Windows 11:**
 - Python **242/242** (40 neue in `test_rc14.py`), `clock_boundaries.py` (242 Tests bei 58 Uhrwerten), `npm test` **108/108** (10 neue in `plaza.test.js`).
@@ -510,6 +546,7 @@ python tests/festive_network.py
 python tests/workshop_network.py
 python tests/plaza_network.py
 python tests/parcours_network.py
+python tests/arena_network.py
 python tests/social_network.py
 python tests/chaos_network.py
 python tests/chaos_load.py
@@ -580,6 +617,12 @@ python tests/voice_browser.py --url http://127.0.0.1:8080
 - rc.15: Jede Teilstrecke braucht genau eine Hürde mit freiem Anlauf (`test_rc15.py`). Wer Checkpoints verschiebt, muss die Hürden in `make_world.py` mitziehen. Die erste Runde beginnt auf Teilstrecke 7 (Checkpoint 0 noch nicht erreicht).
 - rc.15: Die Kette ist ein Endzeitpunkt (`t < chain_at + chain`), keine Differenz. Tests mit der Uhr rufen `catch_comet(p, t)`, `open_chest(p, t)` oder `ice_points(p, t, base)` direkt mit fester Zeit auf, weil `action()` `now()` nimmt.
 - rc.15: Truhen müssen auch im kleinsten Suchkreis liegen (Kreismittelpunkt höchstens `zone[1] · 0,6` neben der Truhe). Nicht größer machen, sonst zeigt der Kreis an der falschen Stelle.
+- rc.16: Quizshow und Schneeburgen haben ihre Zahlen nur in `world-layout.json` (`quizshow`, `snowforts`, erzeugt von `scripts/make_world.py`), die Schätzfragen in `ESTIMATES` in `server.py`. Die gespiegelten Formeln (`speed_bonus`, `estimate_value`, `estimate_points`, `block_height`, `fort_push`) immer in `server.py` und `arena.js` gleich ändern; `test_rc16.py` und `arena.test.js` vergleichen dieselben Referenzwerte.
+- rc.16: Die Schätzfrage wird vor jedem `award()` aufgelöst (Ergebnisse, Rundenwechsel ohne Ergebnisphase, `finish()`). Beim Wechsel in die Ergebnisse **nach** `clear_chaos()`, sonst löscht es die Glocke. Die Schätzpunkte laufen über `gain(p, pts, double=True)`, nie zusätzlich über den Endspurt.
+- rc.16: Jede Schätzantwort muss auf dem Raster ihrer Skala liegen und vom Strahl aus erreichbar sein (`test_rc16.py`). Neue Dorf-Fragen aus dem Code berechnen, nicht als feste Zahl eintragen.
+- rc.16: Der Mauer-Schub braucht die Fugenregel (hinaus entlang der Wandnormalen). Ein einfacher Schub weg vom nächsten Block lässt Wichtel in kleinen Schritten durch die Fuge. `test_rc16.py` und `arena.test.js` laufen gegen jeden Block und jede Fuge.
+- rc.16: Ohne laufende Uhr (`_started_us is None`) gibt es keinen Tempo-Bonus. Tests, die `quiz_index` von Hand setzen, erwarten weiter genau 20 Punkte (`test_release.py`, `test_winter.py`). Die Fragefächer 0–4 treffen weiter die Zeitpunkte aus `test_clock.py`.
+- rc.16: In der Leuchtliste des Babylon-Renderers bleibt `parc:beam` am Ende, `arena:star` steht davor (`parcours.test.js`).
 - rc.13: Tests mit fester Punktzahl in der Fabrik oder Bäckerei setzen `room.orders` selbst, sonst bringt ein zufällig passender Wunsch oder eine passende Bestellung Bonuspunkte (`world_network.py`, `test_game.py`).
 - rc.8: `browser_smoke.py` scheiterte zufällig in etwa 40 % der Läufe beim Warten auf zwei Mützen: Auf Grafik „Niedrig“ zeichnet der Renderer Wichtel ab 19 m Kameraabstand ohne Mütze, und der Gast startet zufällig auf dem Ring um den Baum bis zu ca. 25 m entfernt. Die Mützenprüfung läuft deshalb auf „Mittel“ (32 m). `SmokeTestAssumptions` in `tests/test_rc8.py` schlägt an, wenn jemand die Detailreichweite auf „Mittel“, den Startring oder den maximalen Kamerazoom so ändert, dass das nicht mehr reicht.
 
@@ -606,7 +649,8 @@ python tests/voice_browser.py --url http://127.0.0.1:8080
 | v1.0.0-rc.13 | Backstube & Werkstatt: Bäckerei mit Teigen, Ausstechern, drei Öfen mit Backzeiten (hell/goldbraun/verbrannt), Verzierungen und Bestellungen; Fabrik mit vier Spielzeugarten, kaputten Spielzeugen und Werkbank, Papierfarben und Wunschzettel; 12 bzw. 5 Arbeitsplätze statt 3 bzw. 2; arbeitende NPC-Wichtel; drei neue Ehrungen (20) |
 | v1.0.0-rc.14 | Lichterbaum & Schneeballkönig: seltene Kugeln weiter draußen, drei gemeinsame Lichterstufen mit Helferbonus, Spitzenstern zum Holen und Aufsetzen; hochklappende Holzwichtel-Zielscheiben, Krone und Bonus auf den Schneeballkönig; drei neue Ehrungen (23) |
 | v1.0.0-rc.15 | Eisbahn, Schatzkarte & Hürdenlauf: Schneepoller zum Abprallen, gleitende Kometen und Sternenkette auf dem Eis; Schatztruhen an 15 Orten mit Hinweisen, schrumpfendem Suchkreis und Lichtstrahl; Hürden mit sauberem Sprung oder Stolpern, Rundenzeiten und Raumrekord im Rundlauf; vier neue Ehrungen (27); UTF-8-Fix beim Lesen der Weltdaten |
-| v1.0.0-rc.16+ | Noch nicht implementiert; Vorschläge/Prioritäten in Abschnitt 10 |
+| v1.0.0-rc.16 | Quizshow & Schneeburg: Tempo-Bonus für schnelle richtige Antworten, sechste Frage als Schätzfrage auf einem Zahlenstrahl mit Lösungsstern (23 Fragen, zwölf über das Dorf); vier Schneeburgen als Deckung in der Schneeballschlacht, die einstürzen und mit E wieder aufgebaut werden; drei neue Ehrungen (30) |
+| v1.0.0-rc.17+ | Noch nicht implementiert; Vorschläge/Prioritäten in Abschnitt 10 |
 
 Die ursprüngliche 0.1–1.0-Roadmap ist als erste Feature-Umsetzung weitgehend abgedeckt, aber der aktuelle RC ist **keine** final freigegebene v1.0. Ein höherer Versionsname macht das Spiel nicht ausgereift.
 
@@ -632,7 +676,7 @@ Die folgenden Punkte sind Arbeitsaufträge/Vorschläge, **keine bereits implemen
 
 - [x] *(rc.14 weitgehend: seltene Kugeln weiter draußen, gemeinsame Lichterstufen mit Helferbonus und sichtbaren Lichterketten, Spitzenstern als Wettlauf zum Schluss. Offen: Spielgefühl mit echten Menschen, Bedarf je Stufe, mehrere Abgabeseiten bei 100 Spielern.)* Baum: unterschiedlich schwierige Sammelorte, sichtbare Dekoration, sinnvolle Anreize für seltene Kugeln, Bonusaufgaben/Serien, mehrere Abgabezugänge statt eines Staus. Bei 100 Spielern Verfügbarkeit und Wege messen. Kein Zurück zum direkt daneben stehenden Abholtisch.
 - [x] *(rc.13 weitgehend: Bäckerei mit zwei Teigen, drei Formen, Backzeiten und Qualität, zwei Verzierungen, Bestellungen; Fabrik mit vier Spielzeugarten, kaputten Spielzeugen und Werkbank, Papierfarben, Wunschzettel; Schritt-für-Schritt-Hinweise; arbeitende NPC-Wichtel als Dekoration; 12 bzw. 5 Arbeitsplätze. Offen: Spielgefühl und Punkteverhältnis mit echten Menschen, Team- oder Gruppenaufträge, NPCs mit eigener Aufgabe im Spiel.)* Fabrik: wechselnde Bestellungen, unterschiedliche Spielzeugtypen, arbeitende NPC-Wichtel, mehrere parallele Arbeitsstationen, sinnvolle Produktionskette/Fehlersituationen; Team- oder Gruppenwettbewerb optional. Bäckerei: echte Rezepte, verschiedene Zutaten, Backzeiten, Qualität/Bestellungen statt einfacher Lieferung. Verständliche kurze Tutorial-Aufgaben.
-- [ ] *(rc.14 teilweise: hochklappende Holzwichtel-Zielscheiben, goldene Scheiben, Schneeballkönig mit Krone und Bonus. Offen: Deckung, Power-ups, Spielvarianten. rc.15 weitgehend für Eis-Arena, Schatzsuche und Rundlauf: Schneepoller, Kometen und Sternenkette; Truhen mit Hinweisen, schrumpfendem Suchkreis und Lichtstrahl; Hürden, Rundenzeiten und Raumrekord. Offen: Spielgefühl mit echten Menschen, Kettenfenster, Suchkreis und Hürdenhöhe nachjustieren.)* Schneeballschlacht: abwechslungsreiche Ziele, Deckung, Trefferfeedback, faire Power-ups, mehrere Spielvarianten. Eis-Arena: mehr spielerische Entscheidungen, Hindernisse, rutschende Bewegung. Schneemannbau: unterschiedliche Teile/Größen/Zubehör statt derselben Sammelschleife — *rc.12 weitgehend: Kugeln im Tiefschnee rollen und wachsen lassen, stapeln, gemeinsam bauen, Deko bei Herrn Frost, Riesenschneemann. Offen: Spielgefühl mit echten Menschen, Punkteverhältnis, Schneemänner umwerfen oder bewerten.* Schatzsuche: wechselnde Fundorte und Hinweise. Rundlauf: Hindernisparcours. *Schlittenrennen seit rc.11 als eigene Disziplin.* Quiz: deutlich größerer, variabler Fragenpool — *rc.7 erledigt: 113 Fragen, keine Wiederholung je Partie, gemischte Antworten, Lösungseinblendung.* Nächster Schritt: Fragekategorien, Bild-/Schätzfragen oder Tempo-Bonus.
+- [ ] *(rc.14 teilweise: hochklappende Holzwichtel-Zielscheiben, goldene Scheiben, Schneeballkönig mit Krone und Bonus. rc.16: Deckung durch vier Schneeburgen, die einstürzen und wieder aufgebaut werden. Offen: Power-ups, Spielvarianten. rc.15 weitgehend für Eis-Arena, Schatzsuche und Rundlauf: Schneepoller, Kometen und Sternenkette; Truhen mit Hinweisen, schrumpfendem Suchkreis und Lichtstrahl; Hürden, Rundenzeiten und Raumrekord. Offen: Spielgefühl mit echten Menschen, Kettenfenster, Suchkreis und Hürdenhöhe nachjustieren.)* Schneeballschlacht: abwechslungsreiche Ziele, Deckung, Trefferfeedback, faire Power-ups, mehrere Spielvarianten. Eis-Arena: mehr spielerische Entscheidungen, Hindernisse, rutschende Bewegung. Schneemannbau: unterschiedliche Teile/Größen/Zubehör statt derselben Sammelschleife — *rc.12 weitgehend: Kugeln im Tiefschnee rollen und wachsen lassen, stapeln, gemeinsam bauen, Deko bei Herrn Frost, Riesenschneemann. Offen: Spielgefühl mit echten Menschen, Punkteverhältnis, Schneemänner umwerfen oder bewerten.* Schatzsuche: wechselnde Fundorte und Hinweise. Rundlauf: Hindernisparcours. *Schlittenrennen seit rc.11 als eigene Disziplin.* Quiz: deutlich größerer, variabler Fragenpool — *rc.7 erledigt: 113 Fragen, keine Wiederholung je Partie, gemischte Antworten, Lösungseinblendung.* *rc.16 erledigt: Tempo-Bonus und eine Schätzfrage je Runde auf dem Zahlenstrahl (23 Fragen).* Nächster Schritt: Fragekategorien, Bildfragen, mehr Schätzfragen.
 - [ ] *(rc.9 teilweise: Teams mit Durchschnittswertung und Teamsieg, Sterne in Eis-Arena und Schatzsuche skalieren mit der Spielerzahl. rc.13: Bäckerei 12 statt 3 Stationen, Fabrik 5 statt 2 Arbeitsplätze, Bestellungen und Wünsche wachsen mit der Spielerzahl, Lasttest mit 100 Bots in der Bäckerei. Offen: Engpässe mit 100 echten Menschen beobachten, teambasierte Disziplinvarianten.)* Für 24/50/100 Teilnehmer skalierende Ressourcen, parallele Bereiche/Teams oder instanzierte Wettbewerbe konzipieren, ohne das gemeinsame Dorf aufzugeben. Balancing und faire Wertung bei unterschiedlichen Gruppengrößen. Alle vier Dauern und Host-Auswahl beibehalten.
 - [ ] *(rc.9 teilweise: Schlussspurt mit doppelten Punkten in jeder Disziplin, Teamwertung über die ganze Partie, Krampus-Jagd in den freien Phasen.)* 30-Minuten-Partie darf nicht nur ein Vorgeschmack auf dieselben 48 Fünf-Minuten-Runden sein: variable Herausforderungen, Teamwechsel, Bonusereignisse, freie Phasen und Pausen, keine Langeweile durch acht Wiederholungen.
 
@@ -946,6 +990,37 @@ Nach jeder nächsten Version hier einen datierten Eintrag ergänzen und Abschnit
   - Firefox und Safari.
   - Aus früheren Ständen: `ui_isolated.py` veraltet, Schlitten in der freien Phase, Häuser und Dächer, Idle-Varianten, Deckung und Power-ups in der Schneeballschlacht, Quiz-Kategorien.
 - **Nächste Aufgaben:** Pull Request prüfen und mergen; eine echte Partie mit Eis, Schatzsuche und Rundlauf spielen und die Sternebewertungen ansehen; danach Häuser und Dächer oder Quiz und Schneemann-Feinschliff.
+- **Nachtrag:** Der Nutzer hat PR #11 selbst gemergt (`7134247`), der Actions-Lauf 47426804747 auf `main` war grün, und rc.15 läuft auf dem Unraid-Server („Läuft super“).
+
+### 04.12.2026 — rc.16 Quizshow & Schneeburg
+
+- **Basis:** `main` mit `7134247` (rc.15, PR #11, Actions-Lauf 47426804747 grün). Arbeit auf Zweig `rc16-claude`, Pull Request nach `main`. Gemergt wird nur auf ausdrückliche Ansage des Nutzers.
+- **Auftrag:** „Ich hab schon gemerged und auf dem Server geupdatet. Läuft super. Mach bitte mit den nächsten Patches weiter.“ Ohne Rückfrage gewählt: die Punkte aus Abschnitt 10, die dort als nächster Schritt standen, also Tempo-Bonus und Schätzfragen im Quiz und Deckung in der Schneeballschlacht.
+- **Implementiert:**
+  - Quiz: sechs Fragen je Runde. Tempo-Bonus bis +10 für schnelle richtige Antworten (sinkt in rund 33 s auf 0). Sechste Frage als Schätzfrage: Tipp auf einem 24 m langen Zahlenstrahl hinter A, B und C mit E festlegen. Nach dem Abpfiff bis 25 Punkte je nach Abstand, Volltreffer +10, doppelt. Pfahl mit Stern an der Lösung, Glocke, Meldung mit dem nächsten Tipp.
+  - 23 Schätzfragen, davon zwölf über das Dorf mit Antworten aus dem Code. Keine Wiederholung je Partie, bis alle dran waren.
+  - Schneeballschlacht: vier Schneeburgen aus je fünf Blöcken. Tiefe Bälle bleiben stecken, vier Treffer bis zum Einsturz, E baut wieder auf (eingestürzt +3), sonst nach 15 s von selbst. Man läuft nicht durch die Mauern.
+  - Tafeln, Hinweise, Minimap. Zwei neue Sounds (40), drei neue Ehrungen (30). Kompatibilitätsrenderer zeigt alles.
+- **Dateien:**
+  - Neu: `public/arena.js`, `tests/test_rc16.py`, `tests/arena.test.js`, `tests/arena_network.py`.
+  - Geändert: `server.py`, `scripts/make_world.py`, `public/world-layout.json/.js`, `public/babylon-renderer.js`, `public/game.js`, `public/sfx.js`, `public/index.html`, `tests/test_rc14.py` (30 Ehrungen), `tests/world_load.py`, `tests/clock_boundaries.py`, `tests/test_world_expansion.py`, `tests/sfx_browser.py` und `tests/ui_isolated.py` (nur UTF-8 beim Lesen), `.github/workflows/docker.yml`, `unraid-templates/nordpol-chaos.xml` (nur Beschreibung), `VERSION`, `package.json`, Doku.
+  - Keine Datenmigration. `Player.data()` unverändert. Quizfrage mit `age`/`window`, Schätzfrage und ihre Auflösung in `quiz`/`quizReveal`, neues Snapshot-Feld `forts`. Ältere Clients müssen neu laden.
+- **Entscheidungen:**
+  - Tempo-Bonus statt Punktabzug: Wer schnell ist, gewinnt dazu, wer überlegt, verliert nichts. Gedeckelt bei +10, damit Wissen weiter mehr zählt als Tempo. Die fünf Fragen bekommen dafür je 42 statt 50 s.
+  - Schätzfrage auf einem Strahl im Dorf statt Eingabefeld: Alle laufen gleichzeitig los, man sieht, wo die anderen stehen, und kann sich an ihnen orientieren oder bewusst abweichen. Gewertet wird erst nach dem Abpfiff, damit niemand die Lösung aus den Punkten der anderen abliest.
+  - Punkte nach Abstand relativ zur Skala: So sind Fragen mit kleinen und großen Zahlen gleich fair. Doppelt, weil es nur eine Schätzfrage je Runde gibt und sie die Runde noch drehen soll.
+  - Dorf-Fragen aus dem Code berechnen: Wenn sich das Dorf ändert, stimmt die Antwort trotzdem.
+  - Schneeburgen statt Power-ups als erste Erweiterung: Deckung verändert jede Sekunde der Schlacht (Positionen, Wurfwinkel, Angriff aus der Nähe), Power-ups wären ein weiteres Sammelobjekt. Einstürzen und Aufbauen geben Angreifern und Verteidigern etwas zu tun. Blocktreffer bringen keine Punkte, damit niemand nur auf Mauern wirft.
+  - Burgen in den vier Diagonalen bei rund 18 m, im Ring der Zielscheiben. `test_rc16.py` prüft Abstand zu Gebäuden, Requisiten, Stationen und Zahlenstrahl. Die Mauern stehen nur in der Schneeballschlacht, andere Disziplinen sind nicht betroffen.
+  - Alle Zahlen in `world-layout.json` über `make_world.py`, alle Modelle prozedural, alle Sounds synthetisch; keine neuen Fremd-Assets.
+- **Tests:** siehe Abschnitt 8 und `TEST_RESULTS.md`. `world_load.py` hat eine Schätzfrage-Phase und beschädigte Burgen in der Schneeballschlacht dazubekommen, `clock_boundaries.py` kennt die Wiederaufbauzeit. `test_rc14.py` erwartet 30 statt 27 Ehrungen. Drei Tests lesen Dateien jetzt als UTF-8, die Prüfungen sind gleich geblieben. Sonst wurde kein Test geändert oder abgeschwächt.
+- **GitHub-/Unraid-Status:** Zweig gepusht, Pull Request offen; CI-Ergebnis siehe Pull Request. Unraid unbekannt.
+- **Offen:**
+  - Spielgefühl mit echten Menschen: Höhe und Dauer des Tempo-Bonus, Toleranz und Punkte der Schätzfrage, Trefferzahl und Wiederaufbauzeit der Blöcke.
+  - 100 echte Wichtel auf dem Strahl und um die Burgen (im Lasttest 100 Bots), Hörtest der neuen Sounds.
+  - Firefox und Safari.
+  - Aus früheren Ständen: `ui_isolated.py` veraltet, Schlitten in der freien Phase, Häuser und Dächer, Idle-Varianten, Power-ups in der Schneeballschlacht, Quiz-Kategorien und Bildfragen.
+- **Nächste Aufgaben:** Pull Request prüfen und mergen; eine echte Partie mit Quiz und Schneeballschlacht spielen und die Sternebewertungen ansehen; danach Häuser und Dächer, Schneemann-Feinschliff oder Power-ups.
 
 ### Vorlage für den nächsten Eintrag
 

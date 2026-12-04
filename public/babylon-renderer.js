@@ -12,6 +12,7 @@ import {snowmanMeshes,snowmanParts,rolledBallMatrix,fireworks,SPARK_COLORS,troph
 import {workshopItems,heldItemKey,toy,WorkerCrew,OVEN_PROPS,FACTORY} from './workshop.js';
 import {plazaMeshes,plazaParts,plazaItems,BULB_COLORS} from './plaza.js';
 import {parcoursMeshes,parcoursParts} from './parcours.js';
+import {arenaMeshes,arenaParts} from './arena.js';
 // rc.12: trophies after the award ceremony, the snowman decoration from Herr Frost.
 const ITEMS=['gift','toy','ornament','cookie','dough','snow','deko','trophy1','trophy2','trophy3',...['red','blue','gold'].map(c=>'ornament-'+c)];
 // rc.13: carried bakery and workshop items (dough, trays of cookies, toys, wrapped gifts).
@@ -127,12 +128,13 @@ export class BabylonRenderer {
   for(const [key,g] of snowmanMeshes())this.batch(key,g);
   for(const [key,g] of plazaMeshes())this.batch(key,g);this.plaza=null;
   for(const [key,g] of parcoursMeshes())this.batch(key,g);this.parcours=null;
+  for(const [key,g] of arenaMeshes())this.batch(key,g);this.arena=null;
   this.festive=null;
   SPARK_COLORS.forEach((c,i)=>{const g=new Geometry();g.smoothSphere(0,0,0,.3,.3,.3,'#ffffff',6,4);this.batch('spark:'+i,g);const m=new B.StandardMaterial('spark '+i,this.scene);m.disableLighting=true;m.emissiveColor=B.Color3.FromHexString(c);m.diffuseColor=B.Color3.Black();m.specularColor=B.Color3.Black();m.fogEnabled=false;this.groups.get('spark:'+i).mesh.material=m;});
   {const m=new B.StandardMaterial('oven fire',this.scene);m.disableLighting=true;m.emissiveColor=B.Color3.FromHexString('#ff6a1a');m.diffuseColor=B.Color3.Black();m.specularColor=B.Color3.Black();this.groups.get('shop:fire').mesh.material=m;}
   // rc.14: tree garlands, the halo and the top star shine in their own (vertex) colours.
   // rc.15: comets and the sparks of comet tails and treasure light beams shine the same way.
-  const shiny=[...BULB_COLORS.map((c,i)=>this.groups.get('plaza:bulb:'+i).mesh),this.groups.get('plaza:topstar').mesh,this.groups.get('parc:comet').mesh,this.groups.get('parc:spark').mesh,this.groups.get('parc:beam').mesh];
+  const shiny=[...BULB_COLORS.map((c,i)=>this.groups.get('plaza:bulb:'+i).mesh),this.groups.get('plaza:topstar').mesh,this.groups.get('parc:comet').mesh,this.groups.get('parc:spark').mesh,this.groups.get('arena:star').mesh,this.groups.get('parc:beam').mesh];
   {const m=new B.StandardMaterial('plaza lights',this.scene);m.disableLighting=true;m.emissiveColor=B.Color3.White();m.diffuseColor=B.Color3.Black();m.specularColor=B.Color3.Black();for(const mesh of shiny)mesh.material=m;}
   // Optional selective bloom (medium/high): festive lights, windows, sky lights, Krampus eyes.
   try{if(B.GlowLayer){this.glow=new B.GlowLayer('festive glow',this.scene,{mainTextureRatio:.5,blurKernelSize:16});this.glow.intensity=.45;for(const m of [this.lightDecor,this.moon,this.aurora,this.groups.get('krampus:eyes').mesh,this.groups.get('deer:rudolph').mesh,...SPARK_COLORS.map((c,i)=>this.groups.get('spark:'+i).mesh),this.groups.get('shop:fire').mesh,...shiny])this.glow.addIncludedOnlyMesh(m);
@@ -251,6 +253,8 @@ export class BabylonRenderer {
   plazaParts(this.plaza,t,add);
   // rc.15: snow bollards and comets on the ice, treasure chests and light beams, hurdles.
   parcoursParts(this.parcours,t,add);
+  // rc.16: the number line in the quiz with the own guess and the answer, snow forts.
+  arenaParts(this.arena,t,add);
   // Snowfall: three depth layers with drift and flutter, wrapped around the camera.
   const wind=Math.sin(t*.13)*.6;
   for(let i=0;i<this.quality.snow;i++){const speed=.55+(i%5)*.16,r=4+((i*7.31)%1)*24,ang=i*2.39996,fall=((i*3.13-t*speed)%18+18)%18,drift=(18-fall)*wind*.35+Math.sin(t*1.7+i)*.25;
