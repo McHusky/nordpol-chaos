@@ -102,14 +102,15 @@ export function firMeshes(){
 }
 
 const clamp01=v=>Math.max(0,Math.min(1,v));
-// Santa standing at (x,z) facing a. pose: wave (free phases), flag (race starter), judge.
+// Santa standing at (x,z) facing a. pose: wave (free phases), flag (race starter), judge,
+// cheer (rc.12 award ceremony: both arms up, waving in turn).
 export function santaParts(s,t,add){
- const c=Math.cos(s.a),sn=Math.sin(s.a),breath=Math.sin(t*2.2)*.02,laugh=s.pose==='wave'?Math.max(0,Math.sin(t*1.3))*.03:0;
+ const c=Math.cos(s.a),sn=Math.sin(s.a),breath=Math.sin(t*2.2)*.02,laugh=s.pose==='wave'||s.pose==='cheer'?Math.max(0,Math.sin(t*1.3))*.03:0;
  const place=(key,dx,dy,dz,pitch=0,roll=0)=>add('santa:'+key,partMatrix(s.x+dx*c+dz*sn,dy,s.z-dx*sn+dz*c,s.a,pitch,roll,1.12));
  add('santa:shadow',partMatrix(s.x,.06,s.z,s.a,0,0,1));
  place('body',0,breath,0,0,Math.sin(t*1.3)*laugh);place('head',0,1.72+breath+laugh,0,Math.sin(t*1.1)*.05,Math.sin(t*1.3)*laugh*2);
- const wave=s.pose==='wave'?2.5+Math.sin(t*6)*.35:s.pose==='flag'?(s.go?2.9+Math.sin(t*9)*.5:1.9):s.pose==='judge'?.4+Math.sin(t*.8)*.1:.15;
- place('arm',.6,1.62+breath,0,-.1,.18);// left hand rests
+ const wave=s.pose==='wave'||s.pose==='cheer'?2.5+Math.sin(t*6)*.35:s.pose==='flag'?(s.go?2.9+Math.sin(t*9)*.5:1.9):s.pose==='judge'?.4+Math.sin(t*.8)*.1:.15;
+ place('arm',.6,1.62+breath,0,-.1,s.pose==='cheer'?2.5+Math.sin(t*6+Math.PI)*.35:.18);// left hand rests (or cheers)
  place('arm',-.6,1.62+breath,0,0,-wave);
  if(s.pose==='flag')place('flag',-.6,1.62+breath,0,0,-wave);
 }

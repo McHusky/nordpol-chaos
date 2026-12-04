@@ -32,14 +32,16 @@ test('stall wares produce finite geometry for every treat',()=>{
 });
 test('client prediction lets feet above a bench pass and land, but not through walls',async()=>{
  const {blocked,move,groundHeight,OBSTACLE_TOPS,solid}=await import('../public/motion.js');
- const finite=OBSTACLE_TOPS.filter(Number.isFinite);assert.equal(finite.filter(t=>t===.8).length,6);assert.equal(finite.filter(t=>t===1.25).length,7);assert.equal(finite.length,13);
+ const finite=OBSTACLE_TOPS.filter(Number.isFinite);assert.equal(finite.filter(t=>t===.8).length,6);assert.equal(finite.filter(t=>t===1.25).length,7);
+ // rc.12: plus the three steps of the award podium (as easy to climb as a bench).
+ assert.deepEqual(finite.filter(t=>t!==.8&&t!==1.25).sort(),[.45,.65,.9]);assert.equal(finite.length,16);
  // Bench at (-10, 11), 2.2 x 0.9.
  assert.equal(blocked(-10,11.2),true);assert.equal(blocked(-10,11.2,.45,.8),false);assert.equal(blocked(-10,11.2,.45,.5),true);
  assert.equal(groundHeight(-10,11.2,.9),.8);assert.equal(groundHeight(-10,11.2,.5),0);assert.equal(groundHeight(-10,14,.9),0);
  assert.deepEqual(move(-10,9.8,0,1,0),[-10,9.8]);assert.deepEqual(move(-10,9.8,0,1,.85),[-10,10.8]);
  // Fence top needs clearance; walls never become passable.
  assert.equal(blocked(-7,-28,.45,1.15),true);assert.equal(blocked(-7,-28,.45,1.3),false);
- assert.equal(solid(99).length,OBSTACLE_TOPS.length-13);
+ assert.equal(solid(99).length,OBSTACLE_TOPS.length-16);
 });
 test('golden bells: count, reach and finite posts',async()=>{
  const {BELLS,BELL_REACH,bellCount,nearestBell,bellInReach}=await import('../public/market.js');

@@ -8,11 +8,14 @@ import {TEAMS,teamRing} from './teams.js';
 import {santaMeshes,reindeerMeshes,sleighMeshes,firMeshes,santaParts,sleighTeamParts,santaFlight,flyingSantaParts,SEAT_BACK} from './santa.js';
 import {partMatrix} from './avatar.js';
 import {tossFlight} from './nordwiese.js';
-const ITEMS=['gift','toy','ornament','cookie','dough','snow',...['red','green','blue'].flatMap(c=>['toy-'+c,'gift-'+c]),...['red','blue','gold'].map(c=>'ornament-'+c)];
+import {snowmanMeshes,snowmanParts,rolledBallMatrix,fireworks,SPARK_COLORS,trophy,decoBundle} from './festive.js';
+// rc.12: trophies after the award ceremony, the snowman decoration from Herr Frost.
+const ITEMS=['gift','toy','ornament','cookie','dough','snow','deko','trophy1','trophy2','trophy3',...['red','green','blue'].flatMap(c=>['toy-'+c,'gift-'+c]),...['red','blue','gold'].map(c=>'ornament-'+c)];
 // rc.11: Santa exists twice at most (standing or flying), detailed racing sleighs are capped
 // at DETAILED_SLEIGHS (two reindeer each) plus the parked and the flying team of five.
 const DETAILED_SLEIGHS=40;
-const capacity=key=>key.startsWith('santa:')?4:key==='deer:leg'?4*(2*DETAILED_SLEIGHS+10):key.startsWith('deer:')?2*DETAILED_SLEIGHS+10:key==='sleigh:big'?2:key.startsWith('sleigh:')?110:key==='fir:tree'?256:key.startsWith('elf:')?256:key.startsWith('far:')?128:key==='shot'||key==='present'?512:key.startsWith('confetti:')?256:key==='flake'||key==='footprint'?440:key.startsWith('krampus:')?4:key==='halo'?64:key==='breath'?90:key.startsWith('team:')?128:160;
+// rc.12: up to 80 snowmen (three balls each) plus one rolled ball per elf; firework sparks per colour.
+export const capacity=key=>key==='snow:ball'?360:key.startsWith('spark:')?200:key.startsWith('santa:')?4:key==='deer:leg'?4*(2*DETAILED_SLEIGHS+10):key.startsWith('deer:')?2*DETAILED_SLEIGHS+10:key==='sleigh:big'?2:key.startsWith('sleigh:')?110:key==='fir:tree'?256:key.startsWith('elf:')?256:key.startsWith('far:')?128:key==='shot'||key==='present'?512:key.startsWith('confetti:')?256:key==='flake'||key==='footprint'?440:key.startsWith('krampus:')?4:key==='halo'?64:key==='breath'?90:key.startsWith('team:')?128:160;
 // Shadows: map size and the world-space square around the player they cover.
 const QUALITY={low:{scale:1.65,snow:50,lod:19,fx:50,shadow:0,shadowSize:0,glow:false,prints:0,breath:0},medium:{scale:1.15,snow:170,lod:32,fx:100,shadow:1024,shadowSize:56,glow:true,prints:260,breath:45},high:{scale:1,snow:320,lod:42,fx:140,shadow:2048,shadowSize:74,glow:true,prints:440,breath:90}};
 const C3=(B,c)=>{const n=parseInt(c.replace('#',''),16);return new B.Color3((n>>16&255)/255,(n>>8&255)/255,(n&255)/255);};
@@ -84,7 +87,7 @@ export class BabylonRenderer {
   const powder=new Geometry();powder.smoothSphere(0,0,0,.12,.09,.12,'#f5faff',6,4);this.batch('powder',powder);
   this.workers=[[25,-27,Math.PI,'#3da66d'],[43,-23,0,'#d44e47'],[25,-19,Math.PI,'#4d91db'],[43,-31,0,'#f0af41']].map(([x,z,a,color],i)=>({x,z,y:0,a,color,hat:'elf',skin:SKINS[i],moving:false,emote:'wave',emoteAge:0,item:''}));
   this.demo=COLORS.map((color,i)=>({color,hat:HATS[i%HATS.length],skin:SKINS[i%SKINS.length],item:i%3===0?'gift':'',moving:true}));
-  for(const item of ITEMS){const g=new Geometry();if(item.startsWith('ornament-'))ornament(g,0,.25,0,item.split('-')[1]);else if(item.includes('-'))cargo(g,0,0,0,item.split('-')[1],item.startsWith('gift-'));else if(item==='gift'||item==='toy')gift(g,0,0,0,.52,'#cb5157');else g.sphere(0,.25,0,.25,.25,.25,({ornament:'#e69b45',cookie:'#b77a43',dough:'#e4c08a',snow:'#fbfdff'})[item],7,4);this.batch('item:'+item,g);}
+  for(const item of ITEMS){const g=new Geometry();if(item.startsWith('trophy'))trophy(g,0,-.16,0,Number(item.at(-1)),1.1);else if(item==='deko')decoBundle(g,0,0,0);else if(item.startsWith('ornament-'))ornament(g,0,.25,0,item.split('-')[1]);else if(item.includes('-'))cargo(g,0,0,0,item.split('-')[1],item.startsWith('gift-'));else if(item==='gift'||item==='toy')gift(g,0,0,0,.52,'#cb5157');else g.sphere(0,.25,0,.25,.25,.25,({ornament:'#e69b45',cookie:'#b77a43',dough:'#e4c08a',snow:'#fbfdff'})[item],7,4);this.batch('item:'+item,g);}
   for(const kind of ['snowstorm','giftlauncher','triple']){const g=new Geometry();toyMesh(g,0,0,0,kind);this.batch('toy:'+kind,g);}
   const snow=new Geometry();snow.sphere(0,0,0,.19,.19,.19,'#fffaff',7,4);this.batch('shot',snow);
   const present=new Geometry();gift(present,0,-.2,0,.42,'#d25556');this.batch('present',present);
@@ -112,8 +115,12 @@ export class BabylonRenderer {
   for(const key of ['santa:shadow','sleigh:shadow']){const m=this.groups.get(key).mesh;m.material=sm;m.hasVertexAlpha=true;const c=m.getVerticesData(B.VertexBuffer.ColorKind);for(let i=3;i<c.length;i+=4)c[i]=.36;m.setVerticesData(B.VertexBuffer.ColorKind,c);}
   const rm=new B.StandardMaterial('rudolph nose',this.scene);rm.disableLighting=true;rm.emissiveColor=new B.Color3(1,.25,.3);this.groups.get('deer:rudolph').mesh.material=rm;
   this.nordwiese=null;
+  // rc.12: snowman parts and firework sparks (unlit, in their own colour, so they bloom in it).
+  for(const [key,g] of snowmanMeshes())this.batch(key,g);
+  this.festive=null;
+  SPARK_COLORS.forEach((c,i)=>{const g=new Geometry();g.smoothSphere(0,0,0,.3,.3,.3,'#ffffff',6,4);this.batch('spark:'+i,g);const m=new B.StandardMaterial('spark '+i,this.scene);m.disableLighting=true;m.emissiveColor=B.Color3.FromHexString(c);m.diffuseColor=B.Color3.Black();m.specularColor=B.Color3.Black();m.fogEnabled=false;this.groups.get('spark:'+i).mesh.material=m;});
   // Optional selective bloom (medium/high): festive lights, windows, sky lights, Krampus eyes.
-  try{if(B.GlowLayer){this.glow=new B.GlowLayer('festive glow',this.scene,{mainTextureRatio:.5,blurKernelSize:16});this.glow.intensity=.45;for(const m of [this.lightDecor,this.moon,this.aurora,this.groups.get('krampus:eyes').mesh,this.groups.get('deer:rudolph').mesh])this.glow.addIncludedOnlyMesh(m);
+  try{if(B.GlowLayer){this.glow=new B.GlowLayer('festive glow',this.scene,{mainTextureRatio:.5,blurKernelSize:16});this.glow.intensity=.45;for(const m of [this.lightDecor,this.moon,this.aurora,this.groups.get('krampus:eyes').mesh,this.groups.get('deer:rudolph').mesh,...SPARK_COLORS.map((c,i)=>this.groups.get('spark:'+i).mesh)])this.glow.addIncludedOnlyMesh(m);
    // The glow pass only knows the emissive colour, so every bulb bloomed white. Rendering the
    // bulbs with their own vertex-coloured material makes red bulbs glow red (rc.10).
    this.glow.referenceMeshToUseItsOwnMaterial(this.lightDecor);}}catch(e){console.warn('Glow unavailable',e.message);}
@@ -150,7 +157,7 @@ export class BabylonRenderer {
   if(size&&!this.shadows&&this.village){
    const sg=this.shadows=new B.ShadowGenerator(size,this.sun);sg.usePercentageCloserFiltering=true;sg.filteringQuality=B.ShadowGenerator.QUALITY_MEDIUM;sg.bias=.0025;sg.normalBias=.03;sg.forceBackFacesOnly=true;sg.transparencyShadow=false;
    for(const m of [this.village,...this.roofs.map(r=>r[1]),...this.details])sg.addShadowCaster(m,false);
-   for(const [key,g] of this.groups)if(key.startsWith('elf:')&&key!=='elf:shadow'||key.startsWith('far:')||key.startsWith('item:')||key.startsWith('toy:')||key.startsWith('krampus:')&&key!=='krampus:shadow'&&key!=='krampus:eyes'||/^(santa|deer|sleigh|fir):/.test(key)&&!key.endsWith(':shadow')&&key!=='deer:rudolph'||['present','star','belt:red','belt:green','belt:blue','loot:red','loot:blue','loot:gold'].includes(key)){sg.addShadowCaster(g.mesh,false);g.mesh.receiveShadows=this.qualityName==='high';}
+   for(const [key,g] of this.groups)if(key.startsWith('elf:')&&key!=='elf:shadow'||key.startsWith('far:')||key.startsWith('item:')||key.startsWith('toy:')||key.startsWith('krampus:')&&key!=='krampus:shadow'&&key!=='krampus:eyes'||/^(santa|deer|sleigh|fir|snow):/.test(key)&&!key.endsWith(':shadow')&&key!=='deer:rudolph'||['present','star','belt:red','belt:green','belt:blue','loot:red','loot:blue','loot:gold'].includes(key)){sg.addShadowCaster(g.mesh,false);g.mesh.receiveShadows=this.qualityName==='high';}
   }
   if(this.shadows)this.shadows.setDarkness(palette(this.weather).shadow);
   if(this.contactShadow)this.contactShadow.alpha=size?.55:1;
@@ -214,6 +221,11 @@ export class BabylonRenderer {
     const c=Math.cos(f.a),s=Math.sin(f.a);for(let i=0;i<14;i++){const k=i+((t*6)%1),wob=Math.sin(t*5+i)*.4;this.add('star',f.x-s*(2+k*1.1)+c*wob,f.y+.4+Math.sin(t*3+i)*.3+k*.05,f.z-c*(2+k*1.1)-s*wob,t*3+i,.7*(1-i/14));}}}
    for(const q of nw.tosses||[])if(Math.hypot(q[2]-eye[0],q[3]-eye[2])<120){const f=tossFlight(q);this.addMatrix('fir:tree',partMatrix(f.x,f.y,f.z,f.a,f.pitch,f.roll,.9));}
   }
+  // rc.12: snowmen, the balls being rolled and the ceremony fireworks.
+  const fe=this.festive;
+  if(fe){for(const s of fe.snowmen||[])if(Math.hypot(s[1]-eye[0],s[2]-eye[2])<95)snowmanParts(s,t,add);
+   if(fe.rolling)for(const p of list)if(p.ball>0&&Math.hypot(p.x-eye[0],p.z-eye[2])<85)add('snow:ball',rolledBallMatrix(p,p.ball,p.roll||0));
+   if(Number.isFinite(fe.fireworks))fireworks(fe.fireworks,(c,x,y,z,s)=>this.add('spark:'+c,x,y,z,0,s));}
   // Snowfall: three depth layers with drift and flutter, wrapped around the camera.
   const wind=Math.sin(t*.13)*.6;
   for(let i=0;i<this.quality.snow;i++){const speed=.55+(i%5)*.16,r=4+((i*7.31)%1)*24,ang=i*2.39996,fall=((i*3.13-t*speed)%18+18)%18,drift=(18-fall)*wind*.35+Math.sin(t*1.7+i)*.25;

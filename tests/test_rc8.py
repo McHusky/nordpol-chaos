@@ -150,8 +150,9 @@ class LowObstacles(unittest.TestCase):
 
     def test_client_uses_the_same_heights(self):
         js = (pathlib.Path(s.ROOT) / 'motion.js').read_text(encoding='utf-8')
-        self.assertIn("JUMPABLE=Object.freeze({bench:0,fence:.1})", js)
-        self.assertEqual(s.JUMPABLE, {'bench': 0., 'fence': .1})
+        # rc.12 adds the award podium (its steps are as easy to climb as a bench).
+        self.assertIn("JUMPABLE=Object.freeze({bench:0,fence:.1,podium:0})", js)
+        self.assertEqual(s.JUMPABLE, {'bench': 0., 'fence': .1, 'podium': 0.})
 
 
 class GoldenBells(unittest.TestCase):

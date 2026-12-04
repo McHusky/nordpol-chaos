@@ -1,8 +1,8 @@
 # Nordpol Chaos
 
-**Version 1.0.0-rc.11** – Release-Kandidat der Weihnachtsolympiade, selbst hostbares 3D-Multiplayer-Browsergame. Eigenständiges Design mit prozeduralen Modellen, ohne Original-Assets des Steam-Spiels.
+**Version 1.0.0-rc.12** – Release-Kandidat der Weihnachtsolympiade, selbst hostbares 3D-Multiplayer-Browsergame. Eigenständiges Design mit prozeduralen Modellen, ohne Original-Assets des Steam-Spiels.
 
-Ein verschneites Dorf mit Nordwiese und Weihnachtsmann, 4.608 zufällige Wichtel-Kombinationen, elf Disziplinen, freies Chaos und eine Gesamtwertung. Einladungslink statt Installation oder Accounts. Desktop-Browser, Tastatur und Maus. Bis zu 100 Plätze pro Raum; 100 simulierte WebSocket-Verbindungen wurden getestet, nicht 100 echte 3D-Browser über das Internet.
+Ein verschneites Dorf mit Nordwiese und Weihnachtsmann, 4.608 zufällige Wichtel-Kombinationen, elf Disziplinen, freies Chaos und eine Gesamtwertung mit Siegerehrung auf dem Podest. Einladungslink statt Installation oder Accounts. Desktop-Browser, Tastatur und Maus. Bis zu 100 Plätze pro Raum; 100 simulierte WebSocket-Verbindungen wurden getestet, nicht 100 echte 3D-Browser über das Internet.
 
 ## Schnellstart auf Unraid
 
@@ -10,7 +10,7 @@ Ein verschneites Dorf mit Nordwiese und Weihnachtsmann, 4.608 zufällige Wichtel
 
 - Bestehende Installation: Dateien auf GitHub übernehmen, Actions abwarten, Unraid **Check for Updates** / **Update**. Kein neues Template und keine neue Portfreigabe erforderlich.
 - Neue Installation: [Unraid-Setup](UNRAID_SETUP_DE.md), [XML-Template](unraid-templates/nordpol-chaos.xml).
-- [Update auf rc.11](UPDATE_1.0_DE.md) · [Testprotokoll](TEST_RESULTS.md) · [Changelog](CHANGELOG.md)
+- [Update auf rc.12](UPDATE_1.0_DE.md) · [Testprotokoll](TEST_RESULTS.md) · [Changelog](CHANGELOG.md)
 
 Wichtig: Ein Neustart beendet laufende Partien. Automatische Container-Updates während der Veranstaltung deaktivieren. Dieses Paket erstellt keinen GitHub-Commit oder externen Build selbst.
 
@@ -47,7 +47,7 @@ Die begehbare Karte umfasst 136 × 106 Spieleinheiten (ca. 2,5-mal die alte Flä
 | Plätzchen backen | Bäckerei betreten, Zutaten holen, 2 Sekunden am Ofen bleiben, drinnen abliefern. | 15 je Lieferung |
 | Geschenkefabrik | Fabrik betreten, Spielzeug vom bewegten Fließband greifen, 1,5 Sekunden verpacken, zur passenden Farbzone bringen. | 25 je Lieferung |
 | Schneeballschlacht | Andere Wichtel mit Schneebällen treffen. | 10 je Treffer |
-| Schneemann bauen | Schnee sammeln und zum Schneemann bringen. | 10 je Lieferung |
+| Schneemann bauen | Im Tiefschnee abseits von Platz, Wegen und Eis mit E eine Kugel anfangen (am Schneehaufen eine größere) und rollen, damit sie wächst; große Kugeln machen langsamer. Ab Ø 1,40 m als Fuß abstellen, darauf zwei kleinere Kugeln setzen (je mindestens 20 cm kleiner). Bei Herrn Frost Deko holen: Nase, Hut, Schal. Mehrere Wichtel können an einem Schneemann bauen (seit rc.12). | Erst für den fertigen Schneemann: 40 × Radius³ je eigener Kugel + 15, Riesenschneemann (Fuß ab Ø 1,90 m) +10, Deko 5 je Teil |
 | Eis-Arena | Goldene Sterne auf der Eisfläche sammeln. | 5 je Stern |
 | Nordpol-Rundlauf | Acht Checkpoints in Reihenfolge anlaufen, jeweils mit E bestätigen. | 5 je Checkpoint, 20 zusätzlich je Runde |
 | Sternenschatzsuche | Sterne im ganzen Dorf finden und mit E einsammeln. | 10 je Stern |
@@ -81,6 +81,13 @@ Alle Punktentscheidungen und Objektinteraktionen werden serverseitig geprüft. D
 | Raumchat | Enter |
 
 In Lobby und Vorbereitung gibt es synchronisierte, frei liegende Geschenke sowie die Geschenkekiste. Aufheben mit E, werfen mit F, ablegen mit R. Geschenke können nach dem Wurf wieder aufgesammelt werden, sofern Platz und Position gültig sind. Während Disziplinen bleiben Aufgabenobjekte an die Regeln gebunden. Die Ton-Taste schaltet Wind, Musik, Spielsignale und Waffensounds unabhängig vom Sprachchat an/aus; die Musiklautstärke hat einen eigenen Regler (🎵). Beim erstmaligen Raumbeitritt wird der Ton nach Möglichkeit per Benutzerinteraktion aktiviert; die persönliche Einstellung wird gespeichert. Grafikqualität (Niedrig/Mittel/Hoch), FPS und Ping sind im Spiel sichtbar. Die Steuerungshilfe unten links klappt nach 75 Sekunden ein; „Steuerung zeigen“ holt sie zurück, die Wahl wird gespeichert.
+
+## Siegerehrung und Schneemann (rc.12)
+
+- **Siegerehrung:** Nach der letzten Runde (oder wenn der Gastgeber beendet) versammeln sich alle am Weihnachtsbaum. Die Plätze 1–3 stehen auf dem Podest südlich des Baums, alle anderen davor, die Besten vorne. In 26 Sekunden werden Platz 3, 2 und 1 mit Fanfare und Pokal geehrt, danach Teamsieg und besondere Leistungen; ab dem Sieg gibt es Feuerwerk. Eine Kamerafahrt begleitet das, Maus bewegen oder laufen gibt die Kamera frei. „Gesamtwertung zeigen“ überspringt die Ehrung; der Gastgeber kann über „Neue Partie vorbereiten“ sofort neu starten.
+- **Ehrungen:** Der Server zählt mit, wer am weitesten geworfen, am schnellsten gefahren, am meisten getroffen, gebacken, verpackt, gebaut oder getrötet hat (17 Kategorien). Die Besten stehen im Finale mit Symbol in der Gesamtwertung und im Export.
+- **Sternebewertung:** Im Finale kann jeder jede gespielte Disziplin mit 1–5 Sternen bewerten. Durchschnitt und Stimmen sind für alle sichtbar und stehen im Ergebnisexport.
+- **Schneemann bauen** neu: Kugeln rollen, stapeln und schmücken statt Schnee tragen (siehe Tabelle oben).
 
 ## Nordwiese und Weihnachtsmann (rc.11)
 

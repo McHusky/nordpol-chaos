@@ -120,6 +120,19 @@ function gateArch(m,k){
   for(let j=0;j<14;j++)for(let r=0;r<2;r++){const d=(j-6.5)*HALF_WIDTH*2/14,[x,z]=trackOffset(gateS(0)+(r-.5)*.9,d);m.box(x,.045,z,HALF_WIDTH*2/14,.02,.9,(j+r)%2?'#1c1c22':CREAM,rot);}
  }
 }
+// rc.12 award podium: coloured steps with a snowy rim and the place number on the side facing
+// the audience (south, -z). Seen from there +x is on the left, so the digit is mirrored in x.
+const DIGITS={1:'bc',2:'abged',3:'abgcd'};
+function podiumStep(m,x,z,w,d,h,c){
+ const place=WORLD.podium.steps.find(s=>Math.abs(s[1]-x)<1e-6&&Math.abs(s[2]-z)<1e-6)?.[0]||1;
+ m.box(x,h/2,z,w,h,d,c);m.box(x,h+.03,z,w+.06,.06,d+.06,'#f4f8fb');m.box(x,.045,z,w+.1,.09,d+.1,'#7a5a43');
+ const fz=z-d/2-.012,cy=h/2+.03,dh=Math.min(.34,h*.62),dw=dh*.56,t=dh*.17,right=-dw/2,left=dw/2;
+ const seg={a:[0,dh/2,dw,t],g:[0,0,dw,t],d:[0,-dh/2,dw,t],b:[right,dh/4,t,dh/2],c:[right,-dh/4,t,dh/2],e:[left,-dh/4,t,dh/2],f:[left,dh/4,t,dh/2]};
+ for(const k of DIGITS[place])m.box(x+seg[k][0],cy+seg[k][1],fz,seg[k][2],seg[k][3],.02,'#fffaf0');
+}
+// Red carpet between the podium and the audience (above the cobbles, which stay below 7 cm).
+function podiumCarpet(m){const z=Math.min(...WORLD.podium.steps.map(s=>s[2]))-WORLD.podium.size/2-1.35;
+ m.box(0,.08,z,5.4,.02,2.6,'#a3212c');m.box(0,.084,z,5,.02,2.3,'#c4252f');for(const q of [-1,1])m.box(q*2.52,.088,z,.08,.02,2.5,'#f2c14e');}
 function nordwiese(m){
  // Packed snow of the track, two runner grooves and the coloured edge posts.
  const step=TRACK_LENGTH/180;
@@ -152,8 +165,9 @@ function nordwiese(m){
 }
 export function world(){let m=new Mesh();
  m.box(0,-.52,32.5,142,1,179,'#e3eff7');m.disk(0,.01,0,13,12,'#dde8f2',40);
- // Paths connect the plaza to each district. Snow remains on the verges.
- for(const [x,z,w,d] of [[0,-8,118,6],[0,-25,7,51],[0,26,7,52],[0,23,113,6],[-34,-9,6,12],[34,-9,6,12],[-52,15,5,45],[53,15,5,45],[0,55,7,6]])m.box(x,.02,z,w,.035,d,'#c7dce9');
+ // Paths connect the plaza to each district. Snow remains on the verges. Since rc.12 the same
+ // list (WORLD.paths) tells the snowman game where there is no deep snow.
+ for(const [x,z,w,d] of WORLD.paths)m.box(x,.02,z,w,.035,d,'#c7dce9');
  plaza(m);
  m.disk(36,.045,34,12,12,'#77bddb',48);m.disk(36,.054,34,10.8,10.8,'#a7dce9',48);
  for(let i=0;i<22;i++){let a=i*TAU/22;m.box(36+Math.cos(a)*7,.06,34+Math.sin(a)*7,2.4,.01,.07,'#d7f0f9',a);}
@@ -184,6 +198,7 @@ export function world(){let m=new Mesh();
  for(const [x,z,w,d,h,c,kind] of WORLD.props){
   if(kind==='treebase'||kind==='pine'||kind==='lamp'||kind==='sleigh'||kind==='reindeer')continue;
   if(kind==='firpile'){firPile(m,x,z);continue;}
+  if(kind==='podium'){podiumStep(m,x,z,w,d,h,c);continue;}
   if(kind==='snowman'){snowman(m,x,z,1.2);continue;}
   if(kind==='belt'){m.box(x,.5,z,w,.9,d,c);m.box(x,1.02,z,w,.15,d,'#283d49');for(let q of [-1,1])m.box(x,1.14,z+q*d/2,w,.19,.12,'#8ba4ad');for(let j=-w/2+.3;j<w/2;j+=.65)m.box(x+j,1.115,z,.12,.04,d-.15,'#53717d');for(let j=-w/2+.8;j<w/2;j+=2.6)m.box(x+j,.27,z,.34,.54,d,'#526776');continue;}
   if(kind==='fence'){m.box(x,.66,z,w,.19,d,c);m.box(x,1.03,z,w,.15,d,c);for(let i=0;i<=Math.ceil(Math.max(w,d)/2);i++){let f=i/Math.ceil(Math.max(w,d)/2)-.5;m.box(x+(w>d?f*w:0),.58,z+(d>w?f*d:0),.22,1.16,.22,'#745643');}continue;}
@@ -197,7 +212,7 @@ export function world(){let m=new Mesh();
   else gift(m,x,h+.13,z,.52,'#b74755');
  }
  // Giant fir: fewer preinstalled ornaments, so collecting them visibly changes the tree.
- christmasTree(m);
+ christmasTree(m);podiumCarpet(m);
  for(let i=0;i<12;i++){let a=i*TAU/12,r=2.9;gift(m,Math.cos(a)*r,.02,Math.sin(a)*r,.65,['#bc4e56','#52977d','#528bc4'][i%3],a);}
  treeStar(m,0,11.85,0);
  for(let [key,[x,z,r]] of Object.entries(STATIONS)){if(['tree','ice','snowman','chaos'].includes(key))continue;let c='#d5b888';if(key.startsWith('answer'))c=['#d96f68','#67a685','#6c9cd7']['ABC'.indexOf(key.at(-1))];if(key.startsWith('delivery_'))c={red:'#d75b65',green:'#56a582',blue:'#548ed6'}[key.split('_')[1]];m.disk(x,.14,z,r*.84,r*.84,c,24);m.disk(x,.15,z,r*.47,r*.47,'#e8e4d6',20);if(key==='snowpile')for(let i=0;i<5;i++)m.sphere(x+Math.sin(i*2)*1.3,.35,z+Math.cos(i*2)*1.3,.65,.45,.65,'#f9fcff',7,4);}

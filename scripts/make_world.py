@@ -28,7 +28,7 @@ for x,c in [(26,'red'),(34,'green'),(42,'blue')]:station('delivery_'+c,x,-16,1.7
 for x,kind,col in [(-42,'ingredients','#b7814b'),(-34,'oven','#915e4d'),(-26,'counter','#a77c51')]:prop(x,-28,3.8,2,1.5,col,kind)
 station('flour',-42,-25,2.1,'Zutaten');station('oven',-34,-25,2.1,'Backofen');station('cookies',-26,-25,2.1,'Plätzchen-Abgabe')
 station('tree',0,0,6.7,'Weihnachtsbaum');prop(0,0,8.2,8.2,2,'#59775e','treebase')
-station('snowpile',-48,25,3,'Schnee');station('snowman',-20,34,3.1,'Schneemann');prop(-20,34,1.8,1.8,3.4,'#eef5ff','snowman')
+station('snowpile',-48,25,3,'Schnee');station('snowman',-20,34,3.1,'Herr Frost');prop(-20,34,1.8,1.8,3.4,'#eef5ff','snowman')
 station('chaos',10,8,2.5,'Geschenkekiste');prop(10,8,1.5,1.5,.95,'#b77a4b')
 station('ice',36,34,12,'Eis-Arena')
 for x,key in [(-5,'answerA'),(0,'answerB'),(5,'answerC')]:station(key,x,15,2.2,key[-1])
@@ -64,6 +64,20 @@ for i,z in enumerate([79,85.5,92]):
 # He is not solid; his parked sleigh and reindeer are.
 layout['santa']=[10,55.8,3.1416]
 prop(19.5,55.4,3.4,1.9,1.3,'#b8333d','sleigh');prop(25.2,55.4,5,1.6,1.5,'#8b5a3c','reindeer')
+# rc.12 award ceremony: a three-step podium south of the tree, the tree as its backdrop.
+# Steps [place, x, z, top]; the audience stands further south and looks north, so 2nd place
+# (+x) is on their left and 3rd on their right. Santa stands beside 3rd place.
+# The steps are low enough to jump onto (like the benches) and stay all game long.
+layout['podium']={'steps':[[1,0,-8.6,.9],[2,1.6,-8.6,.65],[3,-1.6,-8.6,.45]],'size':1.6,'santa':[-3.75,-8.9,3.1416],
+ 'audience':{'z':-12.6,'row':-1.5,'columns':15,'spacing':1.15}}
+for place,x,z,top in layout['podium']['steps']:prop(x,z,1.6,1.6,top,{1:'#f2c14e',2:'#c9d3dc',3:'#d08a52'}[place],'podium')
+# Cleared paths (no deep snow on them). engine.js draws them, the snowman game checks them.
+layout['paths']=[[0,-8,118,6],[0,-25,7,51],[0,26,7,52],[0,23,113,6],[-34,-9,6,12],[34,-9,6,12],[-52,15,5,45],[53,15,5,45],[0,55,7,6]]
+# rc.12 snowman: roll a ball through deep snow (r^2 grows linearly with the distance),
+# stack three balls (each at least `step` smaller) on a base of at least `base`, decorate
+# it at the big snowman (Herr Frost). No growth on the plaza, the paths, the ice or indoors.
+layout['snowman']={'start':.3,'pile':.45,'grow':.012,'max':1.1,'min':.4,'base':.7,'step':.1,'reach':1.5,'gap':2.4,
+ 'limit':80,'slow':.35,'plaza':12.5,'ice':[36,34,12.5],'points':40,'done':15,'giant':.95,'giantPoints':10,'deco':5}
 layout['obstacles']=[[x,z,w/2,d/2] for x,z,w,d,*_ in layout['walls']+layout['props']]
 text=json.dumps(layout,ensure_ascii=False,separators=(',',':'))
 (ROOT/'public/world-layout.json').write_text(text+'\n',encoding='utf-8')
