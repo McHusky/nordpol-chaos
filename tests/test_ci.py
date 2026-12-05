@@ -55,6 +55,28 @@ class SmokeStart(unittest.TestCase):
             for check in checks: self.assertIn('timeout=ROUNDTRIP)', check, control)
         self.assertIn("print(f'Host controls: playlist shown", SMOKE)
 
+    def test_replies_and_frames_are_awaited_not_slept_for(self):
+        # rc.18: emote, horn and punch, the mouse drag and click and the sideways walk poll until the
+        # shared ROUNDTRIP deadline instead of sleeping a fixed time (5 s at most) and checking once,
+        # like the server replies of the host controls.
+        self.assertIn('deadline = time.monotonic() + ROUNDTRIP / 1000', SMOKE)
+        self.assertNotRegex(SMOKE, r'for _ in range\(\d+\):')
+        for what in ['Host emote or cosmetics not synchronized', "f'Missing {kind} sound event'",
+                     'Dragging with the left button did not turn the camera',
+                     'A click neither captured the mouse nor explained why', 'Host position did not change']:
+            self.assertRegex(SMOKE, r'until\(host, [^\n]*' + re.escape(what), what)
+
+    def test_the_krampus_cannot_knock_the_host_down_mid_check(self):
+        # rc.18: the Krampus comes 70-130 s after the room opens and knocks down the elf it catches;
+        # a knocked-down elf cannot emote or punch, so the one key press is lost. The slower rc.18
+        # CI runs reached those checks in that window. Both pages use the players' own Krampus
+        # switch from the start; the test checks that the switch shows it and the Krampus never
+        # hunts the host.
+        self.assertIn('ctx.add_init_script(KRAMPUS_OFF)', SMOKE)
+        self.assertIn("localStorage.setItem('chaosScareOff','true')", SMOKE)
+        self.assertIn("expect(host.locator('#scareOff')).to_be_checked()", SMOKE)
+        self.assertIn("'The Krampus hunted the host although the host switched it off'", SMOKE)
+
     def test_every_wait_polls_with_a_timer(self):
         # Animation-frame polling stalls while software WebGL renders the first frames.
         self.assertEqual(len(re.findall(r'\.wait_for_function\(', SMOKE)), SMOKE.count('polling=POLL'))
