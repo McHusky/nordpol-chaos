@@ -298,12 +298,14 @@ class Ratings(unittest.TestCase):
 
 class SnowRules(unittest.TestCase):
     def test_deep_snow_only_off_the_plaza_paths_ice_and_houses(self):
-        for x, z in [(0, 5), (12, 0), (0, -25), (0, 26), (36, 34), (-34, -25), (34, -25), (-3.25, 40)]:
+        # rc.18: the Wichtelstube (-15, -37) and the Café (15, -37) are walkable rooms, so indoors.
+        for x, z in [(0, 5), (12, 0), (0, -25), (0, 26), (36, 34), (-34, -25), (34, -25), (-3.25, 40), (-15, -37), (15, -37)]:
             self.assertFalse(s.snowy(x, z), (x, z))
         for x, z in [(-30, 40), (-40, 30), (30, -45), (50, 45), (-30, 37.25)]:
             self.assertTrue(s.snowy(x, z), (x, z))
-        # Shared reference with tests/festive.test.js (public/festive.js snowy()).
-        self.assertEqual(sum(s.snowy(x, z) for x in range(-66, 67, 3) for z in range(-51, 117, 3)), 2015)
+        # Shared reference with tests/festive.test.js (public/festive.js snowy()). rc.18: 2015 -> 1997,
+        # the 18 grid points inside the two walkable rooms are indoors now.
+        self.assertEqual(sum(s.snowy(x, z) for x in range(-66, 67, 3) for z in range(-51, 117, 3)), 1997)
         self.assertEqual(s.PATHS, s.WORLD['paths'])
 
     def test_heavy_balls_slow_the_elf_down(self):

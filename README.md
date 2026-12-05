@@ -1,6 +1,6 @@
 # Nordpol Chaos
 
-**Version 1.0.0-rc.17** – Release-Kandidat der Weihnachtsolympiade, selbst hostbares 3D-Multiplayer-Browsergame. Eigenständiges Design mit prozeduralen Modellen, ohne Original-Assets des Steam-Spiels.
+**Version 1.0.0-rc.18** – Release-Kandidat der Weihnachtsolympiade, selbst hostbares 3D-Multiplayer-Browsergame. Eigenständiges Design mit prozeduralen Modellen, ohne Original-Assets des Steam-Spiels.
 
 Ein verschneites Dorf mit Nordwiese und Weihnachtsmann, 4.608 zufällige Wichtel-Kombinationen, elf Disziplinen, freies Chaos und eine Gesamtwertung mit Siegerehrung auf dem Podest. Einladungslink statt Installation oder Accounts. Desktop-Browser, Tastatur und Maus. Bis zu 100 Plätze pro Raum; 100 simulierte WebSocket-Verbindungen wurden getestet, nicht 100 echte 3D-Browser über das Internet.
 
@@ -10,7 +10,7 @@ Ein verschneites Dorf mit Nordwiese und Weihnachtsmann, 4.608 zufällige Wichtel
 
 - Bestehende Installation: Dateien auf GitHub übernehmen, Actions abwarten, Unraid **Check for Updates** / **Update**. Kein neues Template und keine neue Portfreigabe erforderlich.
 - Neue Installation: [Unraid-Setup](UNRAID_SETUP_DE.md), [XML-Template](unraid-templates/nordpol-chaos.xml).
-- [Update auf rc.17](UPDATE_1.0_DE.md) · [Testprotokoll](TEST_RESULTS.md) · [Changelog](CHANGELOG.md)
+- [Update auf rc.18](UPDATE_1.0_DE.md) · [Testprotokoll](TEST_RESULTS.md) · [Changelog](CHANGELOG.md)
 
 Wichtig: Ein Neustart beendet laufende Partien. Automatische Container-Updates während der Veranstaltung deaktivieren. Dieses Paket erstellt keinen GitHub-Commit oder externen Build selbst.
 
@@ -46,7 +46,7 @@ Die begehbare Karte umfasst 136 × 106 Spieleinheiten (ca. 2,5-mal die alte Flä
 | Baum schmücken | 40–120 zufällig verteilte Kugeln sammeln und einzeln zum Baum tragen. Seltene Kugeln liegen weiter draußen (Rot ab 17 m, Blau ab 25 m, Gold ab 40 m); eingesammelte Kugeln erscheinen anderswo erneut. Gemeinsam drei Lichterstufen freischalten, danach den Spitzenstern holen und aufsetzen. | Rot 10, Blau 20, Gold 35; je Lichterstufe +15 für alle Helfer; Spitzenstern 50 |
 | Plätzchen backen | Butter- oder Lebkuchenteig holen, Stern, Herz oder Tanne ausstechen (0,6 s), Blech in einen der drei Öfen schieben (höchstens zwei eigene Bleche). Ab 4 s hell, ab 6,5 s goldbraun, ab 11 s verbrannt: rechtzeitig herausnehmen. Mit Zuckerguss oder Streuseln verzieren (0,6 s) und abgeben. Offene Bestellungen bringen Extrapunkte (seit rc.13). | Goldbraun 15, hell 8, verbrannt 3, verziert +5; erfüllte Bestellung +20 (hell +10) |
 | Geschenkefabrik | Spielzeug (Teddy, Eisenbahn, Roboter, Rakete) vom bewegten Fließband greifen. Kaputtes Spielzeug erst an der Werkbank reparieren (1,5 s). Am roten, grünen oder blauen Packtisch verpacken (1,5 s) und in die Zone der Papierfarbe bringen. Wünsche vom Wunschzettel bringen Extrapunkte (seit rc.13). | 25 je Lieferung, Reparatur +5, erfüllter Wunsch +15 |
-| Schneeballschlacht | Andere Wichtel und hochklappende Holzwichtel-Zielscheiben treffen. Wer vorne liegt, trägt die Krone des Schneeballkönigs. Vier Schneeburgen geben Deckung: Bälle unterhalb der Blockhöhe bleiben stecken, nach vier Treffern stürzt ein Block ein. E daneben baut ihn wieder auf (seit rc.16). | 10 je Treffer, König 25; Zielscheibe 5, golden 15; eingestürzten Block aufbauen 3 |
+| Schneeballschlacht | Andere Wichtel und hochklappende Holzwichtel-Zielscheiben treffen. Wer vorne liegt, trägt die Krone des Schneeballkönigs. Vier Schneeburgen geben Deckung: Bälle unterhalb der Blockhöhe bleiben stecken, nach vier Treffern stürzt ein Block ein. E daneben baut ihn wieder auf (seit rc.16). Power-ups im Schnee: Riesenschneeball, Dreifachwurf, Schutzmütze; mit Teams „König der Burg“ vor dem Baum (seit rc.18). | 10 je Treffer, König 25; Zielscheibe 5, golden 15; eingestürzten Block aufbauen 3; Riesenschneeball +5; Burg 3 je Sekunde |
 | Schneemann bauen | Im Tiefschnee abseits von Platz, Wegen und Eis mit E eine Kugel anfangen (am Schneehaufen eine größere) und rollen, damit sie wächst; große Kugeln machen langsamer. Ab Ø 1,40 m als Fuß abstellen, darauf zwei kleinere Kugeln setzen (je mindestens 20 cm kleiner). Bei Herrn Frost Deko holen: Nase, Hut, Schal. Mehrere Wichtel können an einem Schneemann bauen (seit rc.12). | Erst für den fertigen Schneemann: 40 × Radius³ je eigener Kugel + 15, Riesenschneemann (Fuß ab Ø 1,90 m) +10, Deko 5 je Teil |
 | Eis-Arena | Goldene Sterne sammeln und gleitende Kometen fangen (E). Fänge binnen 4 s bilden eine Kette mit Extrapunkten. Auf dem Eis rutscht man, an fünf Schneepollern prallt man ab (seit rc.15). | Stern 5, Komet 20; je Kettenglied +2, bis +8 |
 | Nordpol-Rundlauf | Acht Checkpoints in Reihenfolge durchlaufen, sie zählen automatisch. Auf jeder Teilstrecke steht eine Hürde: mit der Leertaste sauber drüberspringen, sonst stolpert man kurz und die Hürde kippt um. Ab der ersten vollen Runde werden Rundenzeiten gemessen, die schnellste ist Raumrekord (seit rc.15). | 5 je Checkpoint, 20 zusätzlich je Runde, sauberer Sprung +3 |
@@ -81,6 +81,27 @@ Alle Punktentscheidungen und Objektinteraktionen werden serverseitig geprüft. D
 | Raumchat | Enter |
 
 In Lobby und Vorbereitung gibt es synchronisierte, frei liegende Geschenke sowie die Geschenkekiste. Aufheben mit E, werfen mit F, ablegen mit R. Geschenke können nach dem Wurf wieder aufgesammelt werden, sofern Platz und Position gültig sind. Während Disziplinen bleiben Aufgabenobjekte an die Regeln gebunden. Die Ton-Taste schaltet Wind, Musik, Spielsignale und Waffensounds unabhängig vom Sprachchat an/aus; die Musiklautstärke hat einen eigenen Regler (🎵). Beim erstmaligen Raumbeitritt wird der Ton nach Möglichkeit per Benutzerinteraktion aktiviert; die persönliche Einstellung wird gespeichert. Grafikqualität (Niedrig/Mittel/Hoch), FPS und Ping sind im Spiel sichtbar. Die Steuerungshilfe unten links klappt nach 75 Sekunden ein; „Steuerung zeigen“ holt sie zurück, die Wahl wird gespeichert.
+
+## Lichterdorf & Party-Gaudi (rc.18)
+
+- **Licht:** Fenster leuchten nicht mehr durch Wände. Ihr Licht fällt weich auf Wand und Schnee. Neue Fenster mit Vorhängen und verschneitem Sims, Laternen mit Eisengestell, Sprossenfenster an Backstube und Fabrik, Rauch aus den Schornsteinen.
+- **Begehbare Räume:** die Wichtelstube mit Kamin, Bänken und Lebkuchentisch und das Café Zuckerstern mit Theke (Kakao), Lampen und Tischen. Das Dach blendet drinnen aus.
+- **Marktbuden und Wegweiser:** Holzbuden mit verschneitem Satteldach, Lichterkette und Schild auf dem First. Vier Wegweiser mit lesbarer Schrift.
+- **Party-Gaudi** in Lobby und Vorbereitung:
+  - Gruppentanz: Dasselbe Emote in der Nähe tanzt im Takt mit, ab drei Wichteln gibt es Konfetti.
+  - Doppelsitzer: [ E ] hinter einem rodelnden Wichtel aufspringen.
+  - Glatteis auf den Wegen: Wer rennt, kann ausrutschen.
+  - Schneeballkanone auf dem Dorfplatz: [ E ] feuert sieben Bälle.
+- **Schneeballschlacht 2.0:** Power-ups im Schnee:
+  - Riesenschneeball: 2 Würfe, schiebt stärker, +5.
+  - Dreifachwurf: 5 Würfe.
+  - Schutzmütze: fängt 2 Treffer ab.
+  - Mit Teams „König der Burg“: Das Team mit den meisten Wichteln im Ring bekommt 3 Punkte pro Sekunde und Wichtel.
+- **Bonus-Ereignisse** in 70 % der Disziplinen, nie im Quiz:
+  - Goldene Minute: 60 s doppelte Punkte.
+  - Schneesturm: Wind treibt die Bälle ab.
+  - Bescherung: Der Weihnachtsmann wirft 8 bis 16 Geschenke ab, +4 bzw. golden +10.
+- **Technik:** Snapshots sind rund 20 % kleiner, weil Name und Aussehen nur bei Änderungen mitgehen. Ein neuer Lasttest spielt eine ganze Partie mit 100 Clients durch alle elf Disziplinen.
 
 ## Rodelhang & Fachwerkdorf (rc.17)
 
@@ -208,7 +229,7 @@ In Lobby und Vorbereitung gibt es synchronisierte, frei liegende Geschenke sowie
 - **Spielerliste (P):** aktuell verbundene Wichtel, Sprechindikator, einzelne Teilnehmer und alle anderen lokal stummschalten. Stummschaltungen gelten pro Zuhörer und werden auch am Relay gefiltert. Textchat und Spielsounds bleiben davon unberührt.
 - **Voice:** im Spielermenü erst Sprachchat beitreten (Zuhören auch ohne Mikrofon), dann Mikrofon freigeben. T halten zum Sprechen; beim Loslassen, Fokusverlust oder Trennen stoppt die Übertragung. Keine automatische Mikrofonfreigabe. Headset empfohlen. Das Mikrofon lässt sich vollständig abschalten. Sprache funktioniert auch während der Spielpause.
 - **Zufällige Skins:** sechs Kleidungssilhouetten/Accessoire-Stile (klassisch, Schal, Bäckerschürze, Rentierweste, Schneemannkostüm, königlicher Umhang) plus neue Mützen und Farbvarianten. Insgesamt 4.608 Kombinationen, nicht 4.608 unabhängige Modelle.
-- **Sitzplätze:** sechs Bänke mit je zwei serverseitig reservierten Plätzen. Von der Vorderseite mit C hinsetzen, im Sitzen Emotes benutzen. C, Bewegung oder Sprung zum Aufstehen. In der freien Spielphase; bei Wettbewerbsbeginn stehen alle automatisch auf.
+- **Sitzplätze:** zehn Bänke mit je zwei serverseitig reservierten Plätzen: sechs draußen, seit rc.18 außerdem zwei im Café und zwei am Kamin der Wichtelstube. Von der Vorderseite mit C hinsetzen, im Sitzen Emotes benutzen. C, Bewegung oder Sprung zum Aufstehen. In der freien Spielphase; bei Wettbewerbsbeginn stehen alle automatisch auf.
 - **Zwölf Emotes:** Winken, Tanzen, Jubeln, Verbeugen, Klatschen, Lachen, Dab, Muskeln zeigen, Frieren, Facepalm, Herz, Pirouette.
 - **Krampus:** nach anfänglicher Wartezeit wählt der Server alle 50–110 s zufällig einen verbundenen Spieler, mit mindestens vier Minuten Abstand pro Spieler. Nur diese Person erhält die Überraschung: seit rc.7 im Babylon-Renderer ein 3D-Krampus mit aufgenommenem Gebrüll, im Kompatibilitätsrenderer weiterhin die Monster-Einblendung mit synthetischem Knurr-/Rassel-Sound. Kein Einfluss auf Punkte und Steuerung, keine Blitzlichter, Abschaltung in der Spielerliste, reduzierte Animation bei entsprechender Systemeinstellung. Seit rc.9 streunt zusätzlich ein für alle sichtbarer Krampus durch das Dorf (siehe Teamgeist).
 

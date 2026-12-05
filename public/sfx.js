@@ -57,6 +57,22 @@ export const SFX_PRESETS=Object.freeze({
  lockin:[['sine',988,992,.09,.05,0],['sine',1319,1325,.16,.05,.08],['triangle',2637,2640,.12,.015,.08]],
  // rc.17 Rodelhang: a wooden sled set down in the snow (knock, soft swish).
  sled:[['triangle',240,150,.08,.08,0],['noise',1500,500,.2,.07,.03],['sine',520,380,.06,.03,0]],
+ // rc.18 Party-Gaudi: a group dance (rising festive chord with a shaker), slipping on ice
+ // (a swish and a soft bump), the plaza cannon (a deep boom, a puff of snow).
+ groupdance:[['triangle',523,527,.18,.06,0],['triangle',659,663,.18,.05,.06],['triangle',784,790,.22,.05,.12],['triangle',1047,1050,.3,.05,.18],['noise',5200,3800,.25,.03,0]],
+ slip:[['noise',2600,900,.16,.07,0],['sine',380,180,.12,.05,.08],['triangle',160,70,.12,.08,.2]],
+ cannon:[['sine',95,38,.45,.17,0],['noise',700,120,.4,.14,0],['noise',2400,600,.25,.06,.05]],
+ // rc.18 Schneeballschlacht 2.0: picking up a power-up (sparkling arpeggio), a giant throw (heavy
+ // whoosh), a hit caught by the Schutzmütze (soft woolly thud and a ping), the castle taken (fanfare).
+ powerup:[['sine',880,885,.1,.05,0],['sine',1175,1180,.1,.05,.06],['sine',1568,1575,.16,.05,.12],['noise',6000,4000,.18,.02,0]],
+ giantthrow:[['noise',900,200,.3,.13,0],['triangle',140,55,.28,.1,0]],
+ shield:[['noise',600,250,.12,.08,0],['sine',1320,1300,.18,.05,.06]],
+ castle:[['square',392,394,.14,.04,0],['square',523,526,.14,.04,.13],['square',659,662,.3,.045,.26],['triangle',196,198,.4,.05,0]],
+ // rc.18 Bonus-Ereignisse: the Goldene Minute (a bright rising chime with a shimmer), the storm
+ // (a howling gust), a gift from Santa picked up (a sleigh-bell pop).
+ golden:[['sine',784,788,.2,.06,0],['sine',988,992,.2,.06,.1],['sine',1319,1324,.3,.06,.2],['sine',1760,1768,.4,.04,.3],['noise',7000,5200,.4,.025,.1]],
+ storm:[['noise',500,1400,.5,.11,0],['noise',1400,450,.5,.09,.42],['sine',210,150,.5,.03,.1]],
+ present:[['triangle',1047,1052,.12,.06,0],['triangle',1319,1325,.16,.05,.07],['noise',8000,6000,.1,.03,0],['sine',2093,2100,.2,.03,.12]],
 });
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function spatialMix(x,z,listener,yaw=0){

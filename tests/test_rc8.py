@@ -119,7 +119,7 @@ class LowObstacles(unittest.TestCase):
         for (ox, oz, hx, hz), top in zip(s.OBSTACLES, s.OBSTACLE_TOPS):
             q = next((q for q in s.WORLD['props'] if q[0] == ox and q[1] == oz and abs(q[2] / 2 - hx) < 1e-6 and abs(q[3] / 2 - hz) < 1e-6), None)
             tops.setdefault(q[6] if q else 'wall', set()).add(top)
-        self.assertEqual(tops['bench'], {.8}); self.assertEqual(tops['fence'], {1.25})
+        self.assertEqual(tops['bench'], {.8}); self.assertEqual(tops['benchSouth'], {.8}); self.assertEqual(tops['fence'], {1.25})
         for kind in ('wall', 'belt', 'stall', 'pine', 'lamp', 'oven'): self.assertEqual(tops[kind], {math.inf}, kind)
 
     def test_walking_into_a_bench_is_still_blocked(self):
@@ -150,9 +150,10 @@ class LowObstacles(unittest.TestCase):
 
     def test_client_uses_the_same_heights(self):
         js = (pathlib.Path(s.ROOT) / 'motion.js').read_text(encoding='utf-8')
-        # rc.12 adds the award podium (its steps are as easy to climb as a bench).
-        self.assertIn("JUMPABLE=Object.freeze({bench:0,fence:.1,podium:0})", js)
-        self.assertEqual(s.JUMPABLE, {'bench': 0., 'fence': .1, 'podium': 0.})
+        # rc.12 adds the award podium (its steps are as easy to climb as a bench), rc.18 the
+        # benches facing the fireplace in the Wichtelstube.
+        self.assertIn("JUMPABLE=Object.freeze({bench:0,benchSouth:0,fence:.1,podium:0})", js)
+        self.assertEqual(s.JUMPABLE, {'bench': 0., 'benchSouth': 0., 'fence': .1, 'podium': 0.})
 
 
 class GoldenBells(unittest.TestCase):

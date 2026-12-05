@@ -16,7 +16,8 @@ import {worldRoofs} from '../public/engine.js';
 test('world data matches Python and is more than twice the playable area',()=>{
  assert.deepEqual(WORLD,JSON.parse(readFileSync(new URL('../public/world-layout.json',import.meta.url),'utf8')));
  assert.ok((BOUNDS[1]-BOUNDS[0])*(BOUNDS[3]-BOUNDS[2])>2*86*67);
- assert.equal(worldRoofs().length,2);for(const [,g] of worldRoofs())assert.ok(g.a.every(Number.isFinite));
+ // rc.18: two workshop roofs and the roofs of the two walkable rooms.
+ assert.equal(worldRoofs().length,4);for(const [,g] of worldRoofs())assert.ok(g.a.every(Number.isFinite));
 });
 test('doors are open; solid walls and belts block even long swept movement',()=>{
  for(const x of [-34,34]){assert.deepEqual(move(x,-10,0,-8),[x,-18]);assert.deepEqual(move(x+6,-10,0,-8),[x+6,-10]);assert.deepEqual(move(x-14,-25,4,0),[x-14,-25]);}

@@ -16,8 +16,18 @@ for k,x,col in [('bakery',-34,'#b77754'),('factory',34,'#478e82')]:
  wall(x-12,z,.6,d,h,col);wall(x+12,z,.6,d,h,col)
  # Two front wall segments, central five-metre doorway.
  for q in [-1,1]:wall(x+q*7.25,z+12,9.5,.6,h,col)
+# rc.18: two of the village houses are walkable rooms (flag 'room' instead of False): the
+# Wichtelstube (lodgeWest) and the Café Zuckerstern (lodgeEast). Their walls are 0.4 m segments
+# with a 2.4 m doorway in the middle of the front (+z); public/rooms.js uses the same numbers.
+ROOMS={'lodgeWest':'stube','lodgeEast':'cafe'};ROOM_WALL=.4;ROOM_DOOR=2.4
+def room_walls(x,z,w,d):
+ t=ROOM_WALL;side=(w-ROOM_DOOR)/2
+ return [[x,z-d/2+t/2,w,t],[x-w/2+t/2,z,t,d-2*t],[x+w/2-t/2,z,t,d-2*t],[x-w/2+side/2,z+d/2-t/2,side,t],[x+w/2-side/2,z+d/2-t/2,side,t]]
 for k,x,z,w,d,h,col in [('marketWest',-42,14,10,7,4.4,'#a86754'),('marketEast',44,11,10,7,4.4,'#a07b8a'),('lodgeWest',-15,-37,10,9,5,'#b68b65'),('lodgeEast',15,-37,10,9,5,'#b4785b'),('forestHut',-52,38,10,9,4.8,'#a67257'),('northHut',55,-42,10,8,4.6,'#557c77')]:
- layout['buildings'].append([k,x,z,w,d,h,col,False]);wall(x,z,w,d,h,col)
+ if k in ROOMS:
+  layout['buildings'].append([k,x,z,w,d,h,col,'room'])
+  for wx,wz,ww,dd in room_walls(x,z,w,d):wall(round(wx,3),round(wz,3),round(ww,3),round(dd,3),h,col)
+ else:layout['buildings'].append([k,x,z,w,d,h,col,False]);wall(x,z,w,d,h,col)
 # Factory (rc.13 workshop): two walk-around conveyor lanes bring four kinds of toys, some of
 # them broken. A repair bench between the belts, three packing tables with red, green
 # and blue paper (the prop colour is the paper), three sorting bays by colour.
@@ -60,6 +70,22 @@ layout['treefest']={'stage':6,'perPlayer':2,'stages':3,'stageBonus':15,'ring':{'
 # discipline points (at least `king`) wears the crown; a hit on the king brings `kingBonus`.
 layout['snowfight']={'hit':10,'targets':4,'perPlayers':4,'maxTargets':16,'life':9,'respawn':1.5,'points':{'elf':5,'gold':15},'gold':.15,
  'radius':.75,'height':1.75,'ring':[8,26],'gap':3,'king':30,'kingBonus':15}
+# rc.18 Schneeballschlacht 2.0: power-ups on the snow (Riesenschneeball: two heavy balls that push
+# harder and score more; Dreifachwurf: five throws as a fan of three; Schutzmütze: catches two
+# hits) and, when teams play, the castle on the plaza (König der Burg): every second the team with
+# the most elves inside the ring scores `points` for each of them.
+layout['snowfight']['powerups']={'kinds':['giant','triple','hat'],'max':3,'every':6,'life':14,'reach':1.2,'hold':20,
+ 'charges':{'giant':2,'triple':5,'hat':2},'giantRadius':1.3,'giantBonus':5,'giantPush':2.2,'giantSpeed':18}
+layout['snowfight']['castle']={'pos':[0,13],'radius':3.4,'points':3,'every':1}
+# rc.18 Bonus-Ereignisse: at most one per discipline, somewhere in its middle. Seconds are for
+# 5-minute rounds (the server scales them with ROUND_SECONDS). The gifts fall from Santa's
+# flight over the plaza (public/santa.js santaFlight); `flight` mirrors its numbers.
+layout['bonus']={'chance':.7,'window':[.15,.55],
+ 'golden':{'seconds':60,'games':['tree','gifts','snowballs','cookies','snowman','ice','race','hunt','treetoss']},
+ 'storm':{'seconds':25,'wind':5.5,'games':['tree','snowballs','snowman','ice','race','hunt','sleigh','treetoss']},
+ 'santa':{'games':['tree','gifts','snowballs','cookies','snowman','ice','hunt'],'gifts':[8,16],'perPlayers':4,'gold':.2,
+  'points':{'gift':4,'gold':10},'life':30,'reach':1.3,'scatter':4.5,'drop':[4.4,7.6],'fall':1.6},
+ 'flight':{'seconds':14,'drop':6,'speed':18,'dir':[.94,.34],'z':4,'height':16}}
 # rc.15 Eisbahn: snow bollards on the rink (sliding elves and comets bounce off them with
 # `bounce`), `comets + online // perComet` comets (at most `maxComets`) gliding over the ice
 # at `cometSpeed`, worth `cometPoints` within `cometReach`, back after `cometRespawn` seconds.
@@ -174,6 +200,35 @@ layout['sledding']={'hill':{'top':[40,85.5],'height':3.6,'length':16,'plateau':3
 # Four pines frame the hill; they stand beside the run, off the track and the toss field.
 for x,z,size in [(27.5,74.8,1.17),(31,96,1.01),(38,75.8,.85),(24.5,96.2,1.33)]:
  layout['trees'].append([x,z,size]);prop(x,z,1.6*size,1.6*size,3.5*size,'#33735b','pine')
+# rc.18 room furniture (appended last, so the older prop indices and bench seats stay the same).
+# Wichtelstube: a fireplace on the back wall, two benches facing it ('benchSouth': the sitters look
+# towards -z), a low table and a small tree in the front corner.
+prop(-15,-40.45,2.8,1.3,1.7,'#8d8f99','fireplace')
+for x in (-17,-13):prop(x,-37.6,2.2,.9,.8,'#8a5a3c','benchSouth')
+prop(-18.55,-34.6,1.2,1.2,.75,'#8a5a3c','table');prop(-11.5,-34.05,1.1,1.1,2.2,'#2f6b45','roomtree')
+# Café Zuckerstern: a counter with a cake display on the back wall, two benches with a table in
+# front of each and a small tree. Like a market stall (lobby and preparation), [E] at the counter
+# pours a hot cocoa and the Stube's table offers gingerbread (`treats`: footprint and treat).
+prop(15,-40.35,4.6,1.1,1.1,'#7a4a33','cafecounter')
+for x in (12.2,17.8):prop(x,-37.9,2.2,.9,.8,'#8a5a3c','bench');prop(x,-35.45,1.6,.9,.78,'#a0704c','cafetable')
+prop(19.0,-34.05,1.1,1.1,2.2,'#2f6b45','roomtree')
+layout['rooms']={'wall':ROOM_WALL,'door':ROOM_DOOR,'kinds':ROOMS,'treats':[[15,-40.35,4.6,1.1,'cocoa'],[-18.55,-34.6,1.2,1.2,'gingerbread']]}
+# rc.18 Wegweiser: signposts beside the main crossings, each with arrow boards from the top down:
+# [label, dx, dz] (dx, dz: the direction the arrow points; +z is north towards the Nordwiese).
+SIGNS=[(4.6,-29,[('Wichtelstube',-1,0),('Café Zuckerstern',1,0),('Dorfplatz',0,1)]),
+ (14,-13.5,[('Werkstatt',1,0),('Backstube',-1,0),('Dorfplatz',-.7,.7)]),
+ (5.2,29,[('Nordwiese',0,1),('Eisbahn',1,0),('Weihnachtsmarkt',-1,0),('Dorfplatz',0,-1)]),
+ (5.2,49,[('Nordwiese',0,1),('Rodelhang',.7,.7),('Dorfplatz',0,-1)])]
+for x,z,_ in SIGNS:prop(x,z,.36,.36,3.2,'#6b4a33','signpost')
+layout['signs']=[[x,z,[[label,dx,dz] for label,dx,dz in boards]] for x,z,boards in SIGNS]
+# rc.18 Party-Gaudi: a snowball cannon on the plaza ([E] fires a volley in lobby and preparation),
+# slippery ice patches on the paths ([x, z, rx, rz] ellipses; running elves may slip), the
+# Doppelsitzer (hop on behind a sledding elf) and the group dance (same emote close together).
+prop(-9,4,1.4,1.4,1.1,'#5a6170','cannon')
+layout['gaudi']={'cannon':{'pos':[-9,4],'reach':2.4,'cooldown':6,'balls':7,'spread':.55,'speed':24,'life':2.2,'height':1.45},
+ 'ice':[[0,-19,1.7,2.4],[-25,-8,2.6,1.6],[25,-8,2.6,1.6],[-52,24,1.6,2.6],[53,26,1.6,2.6]],
+ 'slip':{'speed':6.5,'chance':.9,'knock':.9,'grip':2.2},
+ 'ride':{'reach':2.0,'back':.6,'front':.24},'dance':{'radius':5,'min':3,'cooldown':8}}
 layout['obstacles']=[[x,z,w/2,d/2] for x,z,w,d,*_ in layout['walls']+layout['props']]
 text=json.dumps(layout,ensure_ascii=False,separators=(',',':'))
 (ROOT/'public/world-layout.json').write_text(text+'\n',encoding='utf-8')

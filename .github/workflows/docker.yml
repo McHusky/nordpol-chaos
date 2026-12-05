@@ -14,7 +14,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -44,6 +44,8 @@ jobs:
       - run: python tests/compression_load.py --seconds 10
       - run: python tests/voice_load.py
       - run: python tests/world_load.py
+      # rc.18: a whole party with 9-second rounds, 100 clients, all eleven disciplines.
+      - run: python tests/party_load.py
       - name: Validate source and Unraid template
         run: |
           python -m compileall -q server.py voice.py tests scripts
@@ -75,6 +77,10 @@ jobs:
           node --check public/arena.js
           node --check public/rodel.js
           node --check public/village.js
+          node --check public/rooms.js
+          node --check public/gaudi.js
+          node --check public/snowfight.js
+          node --check public/bonus.js
           node --check scripts/vendor.mjs
           python scripts/validate_template.py
 

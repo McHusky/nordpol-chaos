@@ -14,7 +14,8 @@ const close=(a,b,eps=1e-9)=>Math.abs(a-b)<eps;
 
 test('snow rules give the same reference points as server.py (tests/test_rc12.py)',()=>{
  let n=0;for(let x=-66;x<67;x+=3)for(let z=-51;z<117;z+=3)if(snowy(x,z))n++;
- assert.equal(n,2015);
+ // rc.18: 2015 -> 1997, the grid points inside the two walkable rooms are indoors now.
+ assert.equal(n,1997);
  for(const [x,z] of [[0,5],[12,0],[0,-25],[0,26],[36,34],[-34,-25],[34,-25],[-3.25,40]])assert.equal(snowy(x,z),false,`${x},${z}`);
  for(const [x,z] of [[-30,40],[-40,30],[30,-45],[50,45],[-30,37.25]])assert.equal(snowy(x,z),true,`${x},${z}`);
  assert.deepEqual([.3,.7,1.1,1.5].map(r=>Math.round(ballSpeed(r)*1e6)/1e6),[1,.825,.65,.65]);

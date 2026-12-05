@@ -1,8 +1,10 @@
 import {winterDetails,burstParticles} from './visuals.js';
+import {ROOMS,roomKind,roomDecor,FIREPLACES} from './rooms.js';
+import {signBoards,signLabelQuads} from './village.js';
 import {Mesh as Geometry,treeRadius,gift,star,ornament,worldRoofs,toyMesh,bouncePad,elf} from './engine.js';
 import {WORLD,inside} from './world-layout.js';
 import {avatarMeshes,avatarParts,COLORS,HATS,SKINS} from './avatar.js';
-import {GLOW_COLORS,splitByColors,vivid,palette,skyDome,skyColor,snowField,Footprints,breathPuffs,FallingGifts} from './atmosphere.js';
+import {GLOW_COLORS,PANE_COLORS,splitByColors,glowOccluders,windowLight,vivid,palette,skyDome,skyColor,snowField,Footprints,breathPuffs,smokePuffs,chimneyTops,FallingGifts} from './atmosphere.js';
 import {krampusMeshes,krampusParts,krampusRoamParts,KRAMPUS_SECONDS} from './krampus.js';
 import {TEAMS,teamRing} from './teams.js';
 import {santaMeshes,reindeerMeshes,sleighMeshes,firMeshes,santaParts,sleighTeamParts,santaFlight,flyingSantaParts,SEAT_BACK} from './santa.js';
@@ -14,6 +16,9 @@ import {plazaMeshes,plazaParts,plazaItems,BULB_COLORS} from './plaza.js';
 import {parcoursMeshes,parcoursParts} from './parcours.js';
 import {arenaMeshes,arenaParts} from './arena.js';
 import {rodelMeshes,sledParts,hillHeight} from './rodel.js';
+import {gaudiMeshes,cannonParts,passengerParts} from './gaudi.js';
+import {snowfightMeshes,snowfightParts,GIANT_SCALE} from './snowfight.js';
+import {bonusMeshes,bonusParts} from './bonus.js';
 // rc.12: trophies after the award ceremony, the snowman decoration from Herr Frost.
 const ITEMS=['gift','toy','ornament','cookie','dough','snow','deko','trophy1','trophy2','trophy3',...['red','blue','gold'].map(c=>'ornament-'+c)];
 // rc.13: carried bakery and workshop items (dough, trays of cookies, toys, wrapped gifts).
@@ -33,7 +38,9 @@ const PARKED=WORLD.props.filter(q=>q[6]==='sleigh').map(([x,z])=>[x,z]);
 // Babylon owns the persistent GPU buffers. Geometry is generated once per model,
 // never once per player per frame. Thin instances batch actors by color and pose.
 export class BabylonRenderer {
- constructor(canvas){
+ // rc.18: the saved quality comes in right away, so a start on 'low' or 'high' does not size the
+ // canvas for 'medium' first and build (and drop) a medium shadow map on upload.
+ constructor(canvas,quality='medium'){
   const B=this.B=globalThis.BABYLON;if(!B?.Engine)throw Error('Babylon.js asset missing');
   this.canvas=canvas;this.engine=new B.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:false,powerPreference:'high-performance'},false);
   this.scene=new B.Scene(this.engine);this.scene.useRightHandedSystem=true;
@@ -53,12 +60,18 @@ export class BabylonRenderer {
   sun.autoUpdateExtends=false;sun.autoCalcShadowZBounds=false;sun.shadowMinZ=1;sun.shadowMaxZ=170;
   // Local indoor lighting is bounded to the appropriate building meshes by range.
   for(const x of [-34,34]){const light=new B.PointLight('workshop light '+x,new B.Vector3(x,4.6,-25),this.scene);light.diffuse=new B.Color3(1,.82,.59);light.intensity=.55;light.range=21;}
+  // rc.18: a flickering fire in the Wichtelstube and warm pendant light in the café. The snow field
+  // outside the walls stays out of their reach; materials take up to six lights (see below).
+  this.fireLights=FIREPLACES.map(([x,,z])=>{const l=new B.PointLight('fireplace',new B.Vector3(x,.95,z+.55),this.scene);l.diffuse=new B.Color3(1,.56,.26);l.specular=new B.Color3(0,0,0);l.intensity=.9;l.range=7.5;return l;});
+  for(const [key,x,z] of ROOMS)if(roomKind(key)==='cafe'){const l=new B.PointLight('cafe light',new B.Vector3(x,3.4,z-1.2),this.scene);l.diffuse=new B.Color3(1,.8,.55);l.specular=new B.Color3(0,0,0);l.intensity=.65;l.range=8;this.cafeLight=l;}
+  this.material.maxSimultaneousLights=6;
   this.scene.ambientColor=new B.Color3(.12,.13,.17);
   // Sky: an unlit gradient dome that follows the camera and ignores fog.
   this.dome=this.mesh('sky-dome',skyDome());const dm=new B.StandardMaterial('sky gradient',this.scene);dm.disableLighting=true;dm.emissiveColor=new B.Color3(1,1,1);dm.fogEnabled=false;dm.backFaceCulling=false;dm.disableDepthWrite=true;this.dome.material=dm;this.dome.infiniteDistance=true;this.dome.isPickable=false;this.dome.applyFog=false;this.dome.alwaysSelectAsActiveMesh=true;
   this.domeColors=this.dome.getVerticesData(B.VertexBuffer.ColorKind);this.domePositions=this.dome.getVerticesData(B.VertexBuffer.PositionKind);
   // Snow cover: shaded white with faint blue hollows; drifts rise beyond the fence.
   this.snowfield=this.mesh('snowfield',snowField());this.snowfield.freezeWorldMatrix();this.snowfield.receiveShadows=true;
+  for(const l of [...this.fireLights,this.cafeLight].filter(Boolean))l.excludedMeshes.push(this.snowfield);
   this.roofs=worldRoofs().map(([b,g])=>{const mesh=this.mesh('roof-'+b[0],g);mesh.freezeWorldMatrix();mesh.receiveShadows=true;return [b,mesh];});
   // The sky uses two small unlit translucent ribbons; the entire decoration is generated once.
   const aurora=new Geometry();for(let band=0;band<2;band++)for(let i=0;i<44;i++){
@@ -70,7 +83,15 @@ export class BabylonRenderer {
   this.groups=new Map();this.mode='Babylon.js';
   const details=winterDetails();this.details=[];for(const key of ['wood','snow']){const mesh=this.mesh('detail-'+key,details[key]);mesh.freezeWorldMatrix();mesh.receiveShadows=true;this.details.push(mesh);}
   const lm=new B.StandardMaterial('warm festive emission',this.scene);lm.disableLighting=true;lm.diffuseColor=new B.Color3(.85,.85,.85);lm.emissiveColor=new B.Color3(.16,.10,.05);lm.specularColor=B.Color3.Black();
-  this.lightDecor=this.mesh('festive-lights',vivid(details.lights));this.lightDecor.material=lm;this.lightDecor.freezeWorldMatrix();
+  // rc.18: like the village bulbs, the festive lights carry the black occluders (walls, booths)
+  // first, so in the glow pass a bulb behind a wall fails the depth test instead of blooming through.
+  const festive=glowOccluders();festive.a=festive.a.concat(vivid(details.lights).a);
+  this.lightDecor=this.mesh('festive-lights',festive);this.lightDecor.material=lm;this.lightDecor.freezeWorldMatrix();
+  // rc.18 Wegweiser: the board labels share one canvas texture.
+  this.signLabels=this.signLabelMesh();
+  // rc.18: the walkable rooms: floors, panelling, beams, shelves and lamps; candles and bulbs glow.
+  const rooms=roomDecor(Geometry);this.roomDecor=this.mesh('room-decor',rooms.decor);this.roomDecor.freezeWorldMatrix();this.roomDecor.receiveShadows=true;
+  this.roomLights=this.mesh('room-lights',vivid(rooms.lights));this.roomLights.material=lm;this.roomLights.freezeWorldMatrix();
   const mm=new B.StandardMaterial('moon emission',this.scene);mm.disableLighting=true;mm.fogEnabled=false;mm.emissiveColor=new B.Color3(.35,.38,.48);this.moon=this.mesh('moon-stars',details.moon);this.moon.material=mm;this.moon.freezeWorldMatrix();
   // Unlit material for window panes and the village's own light bulbs.
   // Unlit Babylon materials output emissive x vertex color, so emissive is the brightness.
@@ -86,9 +107,12 @@ export class BabylonRenderer {
   pg.addColorStop(0,'rgba(255,200,130,.9)');pg.addColorStop(.35,'rgba(255,176,98,.45)');pg.addColorStop(.7,'rgba(255,150,80,.12)');pg.addColorStop(1,'rgba(255,140,70,0)');pc.fillStyle=pg;pc.fillRect(0,0,128,128);pt.hasAlpha=true;pt.update();
   const pm=this.poolMaterial=new B.StandardMaterial('light pool',this.scene);pm.disableLighting=true;pm.emissiveTexture=pt;pm.opacityTexture=pt;pm.alphaMode=B.Constants.ALPHA_ADD;pm.disableDepthWrite=true;pm.fogEnabled=false;pm.backFaceCulling=false;
   this.pools=[...WORLD.lamps.map(([x,z])=>[x,z,3.6]),[0,0,9.5],[-34,-10.6,4.2],[34,-10.6,4.2]];
-  this.setQuality('medium');
+  this.setQuality(quality);
   for(const [key,g] of avatarMeshes())this.batch(key,g);
   for(const [key,g] of rodelMeshes())this.batch(key,g);
+  for(const [key,g] of gaudiMeshes())this.batch(key,g);this.gaudi=null;
+  for(const [key,g] of snowfightMeshes())this.batch(key,g);this.snowfight=null;
+  for(const [key,g] of bonusMeshes())this.batch(key,g);this.bonus=null;this.storm=null;this.stormFog=0;
   const shadow=this.groups.get('elf:shadow').mesh,positions=shadow.getVerticesData(B.VertexBuffer.PositionKind),colors=shadow.getVerticesData(B.VertexBuffer.ColorKind);
   for(let i=0;i<positions.length/3;i++){const x=positions[i*3],z=positions[i*3+2],a=Math.max(0,1-Math.hypot(x/.57,z/.45));colors[i*4]=.13;colors[i*4+1]=.20;colors[i*4+2]=.29;colors[i*4+3]=a*.42;}
   shadow.setVerticesData(B.VertexBuffer.ColorKind,colors);shadow.hasVertexAlpha=true;const sm=this.contactShadow=new B.StandardMaterial('contact shadow',this.scene);sm.disableLighting=true;sm.diffuseColor=new B.Color3(1,1,1);sm.transparencyMode=B.Material.MATERIAL_ALPHABLEND;sm.backFaceCulling=false;shadow.material=sm;
@@ -113,6 +137,14 @@ export class BabylonRenderer {
   const pool=new Geometry();pool.quad([-1,0,-1],[-1,0,1],[1,0,1],[1,0,-1],'#ffffff',[0,1,0]);this.batch('pool',pool);this.groups.get('pool').mesh.material=pm;this.planarUV(this.groups.get('pool').mesh,0,2);
   // Breath clouds: soft, slightly see-through white puffs (rc.8).
   const breath=new Geometry();breath.smoothSphere(0,0,0,.16,.13,.16,'#ffffff',8,5);this.batch('breath',breath);
+  // rc.18: fireplace flames (orange outside, a yellow core in front), unlit and blooming.
+  const flame=new Geometry();flame.cyl(0,.27,0,.19,0,.54,'#ff8f3a',6);this.batch('flame',flame);
+  const core=new Geometry();core.cyl(0,.17,0,.1,0,.34,'#ffe38a',6);this.batch('flame:core',core);
+  const fm=new B.StandardMaterial('fire',this.scene);fm.disableLighting=true;fm.emissiveColor=new B.Color3(1,1,1);fm.specularColor=B.Color3.Black();fm.backFaceCulling=false;
+  for(const k of ['flame','flame:core'])this.groups.get(k).mesh.material=fm;
+  // rc.18: soft grey chimney smoke, a little brighter than the night sky behind it.
+  const puff=new Geometry();puff.smoothSphere(0,0,0,.5,.42,.5,'#ffffff',8,5);this.batch('smoke',puff);this.chimneys=chimneyTops();
+  const cm=new B.StandardMaterial('chimney smoke',this.scene);cm.diffuseColor=new B.Color3(.72,.74,.8);cm.emissiveColor=new B.Color3(.24,.26,.32);cm.specularColor=new B.Color3(0,0,0);cm.alpha=.3;cm.disableDepthWrite=true;this.groups.get('smoke').mesh.material=cm;
   const bm=new B.StandardMaterial('breath',this.scene);bm.diffuseColor=new B.Color3(.84,.89,.97);bm.emissiveColor=new B.Color3(.32,.36,.43);bm.specularColor=new B.Color3(0,0,0);bm.alpha=.55;bm.disableDepthWrite=true;this.groups.get('breath').mesh.material=bm;
   // rc.9: team rings under the elves' feet, lit by their own colour so they read at night.
   for(const [key,team] of Object.entries(TEAMS)){const g=new Geometry();teamRing(g,team.color);this.batch('team:'+key,g);const c=B.Color3.FromHexString(team.color),m=new B.StandardMaterial('team '+key,this.scene);m.diffuseColor=c;m.emissiveColor=c.scale(.85);m.specularColor=new B.Color3(0,0,0);this.groups.get('team:'+key).mesh.material=m;}
@@ -145,6 +177,24 @@ export class BabylonRenderer {
    this.glow.referenceMeshToUseItsOwnMaterial(this.lightDecor);for(const m of shiny)this.glow.referenceMeshToUseItsOwnMaterial(m);}}catch(e){console.warn('Glow unavailable',e.message);}
   this.setQuality(this.qualityName||'medium');this.setWeather('twilight');
  }
+ // rc.18: label quads of all signpost boards (village.js signLabelQuads) with one canvas texture,
+ // two 512 x 100 slots per row. The text is drawn again once the Fredoka web font has loaded.
+ signLabelMesh(){
+  const B=this.B,boards=signBoards(WORLD.signs);if(!boards.length)return null;
+  const SW=512,SH=100,cols=2,size=1024,tex=new B.DynamicTexture('sign labels',{width:size,height:size},this.scene,true);
+  const draw=()=>{const c=tex.getContext();c.clearRect(0,0,size,size);
+   boards.forEach((b,i)=>{const x=(i%cols)*SW,y=Math.floor(i/cols)*SH;c.fillStyle='#7a4f33';c.fillRect(x,y,SW,SH);c.fillStyle='#efdcb4';c.fillRect(x+7,y+9,SW-14,SH-18);
+    let px=64;do{c.font=`600 ${px}px Fredoka, Nunito, system-ui, sans-serif`;px-=2;}while(c.measureText(b.label).width>SW-48&&px>20);
+    c.fillStyle='#4a2a1a';c.textAlign='center';c.textBaseline='middle';c.fillText(b.label,x+SW/2,y+SH/2+3);});
+   tex.update(true);};
+  draw();if(document.fonts?.load)document.fonts.load('600 64px Fredoka').then(draw,()=>{});
+  const positions=[],normals=[],uvs=[],indices=[];
+  signLabelQuads(boards).forEach((q,k)=>{const col=q.slot%cols,row=Math.floor(q.slot/cols),u0=col*SW/size,u1=(col+1)*SW/size,v1=1-row*SH/size,v0=1-(row+1)*SH/size;
+   for(const p of q.corners){positions.push(...p);normals.push(...q.n);}uvs.push(u0,v0,u1,v0,u1,v1,u0,v1);const o=k*4;indices.push(o,o+1,o+2,o,o+2,o+3);});
+  const m=new B.Mesh('sign-labels',this.scene),vd=new B.VertexData();Object.assign(vd,{positions,normals,uvs,indices});vd.applyToMesh(m,false);
+  const mat=new B.StandardMaterial('sign labels',this.scene);mat.diffuseTexture=tex;mat.specularColor=B.Color3.Black();mat.emissiveColor=new B.Color3(.32,.3,.27);mat.backFaceCulling=false;
+  m.material=mat;m.isPickable=false;m.receiveShadows=true;m.freezeWorldMatrix();return m;
+ }
  mesh(name,geometry){
   const B=this.B,m=new B.Mesh(name,this.scene),a=geometry.a,n=a.length/9;
   const positions=new Float32Array(n*3),normals=new Float32Array(n*3),colors=new Float32Array(n*4),indices=n>65535?new Uint32Array(n):new Uint16Array(n);
@@ -156,8 +206,21 @@ export class BabylonRenderer {
  upload(geometry){
   const {rest,glow}=splitByColors(geometry,GLOW_COLORS);
   const m=this.village=this.mesh('village',rest);m.freezeWorldMatrix();m.receiveShadows=true;
-  const g=this.villageGlow=this.mesh('village-glow',vivid(glow));g.material=this.glowMaterial;g.freezeWorldMatrix();
+  // rc.18: the bulbs keep their bloom. Black boxes inside the houses come first in the same mesh,
+  // so in the glow pass every light behind a wall fails the depth test instead of blooming through.
+  const {rest:bulbs,glow:panes}=splitByColors(glow,PANE_COLORS);
+  const occluded=glowOccluders();occluded.a=occluded.a.concat(vivid(bulbs,1.7).a);
+  const g=this.villageGlow=this.mesh('village-glow',occluded);g.material=this.glowMaterial;g.freezeWorldMatrix();
   if(this.glow){this.glow.addIncludedOnlyMesh(g);this.glow.referenceMeshToUseItsOwnMaterial(g);}
+  // The window panes stay crisp (no bloom, so muntins, curtains and candles read); their light
+  // falls softly on the wall around the frame and on the snow in front (additive, night only).
+  const wp=this.villageWindows=this.mesh('village-windows',panes);wp.material=this.glowMaterial;wp.freezeWorldMatrix();
+  const B=this.B,light=windowLight(),wm=this.windowLightMaterial=new B.StandardMaterial('window light',this.scene);
+  wm.disableLighting=true;wm.emissiveColor=new B.Color3(1,1,1);wm.specularColor=B.Color3.Black();wm.alphaMode=B.Constants.ALPHA_ADD;
+  wm.transparencyMode=B.Material.MATERIAL_ALPHABLEND;wm.disableDepthWrite=true;wm.fogEnabled=false;wm.backFaceCulling=false;
+  this.windowLights=[this.mesh('window-light-wall',light.wall),this.mesh('window-light-snow',light.ground)];
+  for(const mesh of this.windowLights){mesh.material=wm;mesh.freezeWorldMatrix();}
+  this.windowLightLevel(palette(this.weather));
   this.setQuality(this.qualityName||'medium');
  }
  // Texture coordinates from two local position axes in [-1,1] (halo and light-pool quads).
@@ -183,7 +246,7 @@ export class BabylonRenderer {
   if(this.contactShadow)this.contactShadow.alpha=size?.55:1;
   this.applyFog();
  }
- applyFog(){const p=palette(this.weather),low=this.qualityName==='low';this.scene.fogStart=p.fogStart*(low?.8:1);this.scene.fogEnd=p.fogEnd*(low?.72:1);}
+ applyFog(){const p=palette(this.weather),low=this.qualityName==='low',k=this.stormFog||0;this.scene.fogStart=p.fogStart*(low?.8:1)*(1-.75*k);this.scene.fogEnd=p.fogEnd*(low?.72:1)*(1-.55*k);}
  setWeather(weather){if(this.weather===weather&&this.domeReady)return;this.weather=weather;this.domeReady=true;const B=this.B,p=palette(weather);
   const fog=C3(B,p.fog);this.scene.clearColor=new B.Color4(fog.r,fog.g,fog.b,1);this.scene.fogColor=fog;this.applyFog();
   this.sky.intensity=p.hemi;this.sky.groundColor=C3(B,p.ground);this.sky.diffuse=C3(B,p.hemiColor);
@@ -199,8 +262,11 @@ export class BabylonRenderer {
   this.lightDecor.material.emissiveColor.set(.62+.38*p.glow,.6+.4*p.glow,.58+.42*p.glow);
   this.glowMaterial.emissiveColor.set(.72+.28*p.glow,.68+.32*p.glow,.6+.4*p.glow);
   if(this.glow)this.glow.intensity=.35+.5*p.glow;this.haloMaterial.alpha=.7*p.halo;this.poolMaterial.alpha=.8*p.halo;
+  this.windowLightLevel(p);
   if(this.shadows)this.shadows.setDarkness(p.shadow);
  }
+ // rc.18: window light follows the lamp halos: full at night, faint at dusk, off by day.
+ windowLightLevel(p){if(!this.windowLightMaterial)return;this.windowLightMaterial.alpha=Math.min(1,.95*p.halo);for(const m of this.windowLights)m.isVisible=p.halo>.02;}
  // Private jump-scare: the Krampus appears for this client only.
  scare(k){this.krampus=k?{...k,start:null}:null;}
  // rc.9: the roaming Krampus from the server snapshot (null = none or switched off).
@@ -216,11 +282,18 @@ export class BabylonRenderer {
     else{this.add('sleigh:far',p.x,0,p.z,h);this.add('far:'+p.color,sx,.38,sz,h);}
     if(p.boostLeft>0)for(let i=0;i<4;i++){const k=(t*3+i/4)%1;this.add('star',p.x-s*(1.6+k*2.5)+Math.sin(t*9+i)*.3,.3+k*.6,p.z-c*(1.6+k*2.5)+Math.cos(t*7+i)*.3,t*4+i,.55*(1-k));}}}
   for(const p of list){const distance=Math.hypot(p.x-eye[0],p.z-eye[2]);if(p.sleigh&&nw?.sleigh)continue;if(distance>85||(p===own&&distance<1.1))continue;const g=p.ground||0;
+   // rc.18 Doppelsitzer: the passenger sits behind the driver on the same sled.
+   if(p.riding){passengerParts(p,p.riding,t,add);continue;}
    // rc.17: a free sled with its rider; snow sprays behind fast sleds.
    if(p.sledding){sledParts(p,t,add);if((p.speed||0)>4&&distance<30)for(let i=0;i<2;i++){const k=(t*4+i/2+p.x)%1,h=p.heading??p.a;this.add('powder',p.x-Math.sin(h)*(.7+k*1.4)+Math.sin(t*13+i)*.2,g+.15+k*.35,p.z-Math.cos(h)*(.7+k*1.4),t,1.4*(1-k));}continue;}
    if(p.team&&Object.hasOwn(TEAMS,p.team)&&!p.seat)this.add('team:'+p.team,p.x,p.y+g,p.z,0);if(p===own||distance<this.quality.lod||p.knock||p.seat||p.toy)this.actor(p,t);else this.add('far:'+p.color,p.x,p.y+g+(p.moving?Math.abs(Math.sin(t*9+p.x))*.06:0),p.z,p.a);if(p.moving&&p.y<.15&&distance<19&&Math.sin(t*10+p.x)>.25)this.add('powder',p.x-Math.sin(p.a)*.6,.19+g,p.z-Math.cos(p.a)*.6,t,1.2);}
   if(this.quality.prints){this.footprints.limit=this.quality.prints;this.footprints.update(list,t,eye,this.iceActive);this.footprints.each(t,(x,z,a,s)=>this.add('footprint',x,.07,z,a,s));}
   if(this.quality.breath)for(const b of breathPuffs(list,t,eye,this.quality.breath))this.add('breath',b.x,b.y,b.z,0,b.scale);
+  if(this.quality.breath)for(const b of smokePuffs(t,eye,this.chimneys))this.add('smoke',b.x,b.y,b.z,b.x,b.scale);
+  for(const [i,[fx,fy,fz]] of FIREPLACES.entries()){if(Math.hypot(fx-eye[0],fz-eye[2])>45)continue;
+   for(let k=0;k<3;k++){const f=Math.sin(t*11+k*2.1+i)*.5+Math.sin(t*17.3+k*1.3)*.3;this.add('flame',fx+(k-1)*.2,fy-.05,fz+Math.sin(k*2.6)*.06,t*1.7+k,.75+.18*f-(k===1?0:.12));}
+   for(let k=0;k<2;k++)this.add('flame:core',fx+(k-.5)*.22,fy-.05,fz+.12,t*2+k,.85+.2*Math.sin(t*13+k*3));
+   const l=this.fireLights[i];if(l)l.intensity=.82+.12*Math.sin(t*9.1+i)+.08*Math.sin(t*23.7);}
   for(const e of burstParticles(events.filter(e=>Math.hypot(e.x-eye[0],e.z-eye[2])<40),this.quality.fx))this.add(e.key,e.x,e.y,e.z,e.angle,e.scale);
   for(const [eid,x,z,age] of confetti)for(let i=0;i<8;i++){const a=i*2.399+eid,r=.15+age*2.8;this.add('confetti:'+(i%3),x+Math.cos(a)*r,.45+Math.sin(age*Math.PI)*1.8,z+Math.sin(a)*r,t*8+i);}
   for(const [x,z] of pads)this.add('bouncepad',x,0,z);
@@ -238,7 +311,7 @@ export class BabylonRenderer {
   const ws=this.workshop;if(ws?.load)for(const [i,[x,z,w,d,h]] of OVEN_PROPS.entries()){const [n,burnt]=ws.load[i]||[0,0];if(Math.hypot(x-eye[0],z-eye[2])>60)continue;
    if(n)this.addMatrix('shop:fire',[w*.36,0,0,0,0,h*.18*(.75+.25*Math.min(1,n/4))*(1+.06*Math.sin(t*9+i)),0,0,0,0,1,0,x,h*.55,z+d/2+.2,1]);
    for(let j=0;j<Math.min(3,burnt);j++){const k=(t*.45+j/3)%1;this.add('shop:smoke',x+.9+Math.sin(t+j)*.15,2.5+k*2.4,z-.5,0,.6+k*1.2);}}
-  for(const s of shots)this.add(s[4]==='gift'?'present':'shot',s[1],s[3]+hillHeight(s[1],s[2]),s[2],t*6);
+  for(const s of shots)this.add(s[4]==='gift'?'present':'shot',s[1],s[3]+hillHeight(s[1],s[2]),s[2],t*6,s[4]==='giant'?GIANT_SCALE:1);
   for(const s of stars)this.add('star',s[1],Math.sin(t*3+s[1])*.13,s[2],t);
   if(menu)for(let i=0;i<8;i++){const a=i*Math.PI/4+t*.12;const p=this.demo[i];Object.assign(p,{x:Math.cos(a)*8,z:Math.sin(a)*8,y:0,a:-a});this.actor(p,t);}
   if(this.roaming)krampusRoamParts(this.roaming,t,(key,m)=>this.addMatrix(key,m));
@@ -256,15 +329,17 @@ export class BabylonRenderer {
    if(fe.rolling)for(const p of list)if(p.ball>0&&Math.hypot(p.x-eye[0],p.z-eye[2])<85)add('snow:ball',rolledBallMatrix(p,p.ball,p.roll||0));
    if(Number.isFinite(fe.fireworks))fireworks(fe.fireworks,(c,x,y,z,s)=>this.add('spark:'+c,x,y,z,0,s));}
   // rc.14: light stages and top star at the tree, pop-up targets and the snow king's crown.
-  plazaParts(this.plaza,t,add);
+  plazaParts(this.plaza,t,add);cannonParts(this.gaudi,add);snowfightParts(this.snowfight,t,add);bonusParts(this.bonus,t,add);
   // rc.15: snow bollards and comets on the ice, treasure chests and light beams, hurdles.
   parcoursParts(this.parcours,t,add);
   // rc.16: the number line in the quiz with the own guess and the answer, snow forts.
   arenaParts(this.arena,t,add);
   // Snowfall: three depth layers with drift and flutter, wrapped around the camera.
-  const wind=Math.sin(t*.13)*.6;
-  for(let i=0;i<this.quality.snow;i++){const speed=.55+(i%5)*.16,r=4+((i*7.31)%1)*24,ang=i*2.39996,fall=((i*3.13-t*speed)%18+18)%18,drift=(18-fall)*wind*.35+Math.sin(t*1.7+i)*.25;
-   this.add('flake',eye[0]+Math.cos(ang)*r+drift,fall,eye[2]+Math.sin(ang)*r+Math.cos(t*1.3+i)*.2,t*(1+i%3),.75+(i%4)*.22);}
+  // rc.18 Schneesturm: more and faster flakes, slanted by the wind, and a closer fog.
+  const wind=Math.sin(t*.13)*.6,storm=this.storm,sk=storm?.k||0,[wx,wz]=storm?.wind||[0,0],flakes=Math.min(440,Math.round(this.quality.snow*(1+1.6*sk)));
+  if(Math.abs(sk-this.stormFog)>.01){this.stormFog=sk;this.applyFog();}
+  for(let i=0;i<flakes;i++){const speed=(.55+(i%5)*.16)*(1+1.3*sk),r=4+((i*7.31)%1)*24,ang=i*2.39996,fall=((i*3.13-t*speed)%18+18)%18,drift=(18-fall)*wind*.35*(1-sk)+Math.sin(t*1.7+i)*.25,gust=(9-fall)*sk*1.2;
+   this.add('flake',eye[0]+Math.cos(ang)*r+drift+wx*gust,fall,eye[2]+Math.sin(ang)*r+Math.cos(t*1.3+i)*.2+wz*gust,t*(1+i%3),(.75+(i%4)*.22)*(1+.45*sk));}
   if(this.poolMaterial.alpha>.01)for(const [x,z,s] of this.pools)if(Math.hypot(x-eye[0],z-eye[2])<85)this.add('pool',x,.1,z,0,s);
   if(this.haloMaterial.alpha>.01)for(const [x,y,z,s] of this.halos){const d=Math.hypot(x-eye[0],z-eye[2]);if(d<95)this.add('halo',x,y,z,Math.atan2(eye[0]-x,eye[2]-z),s*(1+Math.sin(t*2+x)*.04)*(1+d/90));}
   for(const g of this.groups.values()){g.mesh.isVisible=g.count>0;g.mesh.thinInstanceCount=g.count;if(g.count){if(typeof g.mesh.thinInstancePartialBufferUpdate==='function')g.mesh.thinInstancePartialBufferUpdate('matrix',g.matrices.subarray(0,g.count*16),0);else g.mesh.thinInstanceBufferUpdated('matrix');}}

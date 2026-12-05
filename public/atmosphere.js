@@ -2,6 +2,8 @@
 // glowing light/window split, a softly shaded snow field and footprints.
 // Everything here is decorative; collision and gameplay data stay untouched.
 import {Mesh} from './engine.js';
+import {PANE_COLORS,houseWindows,openWindows,wallFrame,ROOM_DOOR,stallOccluders} from './village.js';
+export {PANE_COLORS};
 import {WORLD,BOUNDS,inside} from './world-layout.js';
 
 const hex=c=>{const n=parseInt(c.replace('#',''),16);return [(n>>16&255)/255,(n>>8&255)/255,(n&255)/255];};
@@ -10,7 +12,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
 // Window panes, lamp heads, tree star and every festive light bulb of the static
 // village. They are rendered unlit (and glowing at night) instead of shaded.
-export const GLOW_COLORS=Object.freeze(['#f9d783','#ffe1a1','#ffe2a0','#ffe0a0','#f9d381','#ffd56d','#fff0a2','#ffe8a0','#fff0ab','#f47d8b','#73d8bf','#8abcf5','#fce096','#e76c58','#80d7bd','#f8e6ab','#e46872','#6dd9af','#ffe7a0','#ed777d','#80dab5','#f5a751']);
+export const GLOW_COLORS=Object.freeze(['#f9d783','#ffe1a1','#ffe2a0','#ffe0a0','#f9d381','#ffd56d','#fff0a2','#ffe8a0','#fff0ab','#f47d8b','#73d8bf','#8abcf5','#fce096','#e76c58','#80d7bd','#f8e6ab','#e46872','#6dd9af','#ffe7a0','#ed777d','#80dab5','#f5a751',...PANE_COLORS]);
 
 // Splits a procedural mesh into the regular part and the triangles whose color is
 // listed. Positions, normals and colors are copied unchanged, so both halves
@@ -23,6 +25,71 @@ export function splitByColors(geometry,colors){
   for(let j=0;j<27;j++)target.a.push(a[i+j]);
  }
  return {rest,glow};
+}
+
+// rc.18: the glow pass only draws what it is given, so lit panes on the far side of a house
+// bloomed through its walls. These boxes sit just inside every closed house (walls and roof)
+// and inside the walls of the open buildings. They write depth only in the main pass and black
+// into the glow pass, so a window glows only where it can be seen.
+export function glowOccluders(inset=.12){
+ const m=new Mesh();
+ for(const [,x,z,w,d,h,,open] of WORLD.buildings){
+  if(open)continue; // workshops and walkable rooms: their wall segments follow below
+  m.box(x,h/2+.05,z,w-2*inset,h-.1,d-2*inset,'#000000');
+  const H=h*.52,hw=w/2-inset,z0=z-d/2+inset,z1=z+d/2-inset,top=h+H-.3;
+  for(const k of [-1,1])m.quad([x+k*hw,h-.05,z0],[x+k*hw,h-.05,z1],[x,top,z1],[x,top,z0],'#000000',[k,1,0]);
+  for(const zz of [z0,z1])m.tri([x-hw,h-.05,zz],[x+hw,h-.05,zz],[x,top,zz],'#000000',[0,0,zz>z?1:-1]);
+ }
+ for(const [wx,wz,ww,dd,hh] of WORLD.walls)m.box(wx,hh/2,wz,Math.max(.02,ww-.1),Math.max(.02,hh-.05),Math.max(.02,dd-.1),'#000000');
+ // rc.18: the market booths hide the lights behind them as well.
+ for(const [x,z,w,d,h,,kind] of WORLD.props)if(kind==='stall')stallOccluders(m,x,z,w,d,h);
+ return m;
+}
+
+// rc.18: warm light that the lit windows throw on the wall around them and on the snow below.
+// Vertex colours fade to black at the outer edge; the renderer adds these meshes onto the scene,
+// so black adds nothing and the light ends softly. Each window gets a ring around its frame
+// and an oval pool on the ground in front of it.
+export const WINDOW_LIGHT=Object.freeze([1,.71,.4]);
+// The outside windows that throw light, with the wall section their light may cover:
+// {win:[x,y,z,alongX,out], W, H, u:[lo,hi], v:[lo,hi], k} (u and v relative to the window centre).
+export function litWindows(){
+ const list=[];
+ for(const b of WORLD.buildings){const [,x,z,w,d,h,,open]=b;
+  if(open!==true)for(const win of houseWindows(x,z,w,d)){const [wx,wy,,alongX,out]=win,half=alongX?w/2:d/2,off=alongX?(wx-x)*out:0,u=[-half-off+.08,half-off-.08];
+   // A walkable room has an open doorway in the front wall: the light stops at its frame.
+   if(open==='room'&&alongX&&out>0){if(wx<x)u[1]=Math.min(u[1],x-ROOM_DOOR/2-.12-wx);else u[0]=Math.max(u[0],x+ROOM_DOOR/2+.12-wx);}
+   list.push({win,W:.925,H:.95,u,v:[.75-wy,h-.1-wy],k:1});}
+  // Bakery and factory: the three windows beside the doorway on each side of the front facade.
+  else for(const [wx,wy,wz,alongX,out,W,H] of openWindows(b))if(alongX&&wz>z){const lo=(wx>x?x+3.05:x-w/2+.08)-wx,hi=(wx>x?x+w/2-.08:x-3.05)-wx;
+   list.push({win:[wx,wy,wz,alongX,out],W,H,u:[lo,hi],v:[.3-wy,4.9-wy],k:.7});}
+ }
+ return list;
+}
+export function windowLight(){
+ const wall=new Mesh(),ground=new Mesh();
+ const tri=(m,n,s,...pts)=>{for(const [p,k] of pts)m.a.push(p[0],p[1],p[2],n[0],n[1],n[2],...WINDOW_LIGHT.map(v=>v*k*s));};
+ // Rings beyond the frame: [extra half size, brightness].
+ const rings=[[.18,.46],[.5,.22],[.93,.07],[1.53,0]],corner=[[-1,-1],[1,-1],[1,1],[-1,1]];
+ for(const {win:[wx,wy,wz,alongX,out],W,H,u,v,k:s} of litWindows()){
+  const {P,n}=wallFrame(wx,wy,wz,alongX,out);
+  // The ring stays on its own wall: cut at the corners, at the plinth and under the eaves.
+  const at=(sx,sy,e,k)=>[P(Math.min(u[1],Math.max(u[0],sx*(W+e))),Math.min(v[1],Math.max(v[0],sy*(H+e))),.125),k];
+  for(let r=0;r<rings.length-1;r++){const [e,k]=rings[r],[E,K]=rings[r+1];
+   for(let i=0;i<4;i++){const [s0,t0]=corner[i],[s1,t1]=corner[(i+1)%4];
+    const p0=at(s0,t0,e,k),p1=at(s1,t1,e,k),p2=at(s1,t1,E,K),p3=at(s0,t0,E,K);
+    tri(wall,n,s,p0,p2,p1);tri(wall,n,s,p0,p3,p2);}}
+  // Ground pool: an oval, wider along the wall, centred 1.7 m out from the facade. In a narrow
+  // alley it shrinks so that it ends before the neighbouring wall.
+  let reach=3.3;for(let t=.2;t<=3.3;t+=.1)if([-1.2,0,1.2].some(du=>WORLD.buildings.some(([,x,z,w,d])=>{const [px,,pz]=P(du,0,t);return Math.abs(px-x)<w/2+.1&&Math.abs(pz-z)<d/2+.1;}))){reach=t-.1;break;}
+  const [gx,,gz]=P(0,0,reach*.515),seg=14,f=reach/3.3,bands=[[0,.85],[.45*f,.55],[.9*f,.22],[1.6*f,0]],up=[0,1,0];
+  const on=(a,r)=>{const du=Math.cos(a)*r/f*1.45*Math.max(f,.7),o=Math.sin(a)*r;return alongX?[gx+du*out,.1,gz+o*out]:[gx+o*out,.1,gz-du*out];};
+  for(let i=0;i<seg;i++){const a0=i*Math.PI*2/seg,a1=(i+1)*Math.PI*2/seg;
+   for(let j=0;j<bands.length-1;j++){const [r0,k0]=bands[j],[r1,k1]=bands[j+1];
+    if(r0===0)tri(ground,up,s,[on(a0,0),k0],[on(a1,r1),k1],[on(a0,r1),k1]);
+    else{tri(ground,up,s,[on(a0,r0),k0],[on(a1,r1),k1],[on(a0,r1),k1]);tri(ground,up,s,[on(a0,r0),k0],[on(a1,r0),k0],[on(a1,r1),k1]);}}}
+ }
+ return {wall,ground};
 }
 
 // Weather palettes. Sky: zenith, upper, horizon, below-horizon colors.
@@ -39,11 +106,12 @@ export function palette(weather){return SKY[weather]||SKY.twilight;}
 
 // rc.10: festive bulbs read as pastel once they glow. Strongly coloured triangles get
 // more saturation (luminance kept), warm-white windows and bulbs stay as they are.
-export function vivid(geometry,boost=1.7){
- const a=geometry.a;
+// rc.18: colours in skip (the amber window panes) keep their exact tone.
+export function vivid(geometry,boost=1.7,skip=[]){
+ const a=geometry.a,keep=skip.map(hex);
  for(let i=0;i<a.length;i+=9){
   const r=a[i+6],g=a[i+7],b=a[i+8],max=Math.max(r,g,b),min=Math.min(r,g,b);
-  if(max<=0||(max-min)/max<.4)continue;
+  if(max<=0||(max-min)/max<.4||keep.some(c=>Math.abs(c[0]-r)<.002&&Math.abs(c[1]-g)<.002&&Math.abs(c[2]-b)<.002))continue;
   const l=r*.299+g*.587+b*.114;
   a[i+6]=clamp(l+(r-l)*boost,0,1);a[i+7]=clamp(l+(g-l)*boost,0,1);a[i+8]=clamp(l+(b-l)*boost,0,1);
  }
@@ -127,6 +195,24 @@ export function breathPuffs(actors,t,eye,limit=60){
   for(let i=0;i<3&&out.length<limit;i++){
    const q=k-i*.13;if(q<0)continue;const d=.45+q*.6+i*.04;
    out.push({x:p.x+fx*d,y:mouth+q*.2+i*.02,z:p.z+fz*d,scale:(.3+q*.95)*(1-q*.6)});
+  }
+ }
+ return out;
+}
+
+// rc.18: chimney smoke. Every chimney (village.js) lets a puff rise every second; puffs grow,
+// drift with the wind and shrink away at the end of their life.
+export const SMOKE_LIFE=6, SMOKE_PUFFS=8, SMOKE_RANGE=110;
+export function chimneyTops(){
+ return WORLD.buildings.map(([,x,z,w,d,h,,open])=>open===true?[x+w*.29,h+.8+3.8+.42,z-d*.2]:[x+w*.28,h+.4+3.4+.36,z-d*.22]);
+}
+export function smokePuffs(t,eye,tops=chimneyTops(),limit=80){
+ const out=[];
+ for(const [i,[x,y,z]] of tops.entries()){
+  if(Math.hypot(x-eye[0],z-eye[2])>SMOKE_RANGE)continue;
+  for(let k=0;k<SMOKE_PUFFS&&out.length<limit;k++){
+   const a=((t+i*.83+k*SMOKE_LIFE/SMOKE_PUFFS)%SMOKE_LIFE)/SMOKE_LIFE,wob=Math.sin(t*.7+k*1.9+i)*.18*a;
+   out.push({x:x+a*a*2.2+wob,y:y+a*3.4,z:z-a*.9+wob*.5,scale:(.32+a*1.25)*Math.min(1,(1-a)*4,a*12+.2)});
   }
  }
  return out;

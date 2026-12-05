@@ -55,7 +55,9 @@ export function sledParts(p,t,add){
  const h=p.heading??p.a??0,g=p.ground||0,pitch=sledPitch(p.x,p.z,h);
  add('rodel:shadow',partMatrix(p.x,g+.06,p.z,h,0,0,1));
  add('rodel:sled',partMatrix(p.x,g+p.y,p.z,h,pitch,0,1));
- avatarParts({...p,y:p.y+SLED_SEAT,a:h,seat:'sled',tilt:pitch,item:'',toy:'',moving:false,animation:p.animation},t,add);
+ // rc.18 Doppelsitzer: with a passenger behind, the driver sits further forward (riderShift).
+ const f=p.riderShift||0;
+ avatarParts({...p,x:p.x+Math.sin(h)*f,z:p.z+Math.cos(h)*f,y:p.y+SLED_SEAT-Math.sin(pitch)*f,a:h,seat:'sled',tilt:pitch,item:'',toy:'',moving:false,animation:p.animation},t,add);
 }
 // The hill as one static, smoothly shaded snow mesh (vertex normals from the slope): a packed
 // run down the middle, slightly bluer flanks, the rim sunk a little into the ground.

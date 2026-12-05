@@ -9,7 +9,8 @@ export const angleDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 // Low obstacles (rc.8), same rule as server.py: benches and fences can be jumped over and
 // stood on once the feet reach their top; fences need a high jump (extra clearance).
 // rc.12: the steps of the award podium work like benches.
-export const JUMPABLE=Object.freeze({bench:0,fence:.1,podium:0});
+// rc.18: the benches facing the fireplace in the Wichtelstube ('benchSouth') too.
+export const JUMPABLE=Object.freeze({bench:0,benchSouth:0,fence:.1,podium:0});
 export const OBSTACLE_TOPS=Object.freeze(OBSTACLES.map(([ox,oz,hx,hz])=>{const q=WORLD.props.find(q=>q[6] in JUMPABLE&&Math.abs(q[0]-ox)<1e-6&&Math.abs(q[1]-oz)<1e-6&&Math.abs(q[2]/2-hx)<1e-6&&Math.abs(q[3]/2-hz)<1e-6);return q?q[4]+JUMPABLE[q[6]]:Infinity;}));
 const LOWEST_TOP=Math.min(...OBSTACLE_TOPS);
 export function solid(y=0){return y<LOWEST_TOP?OBSTACLES:OBSTACLES.filter((o,i)=>y<OBSTACLE_TOPS[i]);}
@@ -53,7 +54,8 @@ export function predict(p,input,dt,now,rtt,speedScale=1,ice=false,sleigh=null){
  let vx=input.x*speed,vz=input.z*speed;
  // rc.17: {free:true} is a free sled in lobby and preparation (rodel.js), otherwise the race.
  if(sleigh)[vx,vz]=sleigh.free?sledVelocity(p,input,dt,speedScale):sleighVelocity(p,input,dt,speedScale,sleigh);
- else if(ice){const a=1-Math.exp(-dt*2.7);p.slideX=(p.slideX||0)+(vx-(p.slideX||0))*a;p.slideZ=(p.slideZ||0)+(vz-(p.slideZ||0))*a;vx=p.slideX;vz=p.slideZ;}else{p.slideX=vx;p.slideZ=vz;}
+ // rc.18: a number is the grip of an ice patch on the paths (gaudi.js), true the ice rink's 2.7.
+ else if(ice){const a=1-Math.exp(-dt*(typeof ice==='number'?ice:2.7));p.slideX=(p.slideX||0)+(vx-(p.slideX||0))*a;p.slideZ=(p.slideZ||0)+(vz-(p.slideZ||0))*a;vx=p.slideX;vz=p.slideZ;}else{p.slideX=vx;p.slideZ=vz;}
  // Advance the local avatar immediately, then gently correct toward a bounded
  // estimate of server position. This is continuous-input prediction, not exact replay.
  // Feet height for low obstacles: the higher of the smoothed and the latest server height.

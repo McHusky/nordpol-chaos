@@ -5,8 +5,10 @@ import {Mesh,worldRoofs} from '../public/engine.js';
 import {WORLD} from '../public/world-layout.js';
 import {GLOW_COLORS,splitByColors} from '../public/atmosphere.js';
 import {mix,hash,house,openRoof,openFacade,shingleRoof,wreath,icon,hangingSign} from '../public/village.js';
-const closed=WORLD.buildings.filter(b=>!b[7]),open=WORLD.buildings.filter(b=>b[7]);
-const build=b=>{const [key,x,z,w,d,h,c]=b,m=new Mesh();house(m,x,z,w,d,h,c,'#9a4a45',key);return m;};
+// rc.18: the houses are the closed ones and the two walkable rooms (flag 'room'); the workshops
+// (flag true) are the open buildings.
+const closed=WORLD.buildings.filter(b=>b[7]!==true),open=WORLD.buildings.filter(b=>b[7]===true);
+const build=b=>{const [key,x,z,w,d,h,c,flag]=b,m=new Mesh();house(m,x,z,w,d,h,c,'#9a4a45',key,flag==='room');return m;};
 test('helpers are deterministic',()=>{
  assert.equal(mix('#000000','#ffffff',.5),'#808080');assert.equal(mix('#a04f4e','#a04f4e',.3),'#a04f4e');
  for(let i=0;i<50;i++){const v=hash(i*.7,i);assert.ok(v>=0&&v<1);assert.equal(v,hash(i*.7,i));}
@@ -38,7 +40,8 @@ test('signs, icons and wreaths are finite',()=>{
  const w=new Mesh();wreath(w,0,2,0);assert.ok(w.a.length>0&&w.a.every(Number.isFinite));
 });
 test('workshop and bakery get shingled roofs and dressed facades',()=>{
- assert.equal(open.length,2);const roofs=worldRoofs();assert.equal(roofs.length,2);
- for(const [,g] of roofs){assert.ok(g.a.every(Number.isFinite));assert.ok(g.a.length/27>1500);}
+ // rc.18: plus the roofs of the two walkable rooms (hidden while someone is inside).
+ assert.equal(open.length,2);const roofs=worldRoofs();assert.equal(roofs.length,4);assert.deepEqual(roofs.map(([b])=>b[7]),[true,true,'room','room']);
+ for(const [b,g] of roofs){assert.ok(g.a.every(Number.isFinite));assert.ok(g.a.length/27>(b[7]===true?1500:1000));}
  for(const b of open){const r=new Mesh(),f=new Mesh();openRoof(r,b);openFacade(f,b);assert.ok(r.a.every(Number.isFinite)&&f.a.every(Number.isFinite));assert.ok(f.a.length>0);}
 });

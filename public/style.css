@@ -39,6 +39,18 @@ body[data-renderer="Babylon.js"] #krampus:not([hidden]){animation:krampus-flash 
 /* rc.9: teams and the roaming Krampus */
 #teamBar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-bottom:10px;padding-bottom:9px;border-bottom:1px solid #fff2}#teamBar .eyebrow{grid-column:1/-1}#teamBar .team-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px;white-space:nowrap;align-items:center;font-size:11px;padding:3px 4px;border-radius:7px;border-left:3px solid var(--team,#fff)}
 #teamBar .team-row span{overflow:hidden;text-overflow:ellipsis}#teamBar .team-row.mine{background:#ffffff1f;font-weight:800;color:#fff3cf;box-shadow:inset 0 0 0 1px var(--team,#fff)}#teamBar .team-row b{color:#f8d178;font-variant-numeric:tabular-nums}#resultTeams{white-space:pre-line;text-align:left;font-size:13px;line-height:1.6;margin:0 0 12px;padding:9px 12px;border-radius:9px;background:#ffffff10;color:#fff3cf}#krampusBar{position:absolute;top:128px;left:50%;transform:translateX(-50%);background:#5d1f1dd9;border:1px solid #e0786a;border-radius:10px;padding:6px 12px;font-size:12px;font-weight:800;color:#ffe2d6;white-space:nowrap}@media(max-width:850px){#krampusBar{top:114px;font-size:11px}}.mission.stretch{border-color:#ff9a4d;box-shadow:0 0 0 2px #ff9a4d66,0 0 22px #ff7a3a77}.mission.stretch>span{color:#ffb27a}
+/* rc.18 Bonus-Ereignisse: banner under the round panel (Krampus only roams outside disciplines), golden mission panel, screen glow. */
+#bonusBar{position:absolute;top:128px;left:50%;transform:translateX(-50%);border-radius:10px;padding:6px 14px;font-size:13px;font-weight:800;white-space:nowrap;background:#1d3550e0;border:1px solid #9fd0f0;color:#eaf6ff;box-shadow:0 0 18px #0006}
+#bonusBar[data-kind=golden]{background:#5a4210e8;border-color:#ffd45b;color:#fff3c4;box-shadow:0 0 0 2px #ffd45b55,0 0 24px #ffc23a88;animation:bonusPulse 1.6s ease-in-out infinite}
+#bonusBar[data-kind=santa]{background:#5d1f26e8;border-color:#ff9aa4;color:#ffe9ec}
+@keyframes bonusPulse{50%{box-shadow:0 0 0 3px #ffd45b88,0 0 34px #ffc23acc}}
+@media(max-width:850px){#bonusBar{top:114px;font-size:11px;white-space:normal;max-width:88vw;text-align:center}}
+.mission.golden{border-color:#ffd45b;box-shadow:0 0 0 2px #ffd45b66,0 0 22px #ffc23a77}.mission.golden>span{color:#ffe08a}
+#bonusGlow{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity 1.2s;z-index:0}
+#bonusGlow[data-kind=golden]{opacity:1;background:radial-gradient(ellipse at center,transparent 58%,#ffc23a2e 82%,#ffb3004d 100%);animation:glowPulse 2.4s ease-in-out infinite}
+#bonusGlow[data-kind=storm]{opacity:1;background:radial-gradient(ellipse at center,transparent 45%,#e8f4ff33 75%,#f4faff73 100%)}
+@keyframes glowPulse{50%{opacity:.65}}
+@media(prefers-reduced-motion:reduce){#bonusBar[data-kind=golden],#bonusGlow[data-kind=golden]{animation:none}}
 
 /* ───────────────────────── rc.10 Look & Feel ─────────────────────────
    One design language for every surface: two rounded open-source fonts (OFL-1.1, served
