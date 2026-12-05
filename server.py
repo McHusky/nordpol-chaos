@@ -236,6 +236,8 @@ OVENS=('oven','oven2','oven3'); TOPPINGS=tuple(BAKERY['toppings']); COUNTERS=('c
 PAPERS=FACTORY['papers']; REPAIRS=('repair','repair2')
 # rc.14 Lichterbaum & Schneeballkönig: light stages and top star, targets and the snow king.
 TREEFEST=WORLD['treefest']; SNOWFIGHT=WORLD['snowfight']; POWERUPS=SNOWFIGHT['powerups']; CASTLE=SNOWFIGHT['castle']
+# rc.18 Bonus-Ereignisse (Goldene Minute, Schneesturm, Bescherung): seconds scale with the round length.
+BONUS=WORLD['bonus']; BONUS_KINDS=('golden','storm','santa'); BONUS_SCALE=ROUND/300.
 # rc.15 Eisbahn, Schatzkarte & Hürdenlauf: bollards, comets and star chains on the ice,
 # treasure chests with clues, hurdles and lap times in the run. Numbers in world-layout.json;
 # the formulas below are mirrored in public/parcours.js.
@@ -605,6 +607,7 @@ class Room:
   self.last_group_dance=-100.; self.cannon_at=-100.; self.cannon_aim=0.
   # rc.18 Schneeballschlacht 2.0: [id, x, z, kind, born] on the snow, the castle holder.
   self.powerups=[]; self.powerup_seq=0; self.next_powerup=0.; self.castle_team=''; self.castle_since=0.; self.castle_next=0.
+  self.bonus=None; self.bonus_gifts=[]; self.bonus_seq=0
  @property
  def started(self):
   return None if self._started_us is None else self._started_us/CLOCK_SCALE
@@ -811,7 +814,7 @@ class Room:
   self._started_us=None; self.phase='lobby'; self.round=-1; self.last_awarded=-1; self.game='tree'; self.projectiles=[]; self.stars=[]; self.last_result=[]; self.paused_at=None; self.quiz_index=-1; self.history=[]; self.final_results=[]; self.schedule=[]; self.quiz_seen=set(); self.quiz_perm={}; self.weather='twilight'; self.modifier='normal'; self.ornaments=[]; self.belt_items=[]; self.tree_count=0; self.tree_decorations=[]; self.seed_props()
   self.estimate_seen=set(); self.quiz_estimate=None; self.estimate_done=False; self.estimate_result=None; self.reset_forts()
   self.players={k:p for k,p in self.players.items() if p.online}
-  self.seed_toys(); self.clear_chaos(); self.stretch=False; self.teams=[]; self.team_points={}; self.team_round=[]; self.final_teams=[]; self.clear_nordwiese()
+  self.seed_toys(); self.clear_chaos(); self.stretch=False; self.teams=[]; self.team_points={}; self.team_round=[]; self.final_teams=[]; self.clear_nordwiese(); self.bonus=None; self.bonus_gifts=[]
   self.ceremony_at=None; self.ceremony_done=set(); self.podium=[]; self.honours=[]; self.final_awards=[]; self.ratings={}; self.snowmen=[]
   for p in self.players.values():
    p.stats={}; p.ball=0.; p.lap_at=None; p.chain=0; p.run_at=None; p.run_best=0.; p.hurdle_mark={}
@@ -866,6 +869,10 @@ class Room:
   for q in self.chests: q[5]+=shift
   self.hurdles_down={i:d+shift for i,d in self.hurdles_down.items()}
   self.fort_down={i:d+shift for i,d in self.fort_down.items()}  # rc.16: collapsed blocks keep their time
+  if self.bonus:  # rc.18: the bonus event, Santa's flight and his gifts keep their time
+   for k in ('at','until'): self.bonus[k]+=shift
+   if self.bonus['kind']=='santa' and self.santa_flight is not None: self.santa_flight+=shift
+  for g in self.bonus_gifts: g[4]+=shift; g[5]+=shift
   self.emit('Weiter geht es!'); return True
  def stop(self,t):
   if self.phase in ('lobby','final'): return
@@ -1011,7 +1018,7 @@ class Room:
    self.clear_nordwiese(); self.snowmen=[]; self.trays=[]; self.orders=[]
    self.tree_stage=0; self.tree_helpers=set(); self.top_star=None; self.targets=[]; self.snow_king=None
    self.comets=[]; self.chests=[]; self.hurdles_down={}; self.run_record=None
-   self.quiz_estimate=None; self.estimate_done=False; self.estimate_result=None; self.reset_forts()
+   self.quiz_estimate=None; self.estimate_done=False; self.estimate_result=None; self.reset_forts(); self.bonus=None; self.bonus_gifts=[]
    for p in self.players.values(): p.chain=0; p.run_at=None; p.run_best=0.; p.hurdle_mark={}
    for p in self.players.values(): p.raw=0; p.ball=0.; p.item=''; p.work=0.; p.work_station=''; p.slide_x=p.slide_z=0.; p.checkpoint=0; p.answered=-1; p.answer=-1
   phase='free' if inside_us<FREE_US else 'contest' if inside_us<CONTEST_END_US else 'results'
@@ -1028,6 +1035,7 @@ class Room:
     self.projectiles=[]
     if self.game=='tree': self.seed_ornaments(); self.tree_stage=0; self.tree_helpers=set(); self.top_star=None
     if self.game=='snowballs': self.targets=[]; self.snow_king=None; self.reset_forts(); self.fill_targets(t); self.reset_snowfight(t)
+    self.schedule_bonus(t)
     if self.game=='gifts': self.seed_belts()
     if self.game in ('cookies','gifts'): self.orders=[]; self.fill_orders()
     online=sum(p.online for p in self.players.values())
@@ -1042,7 +1050,7 @@ class Room:
     # After clear_chaos() (it empties the sounds, the bell must stay) and before award(): the estimate counts for this round.
     if self.game=='quiz': self.resolve_estimate(t)
     self.award(); self.projectiles=[]; self.stars=[]; self.ornaments=[]; self.belt_items=[]; self.tosses=[]; self.trays=[]; self.targets=[]; self.snow_king=None
-    self.comets=[]; self.chests=[]; self.hurdles_down={}; self.reset_forts(); self.reset_snowfight(t)
+    self.comets=[]; self.chests=[]; self.hurdles_down={}; self.reset_forts(); self.reset_snowfight(t); self.end_bonus(t,quiet=True)
     if self.top_star and not self.top_star.get('placed'): self.top_star=None
     for p in self.players.values():
      p.work=0.; p.work_station=''
@@ -1224,6 +1232,66 @@ class Room:
    self.castle_team=holder; self.castle_since=t
    if holder: self.emit(f'🏰 {TEAM_NAMES[holder]} erobern die Burg!'); self.sound('castle',cx,cz,t)
   for p in inside.get(holder,[]): self.gain(p,CASTLE['points']); p.count('castle')
+ # rc.18 Bonus-Ereignisse ------------------------------------------------------
+ def schedule_bonus(self,t):
+  # At most one event per discipline, starting in its middle and ending before the final stretch.
+  self.bonus=None; self.bonus_gifts=[]
+  kinds=[k for k in BONUS_KINDS if self.game in BONUS[k]['games']]
+  if not kinds or random.random()>=BONUS['chance']: return
+  kind=random.choice(kinds); lo,hi=BONUS['window']; span=(CONTEST_END_US-STRETCH_US-FREE_US)/CLOCK_SCALE
+  self.start_bonus(kind,t+random.uniform(lo,hi)*span)
+ def start_bonus(self,kind,at):
+  self.bonus={'kind':kind,'at':at,'until':at+self.bonus_seconds(kind),'started':False,'wind':random.uniform(0,math.tau)}; self.bonus_gifts=[]
+ def bonus_seconds(self,kind):
+  if kind=='santa': return BONUS['santa']['drop'][1]+BONUS['santa']['fall']+max(8.,BONUS['santa']['life']*BONUS_SCALE)
+  return max(5.,BONUS[kind]['seconds']*BONUS_SCALE)
+ def bonus_on(self,kind):
+  b=self.bonus; return bool(b and b['started'] and b['kind']==kind and self.phase=='contest')
+ def wind(self):
+  # The storm's push on snowballs (m/s²), or None.
+  if not self.bonus_on('storm'): return None
+  w=self.bonus['wind']; return (math.sin(w)*BONUS['storm']['wind'],math.cos(w)*BONUS['storm']['wind'])
+ def end_bonus(self,t,quiet=False):
+  b=self.bonus; self.bonus=None; self.bonus_gifts=[]
+  if quiet or not b or not b['started']: return
+  if b['kind']=='golden': self.emit('Die Goldene Minute ist vorbei – ab jetzt zählt wieder alles einfach.')
+  elif b['kind']=='storm': self.emit('Der Schneesturm legt sich.')
+ def santa_gifts(self,t):
+  # Gifts leave the sleigh along its path over the plaza and land a little to the side of it.
+  S=BONUS['santa']; F=BONUS['flight']; online=sum(p.online for p in self.players.values())
+  n=clamp(S['gifts'][0]+online//S['perPlayers'],S['gifts'][0],S['gifts'][1]); gifts=[]
+  for i in range(n):
+   age=S['drop'][0]+(S['drop'][1]-S['drop'][0])*(i+.5)/n+random.uniform(-.1,.1); k=age-F['drop']
+   fx,fz=F['dir'][0]*F['speed']*k,F['z']+F['dir'][1]*F['speed']*k
+   for tries in range(12):
+    side=random.uniform(-S['scatter'],S['scatter'])*(1-tries/12); x,z=fx-F['dir'][1]*side,fz+F['dir'][0]*side
+    if BOUNDS[0]+2<x<BOUNDS[1]-2 and BOUNDS[2]+2<z<BOUNDS[3]-2 and not blocked(x,z,.7) and not indoors(x,z) and all((x-g[1])**2+(z-g[2])**2>4. for g in gifts): break
+   else: continue
+   self.bonus_seq+=1; gifts.append([self.bonus_seq,round(x,2),round(z,2),'gold' if random.random()<S['gold'] else 'gift',t+age,t+age+S['fall']])
+  return gifts
+ def bonus_tick(self,t):
+  b=self.bonus
+  if not b or t<b['at']: return
+  if not b['started']:
+   b['started']=True
+   if b['kind']=='golden': self.emit(f'✨ Goldene Minute! {round(b["until"]-b["at"])} Sekunden lang zählen alle Punkte doppelt.'); self.sound('golden',0,8,t)
+   elif b['kind']=='storm': self.emit('🌨️ Schneesturm! Der Wind treibt die Schneebälle ab.'); self.sound('storm',0,8,t)
+   else:
+    self.santa_flight=t; self.santa_for=None; self.bonus_gifts=self.santa_gifts(t); self.sound('jingle',0,40,t)
+    self.emit('🎅 Bescherung! Der Weihnachtsmann wirft Geschenke über dem Dorfplatz ab – schnapp sie dir!')
+  if t>=b['until']: self.end_bonus(t); return
+  if b['kind']!='santa' or not self.bonus_gifts: return
+  S=BONUS['santa']; reach=S['reach']**2
+  for p in self.players.values():
+   if not p.online or t<p.knock_until or p.y>1.2 or p.seat: continue
+   g=next((g for g in self.bonus_gifts if t>=g[5] and (p.x-g[1])**2+(p.z-g[2])**2<=reach),None)
+   if g is None: continue
+   self.bonus_gifts.remove(g); self.gain(p,S['points'][g[3]]); p.count('santa')
+   self.burst(g[1],g[2],t,self.sound('present',g[1],g[2],t,p.id))
+ def bonus_data(self,t):
+  b=self.bonus
+  if not b or not b['started'] or self.phase!='contest': return None
+  return [b['kind'],round(max(0.,b['until']-t),1),round(b['wind'],2)]
  def update_king(self,t):
   # The crown goes to the online player with the most discipline points (at least `king`);
   # on a tie the current king keeps it.
@@ -1540,7 +1608,7 @@ class Room:
      self.gain(p,self.ice_points(p,t,ICERINK['star']) if g=='ice' else TREASURE['star']); p.count('stars'); self.stars[i]=self.new_star(s[0]) if g=='ice' else self.new_hunt(s[0]); break
  def gain(self,p,points,double=None):
   # `double` overrides the final stretch, e.g. for the estimate that is scored after the whistle.
-  p.raw+=points*(2 if (self.stretch if double is None else double) else 1)
+  p.raw+=points*(2 if ((self.stretch or self.bonus_on('golden')) if double is None else double) else 1)
  def buffed(self,p,kind,t): return p.buff==kind and t<p.buff_until and self.chaos_allowed()
  def ring_bell(self,p,t):
   if not self.chaos_allowed(): return False
@@ -1849,12 +1917,13 @@ class Room:
   cells={}
   for p in self.players.values():
    if p.online: cells.setdefault((math.floor(p.x/3),math.floor(p.z/3)),[]).append(p)
-  keep=[]
+  keep=[]; wind=self.wind()
   for s in self.projectiles:
    # Use substeps so shots cannot tunnel through nearby targets.
    hit=False
    for _ in range(2):
     h=dt/2; oldx,oldz=s[2],s[3]; s[2]+=s[5]*h; s[3]+=s[6]*h; s[7]-=h; s[9]+=h; s[4]=max(.3,s[4]-.5*h)
+    if wind: s[5]+=wind[0]*h; s[6]+=wind[1]*h  # rc.18 Schneesturm
     if not (BOUNDS[0]<=s[2]<=BOUNDS[1] and BOUNDS[2]<=s[3]<=BOUNDS[3]) or s[7]<=0: hit=True; break
     if not clear_line(oldx,oldz,s[2],s[3]): hit=True; break
     k=self.krampus
@@ -1892,6 +1961,7 @@ class Room:
     self.effects.append([s[0],round(s[2],2),round(s[3],2),t]); self.effects=self.effects[-20:]
   self.projectiles=keep
   if self.phase=='contest' and self.game=='snowballs': self.targets_tick(t); self.update_king(t); self.forts_tick(t); self.powerups_tick(t); self.castle_tick(t)
+  if self.phase=='contest': self.bonus_tick(t)
   if self.phase=='contest' and self.game=='tree': self.star_tick()
   if self.phase=='contest' and self.game=='ice': self.comets_tick(t,dt)
   if self.phase=='contest' and self.game=='hunt': self.fill_chests(t)  # late joiners get more chests
@@ -1948,7 +2018,8 @@ class Room:
    'cannon':[round(self.cannon_aim,2),round(min(99.,t-self.cannon_at),2)] if self.chaos_allowed() else None,
    # rc.18 Schneeballschlacht 2.0: power-ups on the snow and the castle [holder, seconds held] (teams).
    'powerups':[q[:4] for q in self.powerups] if self.phase=='contest' and self.game=='snowballs' else [],
-   'castle':[self.castle_team,round(t-self.castle_since,1)] if self.phase=='contest' and self.game=='snowballs' and self.teams else None}
+   'castle':[self.castle_team,round(t-self.castle_since,1)] if self.phase=='contest' and self.game=='snowballs' and self.teams else None,
+   'bonus':self.bonus_data(t),'bonusGifts':[[g[0],g[1],g[2],g[3],round(t-g[4],2)] for g in self.bonus_gifts if t>=g[4]] if self.phase=='contest' else []}
 
 async def send(ws,obj):
  if not ws.closed: await ws.send_str(json.dumps(obj,separators=(',',':'),ensure_ascii=False))

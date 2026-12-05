@@ -18,6 +18,7 @@ import {arenaMeshes,arenaParts} from './arena.js';
 import {rodelMeshes,sledParts,hillHeight} from './rodel.js';
 import {gaudiMeshes,cannonParts,passengerParts} from './gaudi.js';
 import {snowfightMeshes,snowfightParts,GIANT_SCALE} from './snowfight.js';
+import {bonusMeshes,bonusParts} from './bonus.js';
 // rc.12: trophies after the award ceremony, the snowman decoration from Herr Frost.
 const ITEMS=['gift','toy','ornament','cookie','dough','snow','deko','trophy1','trophy2','trophy3',...['red','blue','gold'].map(c=>'ornament-'+c)];
 // rc.13: carried bakery and workshop items (dough, trays of cookies, toys, wrapped gifts).
@@ -109,6 +110,7 @@ export class BabylonRenderer {
   for(const [key,g] of rodelMeshes())this.batch(key,g);
   for(const [key,g] of gaudiMeshes())this.batch(key,g);this.gaudi=null;
   for(const [key,g] of snowfightMeshes())this.batch(key,g);this.snowfight=null;
+  for(const [key,g] of bonusMeshes())this.batch(key,g);this.bonus=null;this.storm=null;this.stormFog=0;
   const shadow=this.groups.get('elf:shadow').mesh,positions=shadow.getVerticesData(B.VertexBuffer.PositionKind),colors=shadow.getVerticesData(B.VertexBuffer.ColorKind);
   for(let i=0;i<positions.length/3;i++){const x=positions[i*3],z=positions[i*3+2],a=Math.max(0,1-Math.hypot(x/.57,z/.45));colors[i*4]=.13;colors[i*4+1]=.20;colors[i*4+2]=.29;colors[i*4+3]=a*.42;}
   shadow.setVerticesData(B.VertexBuffer.ColorKind,colors);shadow.hasVertexAlpha=true;const sm=this.contactShadow=new B.StandardMaterial('contact shadow',this.scene);sm.disableLighting=true;sm.diffuseColor=new B.Color3(1,1,1);sm.transparencyMode=B.Material.MATERIAL_ALPHABLEND;sm.backFaceCulling=false;shadow.material=sm;
@@ -242,7 +244,7 @@ export class BabylonRenderer {
   if(this.contactShadow)this.contactShadow.alpha=size?.55:1;
   this.applyFog();
  }
- applyFog(){const p=palette(this.weather),low=this.qualityName==='low';this.scene.fogStart=p.fogStart*(low?.8:1);this.scene.fogEnd=p.fogEnd*(low?.72:1);}
+ applyFog(){const p=palette(this.weather),low=this.qualityName==='low',k=this.stormFog||0;this.scene.fogStart=p.fogStart*(low?.8:1)*(1-.75*k);this.scene.fogEnd=p.fogEnd*(low?.72:1)*(1-.55*k);}
  setWeather(weather){if(this.weather===weather&&this.domeReady)return;this.weather=weather;this.domeReady=true;const B=this.B,p=palette(weather);
   const fog=C3(B,p.fog);this.scene.clearColor=new B.Color4(fog.r,fog.g,fog.b,1);this.scene.fogColor=fog;this.applyFog();
   this.sky.intensity=p.hemi;this.sky.groundColor=C3(B,p.ground);this.sky.diffuse=C3(B,p.hemiColor);
@@ -325,15 +327,17 @@ export class BabylonRenderer {
    if(fe.rolling)for(const p of list)if(p.ball>0&&Math.hypot(p.x-eye[0],p.z-eye[2])<85)add('snow:ball',rolledBallMatrix(p,p.ball,p.roll||0));
    if(Number.isFinite(fe.fireworks))fireworks(fe.fireworks,(c,x,y,z,s)=>this.add('spark:'+c,x,y,z,0,s));}
   // rc.14: light stages and top star at the tree, pop-up targets and the snow king's crown.
-  plazaParts(this.plaza,t,add);cannonParts(this.gaudi,add);snowfightParts(this.snowfight,t,add);
+  plazaParts(this.plaza,t,add);cannonParts(this.gaudi,add);snowfightParts(this.snowfight,t,add);bonusParts(this.bonus,t,add);
   // rc.15: snow bollards and comets on the ice, treasure chests and light beams, hurdles.
   parcoursParts(this.parcours,t,add);
   // rc.16: the number line in the quiz with the own guess and the answer, snow forts.
   arenaParts(this.arena,t,add);
   // Snowfall: three depth layers with drift and flutter, wrapped around the camera.
-  const wind=Math.sin(t*.13)*.6;
-  for(let i=0;i<this.quality.snow;i++){const speed=.55+(i%5)*.16,r=4+((i*7.31)%1)*24,ang=i*2.39996,fall=((i*3.13-t*speed)%18+18)%18,drift=(18-fall)*wind*.35+Math.sin(t*1.7+i)*.25;
-   this.add('flake',eye[0]+Math.cos(ang)*r+drift,fall,eye[2]+Math.sin(ang)*r+Math.cos(t*1.3+i)*.2,t*(1+i%3),.75+(i%4)*.22);}
+  // rc.18 Schneesturm: more and faster flakes, slanted by the wind, and a closer fog.
+  const wind=Math.sin(t*.13)*.6,storm=this.storm,sk=storm?.k||0,[wx,wz]=storm?.wind||[0,0],flakes=Math.min(440,Math.round(this.quality.snow*(1+1.6*sk)));
+  if(Math.abs(sk-this.stormFog)>.01){this.stormFog=sk;this.applyFog();}
+  for(let i=0;i<flakes;i++){const speed=(.55+(i%5)*.16)*(1+1.3*sk),r=4+((i*7.31)%1)*24,ang=i*2.39996,fall=((i*3.13-t*speed)%18+18)%18,drift=(18-fall)*wind*.35*(1-sk)+Math.sin(t*1.7+i)*.25,gust=(9-fall)*sk*1.2;
+   this.add('flake',eye[0]+Math.cos(ang)*r+drift+wx*gust,fall,eye[2]+Math.sin(ang)*r+Math.cos(t*1.3+i)*.2+wz*gust,t*(1+i%3),(.75+(i%4)*.22)*(1+.45*sk));}
   if(this.poolMaterial.alpha>.01)for(const [x,z,s] of this.pools)if(Math.hypot(x-eye[0],z-eye[2])<85)this.add('pool',x,.1,z,0,s);
   if(this.haloMaterial.alpha>.01)for(const [x,y,z,s] of this.halos){const d=Math.hypot(x-eye[0],z-eye[2]);if(d<95)this.add('halo',x,y,z,Math.atan2(eye[0]-x,eye[2]-z),s*(1+Math.sin(t*2+x)*.04)*(1+d/90));}
   for(const g of this.groups.values()){g.mesh.isVisible=g.count>0;g.mesh.thinInstanceCount=g.count;if(g.count){if(typeof g.mesh.thinInstancePartialBufferUpdate==='function')g.mesh.thinInstancePartialBufferUpdate('matrix',g.matrices.subarray(0,g.count*16),0);else g.mesh.thinInstanceBufferUpdated('matrix');}}

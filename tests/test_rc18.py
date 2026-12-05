@@ -280,6 +280,80 @@ class Snowfight2(unittest.TestCase):
         self.assertTrue(math.hypot(cx, cz) > 8 and not s.blocked(cx, cz, s.CASTLE['radius'] * .5))
 
 
+class BonusEvents(unittest.TestCase):
+    """rc.18 package D: Goldene Minute, Schneesturm and Bescherung in the middle of a discipline."""
+    B = s.BONUS
+
+    def setUp(self):
+        self.p = s.Player('A', None, WS()); self.r = s.Room('ABCDE', self.p, 30); self.t = s.now(); self.r.props = []
+        self.r.phase = 'contest'; self.r.game = 'tree'
+
+    def start(self, kind, game='tree'):
+        self.r.game = game; self.r.start_bonus(kind, self.t); self.r.bonus_tick(self.t); return self.r.bonus
+
+    def test_one_event_in_the_middle_of_the_discipline_and_never_in_the_quiz(self):
+        span = (s.CONTEST_END_US - s.STRETCH_US - s.FREE_US) / s.CLOCK_SCALE; lo, hi = self.B['window']; seen = set()
+        for seed in range(120):
+            random.seed(seed); game = s.GAMES[seed % len(s.GAMES)]; self.r.game = game; self.r.schedule_bonus(self.t); b = self.r.bonus
+            if b is None: continue
+            seen.add(b['kind'])
+            with self.subTest(seed=seed, game=game, kind=b['kind']):
+                self.assertIn(game, self.B[b['kind']]['games']); self.assertNotEqual(game, 'quiz')
+                self.assertTrue(self.t + lo * span - 1e-6 <= b['at'] <= self.t + hi * span + 1e-6)
+                self.assertLessEqual(b['until'], self.t + span, 'over before the final stretch')
+                self.assertFalse(b['started']); self.assertIsNone(self.r.bonus_data(self.t))
+        self.assertEqual(seen, set(s.BONUS_KINDS))
+        for game in s.GAMES: self.assertEqual(any(game in self.B[k]['games'] for k in s.BONUS_KINDS), game != 'quiz', game)
+
+    def test_goldene_minute_doubles_points_until_it_ends(self):
+        b = self.start('golden'); self.assertIn('Goldene Minute', self.r.events[-1]); self.assertIn('golden', [e[1] for e in self.r.sfx])
+        self.r.gain(self.p, 5); self.assertEqual(self.p.raw, 10)
+        self.r.stretch = True; self.r.gain(self.p, 5); self.assertEqual(self.p.raw, 20, 'never ×4'); self.r.stretch = False
+        self.r.gain(self.p, 5, double=False); self.assertEqual(self.p.raw, 20 + 5, 'an explicit override still wins')
+        self.assertEqual(self.r.bonus_data(self.t)[:2], ['golden', round(b['until'] - self.t, 1)])
+        self.r.bonus_tick(b['until']); self.assertIsNone(self.r.bonus); self.assertIn('vorbei', self.r.events[-1])
+        self.r.gain(self.p, 5); self.assertEqual(self.p.raw, 30)
+
+    def shot(self):
+        self.r.projectiles = [[1, 'X', 0., 20., 1.2, 0., 18., 1.2, 'snowball', 0]]
+        for _ in range(8): self.t += s.TICK; self.r.tick(self.t, s.TICK)
+        return self.r.projectiles[0] if self.r.projectiles else None
+
+    def test_schneesturm_drifts_snowballs_with_the_wind(self):
+        calm = self.shot(); self.assertAlmostEqual(calm[2], 0.)
+        b = self.start('storm'); b['wind'] = math.pi / 2; b['until'] = self.t + 60
+        windy = self.shot(); self.assertGreater(windy[2], .3, 'pushed towards +x'); self.assertLess(abs(windy[3] - calm[3]), .2)
+        self.assertEqual(self.r.bonus_data(self.t)[0], 'storm'); self.assertAlmostEqual(self.r.bonus_data(self.t)[2], round(math.pi / 2, 2))
+
+    def test_bescherung_gifts_fall_along_the_flight_and_score_when_landed(self):
+        S, F = self.B['santa'], self.B['flight']
+        b = self.start('santa'); gifts = self.r.bonus_gifts
+        self.assertEqual(self.r.santa_flight, self.t); self.assertTrue(self.r.santa_flying(self.t + 1)); self.assertIn('Bescherung', self.r.events[-1])
+        self.assertTrue(S['gifts'][0] - 2 <= len(gifts) <= S['gifts'][1])
+        for _, x, z, kind, drop, land in gifts:
+            self.assertIn(kind, ('gift', 'gold')); self.assertFalse(s.blocked(x, z, .7)); self.assertFalse(s.indoors(x, z))
+            self.assertAlmostEqual(land - drop, S['fall']); self.assertTrue(S['drop'][0] - .11 <= drop - self.t <= S['drop'][1] + .11)
+            k = drop - self.t - F['drop']; fx, fz = F['dir'][0] * F['speed'] * k, F['z'] + F['dir'][1] * F['speed'] * k
+            self.assertLessEqual(math.hypot(x - fx, z - fz), S['scatter'] + .01, 'under the sleigh path')
+        for i, a in enumerate(gifts):
+            for b2 in gifts[i + 1:]: self.assertGreater(math.hypot(a[1] - b2[1], a[2] - b2[2]), 2., 'one gift per grab')
+        self.assertEqual(self.r.snapshot(self.t)['bonusGifts'], [], 'still in the sleigh')
+        g = gifts[0]; self.p.x, self.p.z = g[1], g[2]
+        self.r.bonus_tick(g[5] - .05); self.assertEqual(self.p.raw, 0, 'not before it lands')
+        self.assertEqual([q[0] for q in self.r.snapshot(g[5] - .05)['bonusGifts']][:1], [g[0]])
+        self.r.bonus_tick(g[5]); self.assertEqual(self.p.raw, S['points'][g[3]]); self.assertEqual(self.p.stats.get('santa'), 1); self.assertNotIn(g, self.r.bonus_gifts)
+        self.r.bonus_tick(b['until']); self.assertIsNone(self.r.bonus); self.assertEqual(self.r.bonus_gifts, [])
+
+    def test_pause_keeps_the_event_time_and_results_clear_it(self):
+        b = self.start('santa'); at, until, gifts = b['at'], b['until'], [g[:] for g in self.r.bonus_gifts]
+        self.r._started_us = s.clock_us(self.t) - s.FREE_US - 1_000_000; self.r._round_end_us = s.clock_us(self.t) + 10_000_000
+        self.r.paused_at = self.t; self.r.resume(self.t + 30)
+        self.assertAlmostEqual(self.r.bonus['until'], until + 30); self.assertAlmostEqual(self.r.santa_flight, self.t + 30)
+        self.assertAlmostEqual(self.r.bonus_gifts[0][5], gifts[0][5] + 30)
+        self.r.end_bonus(self.t, quiet=True); self.assertIsNone(self.r.bonus); self.assertEqual(self.r.bonus_gifts, [])
+        self.start('golden'); self.r.phase = 'results'; self.assertIsNone(self.r.bonus_data(self.t)); self.assertFalse(self.r.bonus_on('golden'))
+
+
 class ClientMirrors(unittest.TestCase):
     def test_client_seat_and_stall_tables(self):
         motion = (ROOT / 'public/motion.js').read_text(encoding='utf-8')

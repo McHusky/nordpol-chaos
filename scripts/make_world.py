@@ -77,6 +77,15 @@ layout['snowfight']={'hit':10,'targets':4,'perPlayers':4,'maxTargets':16,'life':
 layout['snowfight']['powerups']={'kinds':['giant','triple','hat'],'max':3,'every':6,'life':14,'reach':1.2,'hold':20,
  'charges':{'giant':2,'triple':5,'hat':2},'giantRadius':1.3,'giantBonus':5,'giantPush':2.2,'giantSpeed':18}
 layout['snowfight']['castle']={'pos':[0,13],'radius':3.4,'points':3,'every':1}
+# rc.18 Bonus-Ereignisse: at most one per discipline, somewhere in its middle. Seconds are for
+# 5-minute rounds (the server scales them with ROUND_SECONDS). The gifts fall from Santa's
+# flight over the plaza (public/santa.js santaFlight); `flight` mirrors its numbers.
+layout['bonus']={'chance':.7,'window':[.15,.55],
+ 'golden':{'seconds':60,'games':['tree','gifts','snowballs','cookies','snowman','ice','race','hunt','treetoss']},
+ 'storm':{'seconds':25,'wind':5.5,'games':['tree','snowballs','snowman','ice','race','hunt','sleigh','treetoss']},
+ 'santa':{'games':['tree','gifts','snowballs','cookies','snowman','ice','hunt'],'gifts':[8,16],'perPlayers':4,'gold':.2,
+  'points':{'gift':4,'gold':10},'life':30,'reach':1.3,'scatter':4.5,'drop':[4.4,7.6],'fall':1.6},
+ 'flight':{'seconds':14,'drop':6,'speed':18,'dir':[.94,.34],'z':4,'height':16}}
 # rc.15 Eisbahn: snow bollards on the rink (sliding elves and comets bounce off them with
 # `bounce`), `comets + online // perComet` comets (at most `maxComets`) gliding over the ice
 # at `cometSpeed`, worth `cometPoints` within `cometReach`, back after `cometRespawn` seconds.
