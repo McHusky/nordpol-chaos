@@ -104,6 +104,19 @@ class RoomWalk(unittest.TestCase):
         for _, x, z, *_ in rooms(): self.assertFalse(s.snowy(x, z))
 
 
+class Signposts(unittest.TestCase):
+    def test_posts_block_but_leave_paths_and_race_free(self):
+        posts = [q for q in s.WORLD['props'] if q[6] == 'signpost']
+        self.assertEqual(len(posts), len(s.WORLD['signs']), 'one collision prop per signpost')
+        for x, z, *_ in posts:
+            self.assertTrue(s.blocked(x, z)); self.assertFalse(s.blocked(x + 1.2, z)); self.assertFalse(s.blocked(x - 1.2, z))
+            for px, pz, pw, pd in s.WORLD['paths']:
+                self.assertFalse(abs(x - px) < pw / 2 + .4 and abs(z - pz) < pd / 2 + .4, 'post beside the path')
+        race = s.WORLD['race']
+        for (ax, az), (bx, bz) in zip(race, race[1:] + race[:1]):
+            self.assertTrue(s.clear_line(ax, az, bx, bz, margin=.3, obstacles=[(x, z, .18, .18) for x, z, *_ in posts]), 'race line')
+
+
 class ClientMirrors(unittest.TestCase):
     def test_client_seat_and_stall_tables(self):
         motion = (ROOT / 'public/motion.js').read_text(encoding='utf-8')

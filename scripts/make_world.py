@@ -197,6 +197,14 @@ prop(15,-40.35,4.6,1.1,1.1,'#7a4a33','cafecounter')
 for x in (12.2,17.8):prop(x,-37.9,2.2,.9,.8,'#8a5a3c','bench');prop(x,-35.45,1.6,.9,.78,'#a0704c','cafetable')
 prop(19.0,-34.05,1.1,1.1,2.2,'#2f6b45','roomtree')
 layout['rooms']={'wall':ROOM_WALL,'door':ROOM_DOOR,'kinds':ROOMS,'treats':[[15,-40.35,4.6,1.1,'cocoa'],[-18.55,-34.6,1.2,1.2,'gingerbread']]}
+# rc.18 Wegweiser: signposts beside the main crossings, each with arrow boards from the top down:
+# [label, dx, dz] (dx, dz: the direction the arrow points; +z is north towards the Nordwiese).
+SIGNS=[(4.6,-29,[('Wichtelstube',-1,0),('Café Zuckerstern',1,0),('Dorfplatz',0,1)]),
+ (14,-13.5,[('Werkstatt',1,0),('Backstube',-1,0),('Dorfplatz',-.7,.7)]),
+ (5.2,29,[('Nordwiese',0,1),('Eisbahn',1,0),('Weihnachtsmarkt',-1,0),('Dorfplatz',0,-1)]),
+ (5.2,49,[('Nordwiese',0,1),('Rodelhang',.7,.7),('Dorfplatz',0,-1)])]
+for x,z,_ in SIGNS:prop(x,z,.36,.36,3.2,'#6b4a33','signpost')
+layout['signs']=[[x,z,[[label,dx,dz] for label,dx,dz in boards]] for x,z,boards in SIGNS]
 layout['obstacles']=[[x,z,w/2,d/2] for x,z,w,d,*_ in layout['walls']+layout['props']]
 text=json.dumps(layout,ensure_ascii=False,separators=(',',':'))
 (ROOT/'public/world-layout.json').write_text(text+'\n',encoding='utf-8')

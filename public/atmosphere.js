@@ -2,7 +2,7 @@
 // glowing light/window split, a softly shaded snow field and footprints.
 // Everything here is decorative; collision and gameplay data stay untouched.
 import {Mesh} from './engine.js';
-import {PANE_COLORS,houseWindows,openWindows,wallFrame,ROOM_DOOR} from './village.js';
+import {PANE_COLORS,houseWindows,openWindows,wallFrame,ROOM_DOOR,stallOccluders} from './village.js';
 export {PANE_COLORS};
 import {WORLD,BOUNDS,inside} from './world-layout.js';
 
@@ -41,6 +41,8 @@ export function glowOccluders(inset=.12){
   for(const zz of [z0,z1])m.tri([x-hw,h-.05,zz],[x+hw,h-.05,zz],[x,top,zz],'#000000',[0,0,zz>z?1:-1]);
  }
  for(const [wx,wz,ww,dd,hh] of WORLD.walls)m.box(wx,hh/2,wz,Math.max(.02,ww-.1),Math.max(.02,hh-.05),Math.max(.02,dd-.1),'#000000');
+ // rc.18: the market booths hide the lights behind them as well.
+ for(const [x,z,w,d,h,,kind] of WORLD.props)if(kind==='stall')stallOccluders(m,x,z,w,d,h);
  return m;
 }
 

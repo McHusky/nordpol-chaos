@@ -1,6 +1,7 @@
 import {Mesh,treeTips,treeRadius} from './engine.js';
 import {WORLD} from './world-layout.js';
 import {STALLS} from './market.js';
+import {stallDecor} from './village.js';
 // Decorative assets are baked once and do not alter collision footprints.
 export function winterDetails(){
  const wood=new Mesh(),snow=new Mesh(),lights=new Mesh(),moon=new Mesh();
@@ -34,10 +35,10 @@ export function winterDetails(){
   // Benches outdoors carry snow on the backrest rail; the café benches indoors stay dry.
   if(kind==='bench'){for(let i=0;i<5;i++)wood.box(x-w*.4+i*w*.2,.78,z,.065,.035,d*.91,'#b79573');if(!WORLD.buildings.some(b=>b[7]&&Math.abs(x-b[1])<b[3]/2&&Math.abs(z-b[2])<b[4]/2))snow.box(x,.80,z-d*.40,w,.07,.17,'#eaf5fb');}
   if(kind==='fence')snow.box(x,1.15,z,w+.06,.07,d+.06,'#eff7fc');
-  if(kind==='stall'){snow.box(x,3.23,z,w+.18,.10,d+.62,'#eef6fb');for(let i=0;i<5;i++)lights.sphere(x-w*.38+i*w*.19,2.94,z+d*.52,.085,.12,.085,palette[i%4],6,4);}
+  if(kind==='signpost')snow.cyl(x,h+.14,z,.17,.02,.07,'#f2f8ff',4,Math.PI/4);
  }
  // Market wares show what each stall serves (rc.8). Counter top sits at y≈1.31.
- for(const [,x,z,w,d,treat] of STALLS)stallWares(wood,lights,x,z,w,d,treat);
+ for(const [i,x,z,w,d,treat] of STALLS){stallWares(wood,lights,x,z,w,d,treat);stallDecor(wood,snow,lights,x,z,w,d,WORLD.props.filter(p=>p[6]==='stall')[i][4],treat,palette);}
  // Hidden golden bells (rc.8) on small posts; the gold glints like the other lights.
  for(const [x,z,y] of WORLD.bells||[])bellPost(wood,lights,x,z,y);
  moon.sphere(-65,58,-85,3.4,3.4,3.4,'#fff0c8',20,10);

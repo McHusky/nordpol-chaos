@@ -1,5 +1,6 @@
 import {winterDetails,burstParticles} from './visuals.js';
 import {ROOMS,roomKind,roomDecor,FIREPLACES} from './rooms.js';
+import {signBoards,signLabelQuads} from './village.js';
 import {Mesh as Geometry,treeRadius,gift,star,ornament,worldRoofs,toyMesh,bouncePad,elf} from './engine.js';
 import {WORLD,inside} from './world-layout.js';
 import {avatarMeshes,avatarParts,COLORS,HATS,SKINS} from './avatar.js';
@@ -77,7 +78,12 @@ export class BabylonRenderer {
   this.groups=new Map();this.mode='Babylon.js';
   const details=winterDetails();this.details=[];for(const key of ['wood','snow']){const mesh=this.mesh('detail-'+key,details[key]);mesh.freezeWorldMatrix();mesh.receiveShadows=true;this.details.push(mesh);}
   const lm=new B.StandardMaterial('warm festive emission',this.scene);lm.disableLighting=true;lm.diffuseColor=new B.Color3(.85,.85,.85);lm.emissiveColor=new B.Color3(.16,.10,.05);lm.specularColor=B.Color3.Black();
-  this.lightDecor=this.mesh('festive-lights',vivid(details.lights));this.lightDecor.material=lm;this.lightDecor.freezeWorldMatrix();
+  // rc.18: like the village bulbs, the festive lights carry the black occluders (walls, booths)
+  // first, so in the glow pass a bulb behind a wall fails the depth test instead of blooming through.
+  const festive=glowOccluders();festive.a=festive.a.concat(vivid(details.lights).a);
+  this.lightDecor=this.mesh('festive-lights',festive);this.lightDecor.material=lm;this.lightDecor.freezeWorldMatrix();
+  // rc.18 Wegweiser: the board labels share one canvas texture.
+  this.signLabels=this.signLabelMesh();
   // rc.18: the walkable rooms: floors, panelling, beams, shelves and lamps; candles and bulbs glow.
   const rooms=roomDecor(Geometry);this.roomDecor=this.mesh('room-decor',rooms.decor);this.roomDecor.freezeWorldMatrix();this.roomDecor.receiveShadows=true;
   this.roomLights=this.mesh('room-lights',vivid(rooms.lights));this.roomLights.material=lm;this.roomLights.freezeWorldMatrix();
@@ -162,6 +168,24 @@ export class BabylonRenderer {
    // bulbs with their own vertex-coloured material makes red bulbs glow red (rc.10).
    this.glow.referenceMeshToUseItsOwnMaterial(this.lightDecor);for(const m of shiny)this.glow.referenceMeshToUseItsOwnMaterial(m);}}catch(e){console.warn('Glow unavailable',e.message);}
   this.setQuality(this.qualityName||'medium');this.setWeather('twilight');
+ }
+ // rc.18: label quads of all signpost boards (village.js signLabelQuads) with one canvas texture,
+ // two 512 x 100 slots per row. The text is drawn again once the Fredoka web font has loaded.
+ signLabelMesh(){
+  const B=this.B,boards=signBoards(WORLD.signs);if(!boards.length)return null;
+  const SW=512,SH=100,cols=2,size=1024,tex=new B.DynamicTexture('sign labels',{width:size,height:size},this.scene,true);
+  const draw=()=>{const c=tex.getContext();c.clearRect(0,0,size,size);
+   boards.forEach((b,i)=>{const x=(i%cols)*SW,y=Math.floor(i/cols)*SH;c.fillStyle='#7a4f33';c.fillRect(x,y,SW,SH);c.fillStyle='#efdcb4';c.fillRect(x+7,y+9,SW-14,SH-18);
+    let px=64;do{c.font=`600 ${px}px Fredoka, Nunito, system-ui, sans-serif`;px-=2;}while(c.measureText(b.label).width>SW-48&&px>20);
+    c.fillStyle='#4a2a1a';c.textAlign='center';c.textBaseline='middle';c.fillText(b.label,x+SW/2,y+SH/2+3);});
+   tex.update(true);};
+  draw();if(document.fonts?.load)document.fonts.load('600 64px Fredoka').then(draw,()=>{});
+  const positions=[],normals=[],uvs=[],indices=[];
+  signLabelQuads(boards).forEach((q,k)=>{const col=q.slot%cols,row=Math.floor(q.slot/cols),u0=col*SW/size,u1=(col+1)*SW/size,v1=1-row*SH/size,v0=1-(row+1)*SH/size;
+   for(const p of q.corners){positions.push(...p);normals.push(...q.n);}uvs.push(u0,v0,u1,v0,u1,v1,u0,v1);const o=k*4;indices.push(o,o+1,o+2,o,o+2,o+3);});
+  const m=new B.Mesh('sign-labels',this.scene),vd=new B.VertexData();Object.assign(vd,{positions,normals,uvs,indices});vd.applyToMesh(m,false);
+  const mat=new B.StandardMaterial('sign labels',this.scene);mat.diffuseTexture=tex;mat.specularColor=B.Color3.Black();mat.emissiveColor=new B.Color3(.32,.3,.27);mat.backFaceCulling=false;
+  m.material=mat;m.isPickable=false;m.receiveShadows=true;m.freezeWorldMatrix();return m;
  }
  mesh(name,geometry){
   const B=this.B,m=new B.Mesh(name,this.scene),a=geometry.a,n=a.length/9;

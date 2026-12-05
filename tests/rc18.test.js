@@ -159,3 +159,55 @@ test('walkable rooms keep their roof in a separate mesh, and the fallback render
  const src=readFileSync(new URL('../public/babylon-renderer.js',import.meta.url),'utf8');
  assert.match(src,/this\.material\.maxSimultaneousLights=6/);assert.match(src,/l\.excludedMeshes\.push\(this\.snowfield\)/);
 });
+
+test('market stalls are wooden booths with a gable roof, decor and glow occluders inside their walls',async()=>{
+ const {Mesh}=await import('../public/engine.js');
+ const {marketStall,stallDecor,stallOccluders,STALL_ROOF,stallRoofY}=await import('../public/village.js');
+ const {glowOccluders}=await import('../public/atmosphere.js');
+ const stalls=WORLD.props.filter(p=>p[6]==='stall');assert.equal(stalls.length,6);
+ const {eave,ridge,over,side,thick}=STALL_ROOF;
+ for(const [x,z,w,d,h,c] of stalls){
+  const m=new Mesh();marketStall(m,x,z,w,d,h,c);assert.ok(m.a.length>0&&m.a.every(Number.isFinite));
+  let top=0;for(let i=0;i<m.a.length;i+=9){const [px,py,pz]=m.a.slice(i,i+3);top=Math.max(top,py);
+   assert.ok(Math.abs(px-x)<=w/2+side+.03&&Math.abs(pz-z)<=d/2+over+.01,'booth stays under its roof');}
+  assert.ok(Math.abs(top-(ridge+.08))<.01,`ridge at ${top}`);
+  // The roof starts above head height; the open front keeps the counter (wares at y 1.31) visible.
+  assert.ok(stallRoofY(d,d/2+over)===eave&&eave>=2.9);
+  const wood=new Mesh(),snow=new Mesh(),lights=new Mesh();stallDecor(wood,snow,lights,x,z,w,d,h,'cocoa',['#ffffff']);
+  for(const g of [wood,snow,lights])assert.ok(g.a.length>0&&g.a.every(Number.isFinite));
+  // Occluders sit inside the walls, counter and roof: never in the open front or below the eaves outside.
+  const o=new Mesh();stallOccluders(o,x,z,w,d,h);
+  for(let i=0;i<o.a.length;i+=9){const [px,py,pz]=o.a.slice(i,i+3),dz=pz-z,roof=stallRoofY(d,dz);
+   assert.ok(Math.abs(px-x)<=w/2+side&&Math.abs(dz)<=d/2+over,'occluder footprint');
+   assert.ok(py<=roof-thick*.3+1e-6,'occluder below the roof surface');
+   if(Math.abs(dz)>d/2)assert.ok(py>=roof-thick+1e-6,'outside the walls only within the roof slab');}
+ }
+ // Both glowing meshes carry the booth occluders.
+ const all=glowOccluders(),one=new Mesh();stallOccluders(one,...stalls[0].slice(0,4),stalls[0][4]);
+ assert.ok(all.a.length>=6*one.a.length);
+ const src=readFileSync(new URL('../public/babylon-renderer.js',import.meta.url),'utf8');
+ assert.match(src,/const festive=glowOccluders\(\);festive\.a=festive\.a\.concat\(vivid\(details\.lights\)\.a\)/);
+ assert.match(src,/const occluded=glowOccluders\(\);occluded\.a=occluded\.a\.concat\(vivid\(bulbs,1\.7\)\.a\)/);
+});
+
+test('signposts: four posts with readable arrow boards above head height, off the paths',async()=>{
+ const {Mesh}=await import('../public/engine.js');
+ const {signBoards,signLabelQuads,signpost,SIGN_BOARD}=await import('../public/village.js');
+ assert.equal(WORLD.signs.length,4);
+ for(const [x,z,boards] of WORLD.signs){
+  const prop=WORLD.props.find(p=>p[6]==='signpost'&&p[0]===x&&p[1]===z);assert.ok(prop,'collision prop under every signpost');
+  assert.ok(!WORLD.paths.some(([px,pz,pw,pd])=>Math.abs(x-px)<pw/2+.4&&Math.abs(z-pz)<pd/2+.4),'post beside the path');
+  assert.ok(boards.length>=3&&boards.length<=4);for(const [label,dx,dz] of boards){assert.ok(label.length>2&&label.length<=16,label);assert.ok(Math.hypot(dx,dz)>.9);}
+ }
+ const boards=signBoards(WORLD.signs);assert.equal(boards.length,WORLD.signs.reduce((n,s)=>n+s[2].length,0));
+ const {top,gap,height,length}=SIGN_BOARD;
+ for(const b of boards){assert.ok(b.y-height/2>=top-3*gap-height/2&&b.y-height/2>1.6,`board ${b.label} above the elves (${b.y})`);
+  assert.ok(Math.abs(Math.hypot(b.ux,b.uz)-1)<1e-9);assert.ok(Math.abs(Math.hypot(b.x-b.post[0],b.z-b.post[1])-(length/2+.06))<1e-9);}
+ // Two label quads per board, one on each face, in front of the face and facing away from it.
+ const quads=signLabelQuads(boards);assert.equal(quads.length,2*boards.length);
+ for(const q of quads){const b=boards[q.slot],[cx,,cz]=q.corners.reduce((s,p)=>s.map((v,i)=>v+p[i]/4),[0,0,0]);
+  const off=(cx-b.x)*q.n[0]+(cz-b.z)*q.n[2];assert.ok(off>SIGN_BOARD.thick/2&&off<SIGN_BOARD.thick/2+.01,'label just in front of the face');}
+ for(const [x,z] of WORLD.signs){const m=new Mesh();signpost(m,x,z,boards.filter(b=>b.post[0]===x&&b.post[1]===z));assert.ok(m.a.length>0&&m.a.every(Number.isFinite));}
+ const src=readFileSync(new URL('../public/babylon-renderer.js',import.meta.url),'utf8');
+ assert.match(src,/this\.signLabels=this\.signLabelMesh\(\)/);assert.match(src,/document\.fonts\.load\('600 64px Fredoka'\)\.then\(draw/);
+});

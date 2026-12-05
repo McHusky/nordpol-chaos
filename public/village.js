@@ -84,6 +84,87 @@ export function icon(m,kind,x,y,zf,side){
  else if(kind==='teddy'){dot(0,-.06,.12,'#a8703f');dot(0,.1,.09,'#a8703f');for(const q of [-1,1])dot(q*.07,.17,.035,'#8c5a30');dot(0,.08,.03,'#3b2a20');}
  else if(kind==='heart'){for(const q of [-1,1])dot(q*.06,.04,.08,'#d0475a');for(let i=0;i<4;i++)slab(0,-.04-i*.04,.24-i*.06,.05,'#d0475a');}
 }
+// rc.18: Christmas market booth (Marktbude), open towards +z: counter, back wall, side walls with
+// gables, a gable roof with its ridge along x and a scalloped valance under the front eave. The
+// footprint w x d is the collision box of the stall prop. Snow, lights, planks and the sign on the
+// ridge come from stallDecor (Babylon details only, the fallback renderers keep the plain booth).
+export const STALL_ROOF=Object.freeze({eave:3.0,ridge:3.85,over:.5,side:.22,thick:.08});
+const STALL_ROOFS=['#9c3b3f','#2f6b52','#a5672e'],STALL_ICONS={cocoa:'mug',gingerbread:'cookie',gift:'gift'};
+// Height of the roof's top surface above a point dz from the ridge (|dz| up to d/2 + over).
+export const stallRoofY=(d,dz)=>{const {eave,ridge,over}=STALL_ROOF,D=d/2+over;return eave+(D-Math.min(D,Math.abs(dz)))/D*(ridge-eave);};
+const stallFrame=(x,z,w,d)=>{const {eave:E,ridge:R,over,side,thick:T}=STALL_ROOF,D=d/2+over;return {E,R,T,D,W:w/2+side,f:z+d/2,b:z-d/2,top:stallRoofY(d,d/2)-T,n:s=>unit([0,D,s*(R-E)])};};
+export function marketStall(m,x,z,w,d,h,c){
+ const {E,R,T,D,W,f,b,top,n}=stallFrame(x,z,w,d),dark=mix(c,'#2a1a12',.45),roofc=STALL_ROOFS[Math.round(Math.abs(x+z))%3];
+ m.box(x,h/2,z,w-.2,h,d-.2,c);m.box(x,h+.05,z+.06,w-.16,.12,d-.06,'#dfba8a');
+ m.box(x,top/2,b+.05,w-.2,top,.1,dark);
+ for(const q of [-1,1]){const sx=x+q*(w/2-.05);m.box(sx,top/2,z,.1,top,d,c);
+  for(const o of [-1,1]){const gx=sx+o*.05;m.tri([gx,top,b],[gx,top,f],[gx,R-T,z],c,[o*q>0?q:-q,0,0]);}}
+ for(const q of [-1,1])m.box(x+q*(w/2-.18),(h+.11+2.96)/2,f-.08,.16,2.96-h-.11,.16,dark);
+ m.box(x,(2.96+top)/2,f-.06,w-.2,top-2.96,.12,dark);
+ for(const s of [-1,1]){const zz=z+s*D,N=n(s),A=[x-W,R,z],B=[x+W,R,z],C=[x+W,E,zz],Q=[x-W,E,zz],dn=p=>[p[0],p[1]-T,p[2]];
+  m.quad(A,Q,C,B,roofc,N);m.quad(dn(A),dn(B),dn(C),dn(Q),'#6e4630',N.map(v=>-v));
+  for(const q of [-1,1]){const sx=x+q*W;m.quad([sx,R,z],[sx,E,zz],[sx,E-T,zz],[sx,R-T,z],dark,[q,0,0]);}
+  m.quad([x-W,E,zz],[x+W,E,zz],[x+W,E-T,zz],[x-W,E-T,zz],dark,[0,0,s]);}
+ m.box(x,R+.03,z,2*W+.04,.1,.18,dark);
+ const N=8,step=2*W/N,zv=z+D-.04;
+ for(let i=0;i<N;i++){const x0=x-W+i*step;m.tri([x0,E-.07,zv],[x0+step,E-.07,zv],[x0+step/2,E-.36,zv],i%2?'#e7e8d5':'#b64f58',[0,0,1]);}
+}
+// Black glow occluders inside the booth's walls, counter and roof (see glowOccluders): lights
+// behind a stall stop blooming through it. They sit within the wall thickness, so the normal
+// render never shows them.
+export function stallOccluders(m,x,z,w,d,h){
+ const {E,R,T,D,W,f,b,top}=stallFrame(x,z,w,d),K='#000000';
+ m.box(x,h/2,z,w-.3,h-.05,d-.3,K);m.box(x,top/2,b+.05,w-.24,top-.04,.04,K);m.box(x,(2.96+top)/2,f-.06,w-.24,top-2.98,.06,K);
+ for(const q of [-1,1]){const sx=x+q*(w/2-.05);m.box(sx,top/2,z,.04,top-.04,d-.04,K);m.tri([sx,top-.02,b+.03],[sx,top-.02,f-.03],[sx,R-T-.03,z],K,[q,0,0]);}
+ for(const s of [-1,1]){const zz=z+s*(D-.02),y=-T/2;m.quad([x-W+.02,R+y,z],[x-W+.02,E+y,zz],[x+W-.02,E+y,zz],[x+W-.02,R+y,z],K,[0,1,0]);}
+}
+export function stallDecor(wood,snow,lights,x,z,w,d,h,treat,palette){
+ const {E,R,T,D,W,f,b,top,n}=stallFrame(x,z,w,d),dark=mix('#a36b4d','#2a1a12',.55);
+ // Planks: slats on the counter front, grooves on the side walls and the back wall inside.
+ for(let i=0;i<6;i++)wood.box(x-w/2+.35+i*(w-.7)/5,h/2,f-.1+.012,.07,h-.12,.025,dark);
+ for(const q of [-1,1])for(let j=1;j<4;j++)wood.box(x+q*(w/2+.008),top/2,b+j*d/4,.02,top-.06,.04,dark);
+ for(let j=1;j<5;j++)wood.box(x-w/2+.1+j*(w-.2)/5,(h+.12+top)/2,b+.1+.008,.04,top-h-.12,.02,dark);
+ // Snow on both roof planes and the ridge, a bulb under every valance tip.
+ for(const s of [-1,1]){const zz=z+s*(D+.02),y=.06;snow.quad([x-W-.03,R+y,z],[x-W-.03,E+y,zz],[x+W+.03,E+y,zz],[x+W+.03,R+y,z],SNOW,n(s));}
+ snow.box(x,R+.11,z,2*W+.08,.07,.26,SNOW);
+ const N=8,step=2*W/N,zv=z+D-.04;
+ for(let i=0;i<N;i++)lights.sphere(x-W+(i+.5)*step,E-.43,zv,.07,.09,.07,palette[i%palette.length],6,4);
+ // The sign on the ridge shows what the stall serves, on both faces.
+ const sy=R+.42;wood.box(x,sy,z,.86,.56,.06,'#efe0c0');wood.box(x,sy,z,.94,.64,.04,'#6a4632');snow.box(x,sy+.33,z,.9,.06,.12,SNOW);
+ for(const s of [-1,1])icon(wood,STALL_ICONS[treat]||'star',x,sy,z+s*.03,s);
+}
+// rc.18 Wegweiser (WORLD.signs: [x, z, [[label, dx, dz], ...]]): a post with arrow boards from the
+// top down. Each board starts at the post and points along (dx, dz); its pointed end is the arrow
+// head. The labels are a texture on both faces (Babylon only, see signLabelQuads).
+export const SIGN_BOARD=Object.freeze({length:1.6,height:.3,thick:.05,tip:.24,top:2.92,gap:.36,post:3.2});
+export function signBoards(signs){
+ const {length:L,top,gap}=SIGN_BOARD,list=[];
+ for(const [x,z,boards] of signs||[])boards.forEach(([label,dx,dz],i)=>{const l=Math.hypot(dx,dz)||1,ux=dx/l,uz=dz/l;
+  list.push({label,post:[x,z],x:x+ux*(L/2+.06),y:top-i*gap,z:z+uz*(L/2+.06),ux,uz,rot:Math.atan2(-uz,ux)});});
+ return list;
+}
+// Point on a board: u along the arrow, v up, w out of the face (normal (-uz, 0, ux)).
+const boardPoint=(b,u,v,w)=>[b.x+b.ux*u-b.uz*w,b.y+v,b.z+b.uz*u+b.ux*w];
+export function signpost(m,x,z,boards){
+ const {length:L,height:H,thick:T,tip,post}=SIGN_BOARD,wood='#6b4a33',board='#ead7b0',edge='#7a4f33';
+ m.box(x,.12,z,.34,.24,.34,'#4f3426');m.box(x,post/2,z,.14,post,.14,wood);m.cyl(x,post+.08,z,.15,.01,.16,'#4f3426',4,Math.PI/4);
+ for(const b of boards){
+  m.box(b.x-b.ux*tip/2,b.y,b.z-b.uz*tip/2,L-tip,H,T,board,b.rot);
+  for(const v of [-1,1])m.box(b.x-b.ux*tip/2,b.y+v*(H/2-.02),b.z-b.uz*tip/2,L-tip+.01,.04,T+.012,edge,b.rot);
+  const a=L/2-tip,P=(u,v,w)=>boardPoint(b,u,v,w);
+  for(const s of [-1,1])m.tri(P(a,H/2,s*T/2),P(a,-H/2,s*T/2),P(L/2,0,s*T/2),board,[-b.uz*s,0,b.ux*s]);
+  for(const v of [-1,1])m.quad(P(a,v*H/2,-T/2),P(L/2,0,-T/2),P(L/2,0,T/2),P(a,v*H/2,T/2),edge,unit([b.ux*H/2,v*tip,b.uz*H/2]));
+  m.box(x+b.ux*.1,b.y,z+b.uz*.1,.06,.12,.06,'#2d2f36');
+ }
+}
+// Textured label quads for every board face: {slot, corners:[4 points], n}. The text runs to the
+// viewer's right on both faces (right-handed scene: on the +n face that is +u).
+export function signLabelQuads(boards){
+ const {length:L,height:H,thick:T,tip}=SIGN_BOARD,out=[];
+ boards.forEach((b,slot)=>{for(const s of [-1,1]){const w=s*(T/2+.004),u0=-L/2+.03,u1=L/2-tip-.01,v=H/2-.03,P=(u,vv)=>boardPoint(b,u,vv,w);
+  const [l,r]=s>0?[u0,u1]:[u1,u0];out.push({slot,corners:[P(l,-v),P(r,-v),P(r,v),P(l,v)],n:[-b.uz*s,0,b.ux*s]});}});
+ return out;
+}
 // Hanging sign on a wrought-iron arm that sticks out sideways from a side wall (x0, pointing
 // dir ±1 along x), the board faces the street (±z) and carries an icon on both faces.
 export function hangingSign(m,x0,dir,y,z,kind){

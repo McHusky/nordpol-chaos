@@ -1,6 +1,6 @@
 import {WORLD,STATIONS} from './world-layout.js';
 import {toy,cookieShape,cookieTray,doughBall,wrappedGift,parseItem,SPRINKLES} from './workshop.js';
-import {house,houseRoof,roofColor,openRoof,openFacade,openWindows,shopWindow} from './village.js';
+import {house,houseRoof,roofColor,openRoof,openFacade,openWindows,shopWindow,marketStall,signpost,signBoards} from './village.js';
 import {ROOM_PROPS} from './rooms.js';
 import {rodelWorld} from './rodel.js';
 import {TOSS,TRACK_LENGTH,HALF_WIDTH,GATES,trackPoint,trackOffset,gateS,gridSlot,boostPads} from './nordwiese.js';
@@ -216,6 +216,8 @@ export function world(){let m=new Mesh();
  for(const [x,z,w,d,h,c,kind] of WORLD.props){
   if(kind==='treebase'||kind==='pine'||kind==='lamp'||kind==='sleigh'||kind==='reindeer')continue;
   if(ROOM_PROPS[kind]){ROOM_PROPS[kind](m,x,z,w,d,h,c);continue;}
+  if(kind==='stall'){marketStall(m,x,z,w,d,h,c);continue;}
+  if(kind==='signpost'){signpost(m,x,z,signBoards(WORLD.signs).filter(b=>b.post[0]===x&&b.post[1]===z));continue;}
   if(kind==='firpile'){firPile(m,x,z);continue;}
   if(kind==='podium'){podiumStep(m,x,z,w,d,h,c);continue;}
   if(kind==='snowman'){snowman(m,x,z,1.2);continue;}
@@ -226,7 +228,6 @@ export function world(){let m=new Mesh();
   m.box(x,h*.5,z,w,h,d,c);m.box(x,h+.04,z,w+.12,.14,d+.12,'#dfba8a');
   if(kind==='oven'){m.box(x,h*.55,z+d/2+.07,w*.67,h*.56,.13,'#392c30');m.box(x,h*.55,z+d/2+.15,w*.45,h*.25,.08,'#f5a751');m.box(x+.9,h+.45,z-.5,.6,.9,.55,'#725650');}
   else if(kind==='wrapper'){m.box(x,h+.38,z,w*.8,.7,d*.72,'#536b74');m.cyl(x,h+.84,z,.48,.48,.3,'#d64c55',10);m.box(x,h+.5,z+d*.36,.95,.45,.12,'#1f3a47');for(let j=0;j<3;j++)m.sphere(x-.28+j*.28,h+.5,z+d*.44,.075,.075,.075,['#f3c75e','#83d5a4','#e36668'][j],7,4);}
-  else if(kind==='stall'){m.box(x,.63,z,w,.1,d+.08,'#835f4b');for(let q of [-1,1])m.box(x+q*(w*.43),2.1,z,.16,2.3,.16,'#a17758');for(let j=0;j<8;j++)m.box(x-w*.5+(j+.5)*w/8,3.1,z,w/8,.16,d+.5,j%2?'#e7e8d5':'#b64f58');}
   else if(kind==='ingredients'){for(const [dz,dough] of [[-2.6,'butter'],[2.6,'ginger']]){m.cyl(x+.2,h+.18,z+dz,.62,.5,.36,'#e9e2d2',14);doughBall(m,x+.2,h+.2,z+dz,dough);for(let j=0;j<2;j++)m.cyl(x-.45,h+.3,z+dz+(j?.75:-.75),.24,.24,.6,dough==='butter'?'#f4ecd8':'#b9805a',9);}m.box(x+.2,h+.02,z,1.2,.04,.9,'#e8d6b3');m.box(x+.2,h+.11,z,.14,.14,.95,'#c99a68');for(const q of [-1,1])m.box(x+.2,h+.11,z+q*.6,.07,.07,.25,'#a87b52');}
   else if(kind==='cutter'){m.box(x,h+.02,z,w-.3,.03,d-.3,'#ead9b8');const sides=[[-w/2+.35,0,'star'],[0,d/2-.32,'heart'],[w/2-.35,0,'tree']];for(const [dx,dz,shape] of sides){cookieShape(m,shape,x+dx,h+.09,z+dz,.2,.12,'#aeb7c2');cookieShape(m,shape,x+dx,h+.1,z+dz,.15,.13,'#ead9b8');}m.box(x,h+.11,z-.3,1.1,.15,.15,'#c99a68');for(const q of [-1,1])m.box(x+q*.7,h+.11,z-.3,.3,.07,.07,'#a87b52');}
   else if(kind==='decor'){for(const [dz,top] of [[-2.6,'icing'],[2.6,'sprinkles']]){m.cyl(x+.2,h+.16,z+dz,.55,.45,.32,'#f4f1ea',14);if(top==='icing')m.cyl(x+.2,h+.3,z+dz,.47,.47,.04,'#fbfbf7',14);else for(let j=0;j<12;j++){const a=j*2.399,r=.12+(j%4)*.08;m.box(x+.2+Math.cos(a)*r,h+.32,z+dz+Math.sin(a)*r,.07,.04,.03,SPRINKLES[j%4],a);}}for(const [dz,c] of [[-.8,'#ff9fb2'],[0,'#fff4c9'],[.8,'#a6e3d0']])m.cyl(x-.45,h+.28,z+dz,.13,.1,.55,c,9);}
