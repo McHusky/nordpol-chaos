@@ -12,10 +12,15 @@ from playwright.sync_api import sync_playwright, expect, TimeoutError as Playwri
 STARTUP_LIMIT = 30
 STARTUP_WAIT = 120
 POLL = 250
-# Host controls that only change once the server answers wait as long as the other round trips (ms).
-# The rc.18 run 47516551712 stopped at the playlist with Playwright's 5 s default while software
-# WebGL in CI held the page between frames; the checks themselves are unchanged.
+# Everything that needs a server reply or the page's next frames waits as long as the other round
+# trips (ms). Software WebGL in CI can hold the page for seconds: the rc.18 run 47516551712 stopped at
+# the playlist after Playwright's 5 s default. The checks themselves are unchanged.
 ROUNDTRIP = 20000
+# The roaming Krampus arrives 70-130 s after the room opens and knocks down the elf it catches; a
+# knocked-down elf cannot emote or punch, so a single key press is lost. The slower rc.18 CI runs reached
+# those checks in that window (main run 47519960943 stopped at the emote). Both players switch the
+# Krampus off with their own option before joining, as a returning player with that setting would.
+KRAMPUS_OFF = "try{localStorage.setItem('chaosScareOff','true')}catch(e){}"
 # Notes when the renderer attribute appears and the gaps of the following frames (diagnostics).
 START_PROBE = """(()=>{const s=window.__nordpolStart={renderer:null,frames:[]};let last=0;
  new MutationObserver(()=>{if(s.renderer===null&&document.body&&document.body.dataset.renderer)s.renderer=performance.now();})
@@ -63,6 +68,7 @@ def main(url, fallback=False, executable=None):
             args=['--no-sandbox', '--enable-webgl', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-proxy-server', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'])
         ctx = browser.new_context(viewport={'width': 1280, 'height': 800})
         ctx.add_init_script(START_PROBE)
+        ctx.add_init_script(KRAMPUS_OFF)
         host = ctx.new_page()
         guest = ctx.new_page()
         for page in [host, guest]:
@@ -77,6 +83,12 @@ def main(url, fallback=False, executable=None):
                     if isinstance(payload,bytes): compressed.append(True)
             except (TypeError, ValueError): pass
         host.on('websocket', lambda ws: ws.on('framereceived', capture))
+        def until(page, check, what):
+            # Polls a condition on captured snapshots or page state until ROUNDTRIP runs out.
+            deadline = time.monotonic() + ROUNDTRIP / 1000
+            while not check():
+                assert time.monotonic() < deadline, what
+                page.wait_for_timeout(100)
         opened = time.monotonic()
         host.goto(url, wait_until='load')
         mode, host_start, host_seen = renderer_start(host, 'host', opened, errors, notes)
@@ -140,24 +152,19 @@ def main(url, fallback=False, executable=None):
         guest.locator('#openChat').click();expect(guest.locator('#chatLog')).to_contain_text('Hallo Nordpol!',timeout=15000)
         guest.locator('#chatDrawer [data-close-social]').click();host.locator('#chatDrawer [data-close-social]').click()
         host.locator('#openPlayers').click();expect(host.locator('#playerList .player-row')).to_have_count(2, timeout=ROUNDTRIP)
+        expect(host.locator('#scareOff')).to_be_checked()
         host.locator('#playerList .mute-one:visible').click();expect(host.locator('#playerList .mute-one:visible')).to_have_attribute('aria-pressed','true')
         host.locator('#voiceAll').click();expect(host.locator('#voiceAll')).to_have_attribute('aria-pressed','true');host.locator('#voiceAll').click();host.locator('#playersDrawer [data-close-social]').click()
         host.locator('#game').evaluate('(el)=>{el.tabIndex=0;el.focus();}')
         host.keyboard.press('Digit1')
         def seen_emote():
             return any(p[0]==s['host'] and p[13]=='wave' for s in snapshots for p in s['p'])
-        for _ in range(50):
-            if seen_emote(): break
-            host.wait_for_timeout(100)
-        assert seen_emote(), 'Host emote or cosmetics not synchronized'
+        until(host, seen_emote, 'Host emote or cosmetics not synchronized')
         # New actions travel through the real game WebSocket, not mock state.
         for key,kind in [('KeyJ','horn'),('KeyQ','punch')]:
             host.locator('#game').evaluate('(el)=>{el.tabIndex=0;el.focus();}')
             host.keyboard.press(key)
-            for _ in range(50):
-                if any(e[1]==kind and e[4]==s['host'] for s in snapshots for e in s.get('sfx',[])):break
-                host.wait_for_timeout(100)
-            assert any(e[1]==kind and e[4]==s['host'] for s in snapshots for e in s.get('sfx',[])), f'Missing {kind} sound event'
+            until(host, lambda: any(e[1]==kind and e[4]==s['host'] for s in snapshots for e in s.get('sfx',[])), f'Missing {kind} sound event')
         if not fallback:
             host.wait_for_function("BABYLON.EngineStore.LastCreatedScene.getMeshByName('bouncepad')?.thinInstanceCount===4", polling=POLL)
         # rc.8: real mouse input reaches the game. Babylon's scene input used to cancel pointerdown,
@@ -167,11 +174,12 @@ def main(url, fallback=False, executable=None):
         camera = None if fallback else "(()=>{const c=BABYLON.EngineStore.LastCreatedScene.activeCamera;return [c.position.x,c.position.z];})()"
         cam_before = host.evaluate(camera) if camera else None
         host.mouse.move(cx, cy); host.mouse.down(); host.mouse.move(cx + 160, cy, steps=10); host.mouse.up(); host.wait_for_timeout(300)
+        until(host, lambda: len(host.evaluate('window.__mouse')) >= 2, 'No mouse events reached the page')
         assert host.evaluate('window.__mouse') == ['mousedown', 'mouseup'], host.evaluate('window.__mouse')
-        if camera: assert host.evaluate(camera) != cam_before, 'Dragging with the left button did not turn the camera'
+        if camera: until(host, lambda: host.evaluate(camera) != cam_before, 'Dragging with the left button did not turn the camera')
         host.mouse.click(cx, cy); host.wait_for_timeout(700)
+        until(host, lambda: host.evaluate("document.pointerLockElement?.id==='game'") or host.locator('#toast').is_visible(), 'A click neither captured the mouse nor explained why')
         locked = host.evaluate("document.pointerLockElement?.id==='game'")
-        assert locked or host.locator('#toast').is_visible(), 'A click neither captured the mouse nor explained why'
         if locked: host.evaluate('document.exitPointerLock()'); host.wait_for_timeout(300)
         print('Mouse PASS: drag turns camera, click', 'captures the mouse' if locked else 'shows the capture hint', flush=True)
 
@@ -214,9 +222,10 @@ def main(url, fallback=False, executable=None):
         player_id = before['host']
         def pos(s): return next(p[3:5] for p in s['p'] if p[0] == player_id)
         # Sprint sideways around central tree; movement remains server-authoritative.
-        host.keyboard.down('KeyD'); host.wait_for_timeout(950); host.keyboard.up('KeyD')
-        host.wait_for_timeout(650)
-        assert pos(before) != pos(snapshots[-1]), 'Host position did not change'
+        # Hold the key at least 950 ms and until the server has moved the host.
+        host.keyboard.down('KeyD'); host.wait_for_timeout(950)
+        until(host, lambda: pos(before) != pos(snapshots[-1]), 'Host position did not change')
+        host.keyboard.up('KeyD'); host.wait_for_timeout(650)
         host.keyboard.press('KeyF')
         host.wait_for_timeout(2800)
         host.wait_for_function("""() => Array.from(document.querySelectorAll('.diagnostics')).some(e=>/[1-9]\\d* FPS.*\\d+ ms/.test(e.textContent))""", timeout=20000, polling=POLL)
@@ -245,6 +254,8 @@ def main(url, fallback=False, executable=None):
         if not fallback:
             host.wait_for_function("BABYLON.EngineStore.LastCreatedScene.meshes.some(m=>m.name.startsWith('belt:')&&m.thinInstanceCount>0&&m.isVisible)",timeout=20000, polling=POLL)
         host.screenshot(path='test-artifacts/browser-factory.png')
+        assert not any(isinstance(s.get('krampus'), list) and s['krampus'][7] == s['host'] for s in snapshots), \
+            'The Krampus hunted the host although the host switched it off'
         assert not errors, errors
         print(f'Browser smoke PASS ({mode}): two clients, graphics options, 240/30 min, movement, FPS, ping')
         print(f'Startup: host renderer after {host_start:.1f} s in the page (seen after {host_seen:.1f} s), guest after {guest_start:.1f} s (seen after {guest_seen:.1f} s), limit {STARTUP_LIMIT} s')

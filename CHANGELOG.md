@@ -66,6 +66,15 @@ Rückmeldung zu rc.17: „Ich hätte das gerne grafisch anders. Die leuchtenden 
     - Grund: Die Liste erscheint erst nach der Antwort des Servers. Die Software-Grafik der CI hielt die Seite länger fest. Lokal erscheint sie nach 0,4 s.
     - Fünf Gastgeber-Steuerungen hingen noch an der Playwright-Voreinstellung von 5 s: eigene Auswahl, Raumsperre, Spieldauer, Teams und Spielerliste. Sie warten jetzt wie alle anderen Serverantworten im Test bis zu 20 s (`ROUNDTRIP`). Die Prüfungen selbst sind unverändert.
     - Der Test gibt die gemessene Wartezeit der Liste aus. `test_ci.py` sichert die gemeinsame Wartezeit ab.
+  - **Zweiter Lauf auf `main` (47519960943, nach PR #16):** Der Test-Job war grün. Der Image-Test brach beim Winken des Gastgebers ab (`Host emote or cosmetics not synchronized`). Das Image wurde wieder nicht veröffentlicht.
+    - **Ursache:** der Krampus, nicht das Netz. Er kommt 70–130 s nach dem Öffnen des Raums und wirft den Wichtel um, den er fängt. Umgeworfen kann man weder winken noch hauen, der eine Tastendruck des Tests geht dann verloren.
+    - Das ist seit rc.9 so. Die langsameren rc.18-Läufe in der CI erreichen diese Stelle aber jetzt in diesem Zeitfenster.
+    - **Nachgestellt** mit einem Server, auf dem der Krampus sofort kommt und bleibt: Der bisherige Test scheiterte in 1 von 3 Läufen mit genau diesem Fehler, obwohl er schon 20 s wartete.
+    - **Korrektur im Test:** Gastgeber und Gast schalten den Krampus mit ihrem eigenen Schalter ab, bevor sie beitreten (gespeicherte Einstellung `chaosScareOff`, wie bei wiederkehrenden Spielern).
+      - Neu geprüft: Der Schalter ist in der Spielerliste angehakt, und der Krampus jagt den Gastgeber nie.
+      - Den Krampus selbst prüfen weiter die Unit-Tests (`test_rc9.py`: Fang, Schutz, Abschaltung; `test_social.py`: Schreck).
+    - Außerdem warten Winken, Hupe, Hauen, Maus-Drehung, Klick und Seitwärtslaufen jetzt bis zu 20 s auf das Ergebnis statt fest höchstens 5 s. Die Prüfungen selbst sind unverändert.
+    - `test_ci.py` sichert beides ab (jetzt 7 Tests).
   - Am Spiel selbst ändert sich nichts.
 
 # 1.0.0-rc.17 - Rodelhang & Fachwerkdorf

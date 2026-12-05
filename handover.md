@@ -1,7 +1,7 @@
 # Nordpol Chaos — Developer Handover
 
-**Stand:** 05.12.2026 · rc.18 „Lichterdorf & Party-Gaudi“ ist auf `main` gemergt: PR #15, Merge-Commit `5977fbb`, beide Prüfungen im PR grün, Merge durch Claude mit Erlaubnis des Nutzers. Der Lauf 47514445192 auf `main` brach im Test-Job ab, und zwar an einem uhrabhängigen Test aus rc.11, nicht am Spiel. Das Image ist deshalb nicht veröffentlicht, `latest` = rc.17. Die Korrektur liegt auf Zweig `rc18-fix-toss-clock` mit Pull Request nach `main`.  
-**Nächster sinnvoller Schritt:** Den Korrektur-PR `rc18-fix-toss-clock` mergen, wenn alle Prüfungen grün sind. Danach den Lauf auf `main` abwarten, dann aktualisiert der Nutzer Unraid. Danach mit echten Menschen ausprobieren und nachjustieren:
+**Stand:** 05.12.2026 · rc.18 „Lichterdorf & Party-Gaudi“ ist auf `main` gemergt: PR #15, Merge-Commit `5977fbb`, beide Prüfungen im PR grün, Merge durch Claude mit Erlaubnis des Nutzers. Der Lauf 47514445192 auf `main` brach im Test-Job ab, und zwar an einem uhrabhängigen Test aus rc.11, nicht am Spiel. Das Image ist deshalb nicht veröffentlicht, `latest` = rc.17. Die Korrektur dafür (PR #16, `0cd49f5`) ist gemergt. Der folgende Lauf 47519960943 brach im Image-Test ab: Der Krampus warf den Gastgeber im Browser-Test um, bevor er winken konnte. Die Korrektur dafür liegt auf Zweig `rc18-fix-smoke-waits` mit Pull Request nach `main`.  
+**Nächster sinnvoller Schritt:** Den Korrektur-PR `rc18-fix-smoke-waits` mergen, wenn alle Prüfungen grün sind. Danach den Lauf auf `main` abwarten, dann aktualisiert der Nutzer Unraid. Danach mit echten Menschen ausprobieren und nachjustieren:
 - Häufigkeit und Stärke der Bonus-Ereignisse
 - Power-ups und Burgpunkte
 - Kanone und Glatteis
@@ -51,7 +51,7 @@ Leitidee: Die Leute sollen nach den Wettbewerben freiwillig noch im Weihnachtsdo
 |---|---|
 | Letztes vollständiges geliefertes Archiv | `Nordpol-Chaos-v1.0.0-rc.6-GitHub-Unraid.zip` |
 | Letztes Delta | `Nordpol-Chaos-v1.0.0-rc.6-Update.zip` (nur für rc.5 als Ausgangspunkt); rc.7 wird als Git-Zweig statt als ZIP geliefert |
-| Version im Paket | `1.0.0-rc.18` auf `main` (PR #15, `5977fbb`). Veröffentlichung fehlgeschlagen (Lauf 47514445192, uhrabhängiger Test aus rc.11), Korrektur auf Zweig `rc18-fix-toss-clock`. Image `latest` = rc.17 (`3b76044`, Lauf 47463297791) |
+| Version im Paket | `1.0.0-rc.18` auf `main` (PR #15, `5977fbb`). Veröffentlichung fehlgeschlagen: Lauf 47514445192 (uhrabhängiger Test aus rc.11, behoben mit PR #16) und Lauf 47519960943 (Krampus im Browser-Test), Korrektur auf Zweig `rc18-fix-smoke-waits`. Image `latest` = rc.17 (`3b76044`, Lauf 47463297791) |
 | Öffentlicher Repository-Link des Nutzers | https://github.com/McHusky/nordpol-chaos |
 | GitHub Actions | https://github.com/McHusky/nordpol-chaos/actions |
 | Image | `ghcr.io/mchusky/nordpol-chaos:latest` |
@@ -1196,6 +1196,11 @@ Nach jeder nächsten Version hier einen datierten Eintrag ergänzen und Abschnit
   - Der erste Lauf dieses PRs brach im Browser-Test ab: Die Spielerliste der eigenen Auswahl wartete nur 5 s (Playwright-Voreinstellung) auf die Serverantwort.
     - Fünf Gastgeber-Steuerungen warten jetzt wie alle anderen Serverantworten 20 s (`ROUNDTRIP`), abgesichert in `test_ci.py`.
     - Mit Software-Grafik zeichnet rc.18 rund 30 % langsamer als rc.17. Kandidaten zum Sparen auf „niedrig“: Lichtpfützen, Raumdeko.
+  - Der Nutzer hat PR #16 gemergt (`0cd49f5`). Der Lauf 47519960943 auf `main` brach im Image-Test beim Winken des Gastgebers ab.
+    - Ursache: Der Krampus (erstmals 70–130 s nach Raumstart) fing den Gastgeber. Umgeworfen ist Winken gesperrt, der eine Tastendruck ging verloren.
+    - Mit Dauer-Krampus lokal nachgestellt: 1 von 3 Läufen scheiterte mit genau diesem Fehler.
+    - Korrektur auf Zweig `rc18-fix-smoke-waits`: Beide Testspieler schalten den Krampus mit ihrem eigenen Schalter ab (`chaosScareOff`). Der Test prüft, dass der Schalter angehakt ist und der Krampus den Gastgeber nie jagt.
+    - Dazu warten die übrigen Eingabe-Prüfungen bis zu 20 s statt fest 5 s.
   - Unraid unbekannt.
 - **Offen:**
   - Spielgefühl mit echten Menschen: Bonus-Ereignisse, Power-ups, Burg, Kanone, Glatteis.

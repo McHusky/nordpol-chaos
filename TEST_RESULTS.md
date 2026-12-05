@@ -41,6 +41,28 @@ Korrektur auf Zweig `rc18-fix-toss-clock`:
   - Das JavaScript pro Bild kostet gleich viel, der Hauptthread ist zu 97 % frei. Die Mehrzeit steckt im Rastern.
   - Keine der neuen Gruppen kostet einzeln messbar Zeit. Mit Grafikkarte ist das nicht gemessen.
 - Lokal: `browser_smoke.py` bestanden (Liste nach 0,4 s, Gast nach 6,7 s), `test_ci.py` 5/5.
+- Der zweite Lauf von PR #16 war grün. Der Nutzer hat PR #16 gemergt (`0cd49f5`).
+
+**Zweiter Lauf auf `main` (Actions-Lauf 47519960943):**
+- Der Test-Job war grün (7:45 min). Im Image-Test bestand der Lasttest (300/304 Snapshots, max. 107 ms).
+- `browser_smoke.py` brach nach 2:06 min beim Winken des Gastgebers ab: `Host emote or cosmetics not synchronized`. Das Image wurde nicht veröffentlicht, `latest` bleibt rc.17.
+
+Was die Untersuchung ergab:
+- **Ursache:** Der Krampus kommt 70–130 s nach dem Öffnen des Raums und wirft den Wichtel um, den er fängt. Umgeworfen sperren Client und Server Winken und Hauen. Der Test drückt die Taste nur einmal, dieser Druck geht dann verloren.
+  - Das ist seit rc.9 so. Die langsameren rc.18-Läufe erreichen das Winken jetzt in diesem Zeitfenster.
+  - Andere Gründe sind ausgeschlossen: Kein Startpunkt liegt erhöht, und die Spielerliste schließt ohne Verzögerung.
+- **Nachgestellt:** lokaler Server, auf dem der Krampus nach 1–2 s kommt und 900 s bleibt.
+  - Bisheriger Test (Wartezeit schon 20 s): 1 von 3 Läufen scheiterte mit genau diesem Fehler.
+  - Korrigierter Test: 4 von 4 Läufen bestanden.
+- Die Verlangsamung durch Software-Grafik allein ließ sich lokal nicht nachstellen. Mit 8-facher CPU-Drosselung oder einer zusätzlichen Seite bestand auch der alte Test.
+
+Korrektur auf Zweig `rc18-fix-smoke-waits`:
+- Gastgeber und Gast schalten den Krampus mit ihrem eigenen Schalter ab, bevor sie beitreten (gespeicherte Einstellung `chaosScareOff`).
+  - Neu geprüft: Der Schalter ist in der Spielerliste angehakt, und in keinem Snapshot jagt der Krampus den Gastgeber.
+  - Fang, Schutz und Abschaltung prüfen weiter die Unit-Tests in `test_rc9.py` und `test_social.py`.
+- Winken, Hupe, Hauen, Maus-Drehung, Klick und Seitwärtslaufen warten jetzt bis zu 20 s (`ROUNDTRIP`) statt fest höchstens 5 s. Die Prüfungen sind unverändert.
+- `test_ci.py` prüft beides (7 Tests). Mit dem alten Browser-Test schlagen die beiden neuen Prüfungen fehl.
+- Lokal: Python 387/387, JavaScript 179/179, `browser_smoke.py` gegen einen normalen Server bestanden (Gast nach 6,0 s, Liste nach 0,1 s).
 
 ## Lokale Ergebnisse
 
