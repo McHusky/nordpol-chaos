@@ -7,6 +7,27 @@ Lokaler Lauf am 05.12.2026 unter Windows 11:
 
 Die CI-Folge lief Schritt für Schritt lokal nach. Netzwerk-, Last- und Browsertests liefen wie in der CI gegen frisch gestartete Server. Der Pull Request wird nur gemergt, wenn der Test-Job und der Image-Test auf GitHub grün sind. Unraid ist offen.
 
+## Nachtrag 05.12.2026: Korrektur nach dem Merge
+
+**Pull Request #15:** beide Prüfungen grün.
+- Test-Job 7:50 min, Image-Test 6:20 min.
+- Lasttest gegen das Image: 300/304 Snapshots, max. 109 ms.
+- Gast nach 19,2 s in der Seite (rc.17: 26,1 s, Grenze 30 s).
+- Gemergt als `5977fbb`.
+
+**Lauf auf `main` (Actions-Lauf 47514445192):** brach nach 20 s im Test-Job ab, das Image wurde nicht veröffentlicht. Fehlgeschlagen ist `test_rc11.TreeToss.test_landing_scores_once_through_gain` mit `AssertionError: 40 != 120`.
+
+Was die Untersuchung ergab:
+- **Ursache:** Der Test fragte die Landung des zweiten Wurfs bei `t + 20.8` ab. Der Server legt sie auf `(t + 20) + 0.8`. Je nach Uhrwert des Rechners liegt die Abfrage um 2·10⁻¹³ s zu früh, dann zählt der Wurf im Test noch nicht.
+- **Nachgestellt:** Der Test lief lokal mit 15.000 zufälligen Uhrwerten. Er schlug bei 2 Werten fehl, bei 2014,4378874634265 und 65504,735674803844, jeweils mit demselben Fehler wie in der CI.
+- Der Fehler steckt seit rc.11 im Test. rc.18 hat ihn nicht verursacht. `clock_boundaries.py` fand ihn nicht, weil er nur Fristen der Form `(T + d) − T` prüft.
+- Im Spiel ist das ohne Folgen: Eine Landung zählt höchstens einen Tick (50 ms) später.
+
+Korrektur auf Zweig `rc18-fix-toss-clock`:
+- Der Test fragt die Landezeit genau so ab, wie der Server sie berechnet. Er prüft zusätzlich, dass 10 ms vorher nichts zählt und die Abwurfzeit `t + 20.8` entspricht.
+- Neu: `test_landing_scores_at_awkward_clock_values` fährt beide gefundenen Uhrwerte ab. Mit der alten Abfrage schlägt er an beiden fehl.
+- Lokal: Python 384/384, `clock_boundaries.py` bestanden (384 Tests bei 64 Uhrwerten).
+
 ## Lokale Ergebnisse
 
 - **Python: 383/383.** Das sind 356 bisherige Tests und 27 neue in `tests/test_rc18.py`. Bestehende Tests wurden nicht gelockert.

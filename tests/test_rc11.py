@@ -271,8 +271,24 @@ class TreeToss(unittest.TestCase):
         r.stretch = True
         self.throw(r, a, t + 20, .8)
         q = r.tosses[-1]
-        r.toss_tick(t + 20.8 + q[7])
+        # rc.18: probe the landing time exactly as the server computes it. (t + 20) + .8 is not
+        # always t + 20.8 in floating point; the main run after the rc.18 merge hit such a clock.
+        self.assertAlmostEqual(q[6], t + 20.8, places=6)
+        r.toss_tick(q[6] + q[7] - .01)
+        self.assertEqual(a.raw, q[8], 'not before it lands')
+        r.toss_tick(q[6] + q[7])
         self.assertEqual(a.raw, 3 * q[8])
+
+    def test_landing_scores_at_awkward_clock_values(self):
+        # rc.18: clock values where the old probe at t + 20.8 came a hair before the landing.
+        orig = s.now
+        try:
+            for T in (2014.4378874634265, 65504.735674803844):
+                with self.subTest(clock=T):
+                    s.now = lambda T=T: T
+                    self.test_landing_scores_once_through_gain()
+        finally:
+            s.now = orig
 
     def test_foul_out_and_charge_rules(self):
         r, (a,), t = contest(['treetoss'], 1)
