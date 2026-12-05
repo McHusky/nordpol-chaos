@@ -1,4 +1,5 @@
 import {winterDetails,burstParticles} from './visuals.js';
+import {ROOMS,roomKind,roomDecor,FIREPLACES} from './rooms.js';
 import {Mesh as Geometry,treeRadius,gift,star,ornament,worldRoofs,toyMesh,bouncePad,elf} from './engine.js';
 import {WORLD,inside} from './world-layout.js';
 import {avatarMeshes,avatarParts,COLORS,HATS,SKINS} from './avatar.js';
@@ -53,12 +54,18 @@ export class BabylonRenderer {
   sun.autoUpdateExtends=false;sun.autoCalcShadowZBounds=false;sun.shadowMinZ=1;sun.shadowMaxZ=170;
   // Local indoor lighting is bounded to the appropriate building meshes by range.
   for(const x of [-34,34]){const light=new B.PointLight('workshop light '+x,new B.Vector3(x,4.6,-25),this.scene);light.diffuse=new B.Color3(1,.82,.59);light.intensity=.55;light.range=21;}
+  // rc.18: a flickering fire in the Wichtelstube and warm pendant light in the café. The snow field
+  // outside the walls stays out of their reach; materials take up to six lights (see below).
+  this.fireLights=FIREPLACES.map(([x,,z])=>{const l=new B.PointLight('fireplace',new B.Vector3(x,.95,z+.55),this.scene);l.diffuse=new B.Color3(1,.56,.26);l.specular=new B.Color3(0,0,0);l.intensity=.9;l.range=7.5;return l;});
+  for(const [key,x,z] of ROOMS)if(roomKind(key)==='cafe'){const l=new B.PointLight('cafe light',new B.Vector3(x,3.4,z-1.2),this.scene);l.diffuse=new B.Color3(1,.8,.55);l.specular=new B.Color3(0,0,0);l.intensity=.65;l.range=8;this.cafeLight=l;}
+  this.material.maxSimultaneousLights=6;
   this.scene.ambientColor=new B.Color3(.12,.13,.17);
   // Sky: an unlit gradient dome that follows the camera and ignores fog.
   this.dome=this.mesh('sky-dome',skyDome());const dm=new B.StandardMaterial('sky gradient',this.scene);dm.disableLighting=true;dm.emissiveColor=new B.Color3(1,1,1);dm.fogEnabled=false;dm.backFaceCulling=false;dm.disableDepthWrite=true;this.dome.material=dm;this.dome.infiniteDistance=true;this.dome.isPickable=false;this.dome.applyFog=false;this.dome.alwaysSelectAsActiveMesh=true;
   this.domeColors=this.dome.getVerticesData(B.VertexBuffer.ColorKind);this.domePositions=this.dome.getVerticesData(B.VertexBuffer.PositionKind);
   // Snow cover: shaded white with faint blue hollows; drifts rise beyond the fence.
   this.snowfield=this.mesh('snowfield',snowField());this.snowfield.freezeWorldMatrix();this.snowfield.receiveShadows=true;
+  for(const l of [...this.fireLights,this.cafeLight].filter(Boolean))l.excludedMeshes.push(this.snowfield);
   this.roofs=worldRoofs().map(([b,g])=>{const mesh=this.mesh('roof-'+b[0],g);mesh.freezeWorldMatrix();mesh.receiveShadows=true;return [b,mesh];});
   // The sky uses two small unlit translucent ribbons; the entire decoration is generated once.
   const aurora=new Geometry();for(let band=0;band<2;band++)for(let i=0;i<44;i++){
@@ -71,6 +78,9 @@ export class BabylonRenderer {
   const details=winterDetails();this.details=[];for(const key of ['wood','snow']){const mesh=this.mesh('detail-'+key,details[key]);mesh.freezeWorldMatrix();mesh.receiveShadows=true;this.details.push(mesh);}
   const lm=new B.StandardMaterial('warm festive emission',this.scene);lm.disableLighting=true;lm.diffuseColor=new B.Color3(.85,.85,.85);lm.emissiveColor=new B.Color3(.16,.10,.05);lm.specularColor=B.Color3.Black();
   this.lightDecor=this.mesh('festive-lights',vivid(details.lights));this.lightDecor.material=lm;this.lightDecor.freezeWorldMatrix();
+  // rc.18: the walkable rooms: floors, panelling, beams, shelves and lamps; candles and bulbs glow.
+  const rooms=roomDecor(Geometry);this.roomDecor=this.mesh('room-decor',rooms.decor);this.roomDecor.freezeWorldMatrix();this.roomDecor.receiveShadows=true;
+  this.roomLights=this.mesh('room-lights',vivid(rooms.lights));this.roomLights.material=lm;this.roomLights.freezeWorldMatrix();
   const mm=new B.StandardMaterial('moon emission',this.scene);mm.disableLighting=true;mm.fogEnabled=false;mm.emissiveColor=new B.Color3(.35,.38,.48);this.moon=this.mesh('moon-stars',details.moon);this.moon.material=mm;this.moon.freezeWorldMatrix();
   // Unlit material for window panes and the village's own light bulbs.
   // Unlit Babylon materials output emissive x vertex color, so emissive is the brightness.
@@ -113,6 +123,11 @@ export class BabylonRenderer {
   const pool=new Geometry();pool.quad([-1,0,-1],[-1,0,1],[1,0,1],[1,0,-1],'#ffffff',[0,1,0]);this.batch('pool',pool);this.groups.get('pool').mesh.material=pm;this.planarUV(this.groups.get('pool').mesh,0,2);
   // Breath clouds: soft, slightly see-through white puffs (rc.8).
   const breath=new Geometry();breath.smoothSphere(0,0,0,.16,.13,.16,'#ffffff',8,5);this.batch('breath',breath);
+  // rc.18: fireplace flames (orange outside, a yellow core in front), unlit and blooming.
+  const flame=new Geometry();flame.cyl(0,.27,0,.19,0,.54,'#ff8f3a',6);this.batch('flame',flame);
+  const core=new Geometry();core.cyl(0,.17,0,.1,0,.34,'#ffe38a',6);this.batch('flame:core',core);
+  const fm=new B.StandardMaterial('fire',this.scene);fm.disableLighting=true;fm.emissiveColor=new B.Color3(1,1,1);fm.specularColor=B.Color3.Black();fm.backFaceCulling=false;
+  for(const k of ['flame','flame:core'])this.groups.get(k).mesh.material=fm;
   // rc.18: soft grey chimney smoke, a little brighter than the night sky behind it.
   const puff=new Geometry();puff.smoothSphere(0,0,0,.5,.42,.5,'#ffffff',8,5);this.batch('smoke',puff);this.chimneys=chimneyTops();
   const cm=new B.StandardMaterial('chimney smoke',this.scene);cm.diffuseColor=new B.Color3(.72,.74,.8);cm.emissiveColor=new B.Color3(.24,.26,.32);cm.specularColor=new B.Color3(0,0,0);cm.alpha=.3;cm.disableDepthWrite=true;this.groups.get('smoke').mesh.material=cm;
@@ -241,6 +256,10 @@ export class BabylonRenderer {
   if(this.quality.prints){this.footprints.limit=this.quality.prints;this.footprints.update(list,t,eye,this.iceActive);this.footprints.each(t,(x,z,a,s)=>this.add('footprint',x,.07,z,a,s));}
   if(this.quality.breath)for(const b of breathPuffs(list,t,eye,this.quality.breath))this.add('breath',b.x,b.y,b.z,0,b.scale);
   if(this.quality.breath)for(const b of smokePuffs(t,eye,this.chimneys))this.add('smoke',b.x,b.y,b.z,b.x,b.scale);
+  for(const [i,[fx,fy,fz]] of FIREPLACES.entries()){if(Math.hypot(fx-eye[0],fz-eye[2])>45)continue;
+   for(let k=0;k<3;k++){const f=Math.sin(t*11+k*2.1+i)*.5+Math.sin(t*17.3+k*1.3)*.3;this.add('flame',fx+(k-1)*.2,fy-.05,fz+Math.sin(k*2.6)*.06,t*1.7+k,.75+.18*f-(k===1?0:.12));}
+   for(let k=0;k<2;k++)this.add('flame:core',fx+(k-.5)*.22,fy-.05,fz+.12,t*2+k,.85+.2*Math.sin(t*13+k*3));
+   const l=this.fireLights[i];if(l)l.intensity=.82+.12*Math.sin(t*9.1+i)+.08*Math.sin(t*23.7);}
   for(const e of burstParticles(events.filter(e=>Math.hypot(e.x-eye[0],e.z-eye[2])<40),this.quality.fx))this.add(e.key,e.x,e.y,e.z,e.angle,e.scale);
   for(const [eid,x,z,age] of confetti)for(let i=0;i<8;i++){const a=i*2.399+eid,r=.15+age*2.8;this.add('confetti:'+(i%3),x+Math.cos(a)*r,.45+Math.sin(age*Math.PI)*1.8,z+Math.sin(a)*r,t*8+i);}
   for(const [x,z] of pads)this.add('bouncepad',x,0,z);

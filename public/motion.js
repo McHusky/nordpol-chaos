@@ -9,7 +9,8 @@ export const angleDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 // Low obstacles (rc.8), same rule as server.py: benches and fences can be jumped over and
 // stood on once the feet reach their top; fences need a high jump (extra clearance).
 // rc.12: the steps of the award podium work like benches.
-export const JUMPABLE=Object.freeze({bench:0,fence:.1,podium:0});
+// rc.18: the benches facing the fireplace in the Wichtelstube ('benchSouth') too.
+export const JUMPABLE=Object.freeze({bench:0,benchSouth:0,fence:.1,podium:0});
 export const OBSTACLE_TOPS=Object.freeze(OBSTACLES.map(([ox,oz,hx,hz])=>{const q=WORLD.props.find(q=>q[6] in JUMPABLE&&Math.abs(q[0]-ox)<1e-6&&Math.abs(q[1]-oz)<1e-6&&Math.abs(q[2]/2-hx)<1e-6&&Math.abs(q[3]/2-hz)<1e-6);return q?q[4]+JUMPABLE[q[6]]:Infinity;}));
 const LOWEST_TOP=Math.min(...OBSTACLE_TOPS);
 export function solid(y=0){return y<LOWEST_TOP?OBSTACLES:OBSTACLES.filter((o,i)=>y<OBSTACLE_TOPS[i]);}

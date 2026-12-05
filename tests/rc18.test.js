@@ -9,11 +9,14 @@ import {GLOW_COLORS,PANE_COLORS,splitByColors,glowOccluders,windowLight,litWindo
 import {houseWindows,openWindows,wallFrame} from '../public/village.js';
 import {winterDetails} from '../public/visuals.js';
 
-const closed=WORLD.buildings.filter(b=>!b[7]),open=WORLD.buildings.filter(b=>b[7]);
+// Houses: the closed ones and the two walkable rooms (flag 'room'); open: the two workshops.
+const closed=WORLD.buildings.filter(b=>b[7]!==true),solidHouses=WORLD.buildings.filter(b=>b[7]===false),open=WORLD.buildings.filter(b=>b[7]===true);
 const hex=c=>'#'+c.map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join('');
 const verts=m=>{const out=[];for(let i=0;i<m.a.length;i+=9)out.push({p:m.a.slice(i,i+3),c:m.a.slice(i+6,i+9)});return out;};
 const windows=closed.flatMap(([key,x,z,w,d,h])=>houseWindows(x,z,w,d).map(win=>({key,house:[x,z,w,d,h],win,W:.925,H:.95})));
 const shops=open.flatMap(b=>openWindows(b).map(([x,y,z,alongX,out,W,H])=>({key:b[0],win:[x,y,z,alongX,out],W,H})));
+// Inside a walkable room every window also shows on the inner face of its 0.4 m wall.
+const inner=WORLD.buildings.filter(b=>b[7]==='room').flatMap(([key,x,z,w,d])=>houseWindows(x,z,w,d).map(([wx,wy,wz,alongX,out])=>({key,win:[alongX?wx:wx-out*.4,wy,alongX?wz-out*.4:wz,alongX,-out],W:.925,H:.95})));
 // Window-local coordinates (u along the wall, v up, w out of the wall) of a world point.
 const local=([wx,wy,wz,alongX,out],[x,y,z])=>alongX?[(x-wx)*out,y-wy,(z-wz)*out]:[-(z-wz)*out,y-wy,(x-wx)*out];
 
@@ -32,13 +35,13 @@ test('window panes and backlit curtains appear only inside the lit windows',()=>
  for(const c of PANE_COLORS)assert.ok(GLOW_COLORS.includes(c),c);
  const {glow}=splitByColors(world(),PANE_COLORS);let n=0;
  for(const {p} of verts(glow)){n++;
-  assert.ok([...windows,...shops].some(({win,W,H})=>{const [u,v,w]=local(win,p);return Math.abs(u)<=W+1e-6&&Math.abs(v)<=H+1e-6&&w>.04&&w<.1;}),`stray window colour at ${p.map(v=>v.toFixed(2))}`);}
- assert.ok(n>=windows.length*12+shops.length*12,`only ${n} window vertices`);
+  assert.ok([...windows,...shops,...inner].some(({win,W,H})=>{const [u,v,w]=local(win,p);return Math.abs(u)<=W+1e-6&&Math.abs(v)<=H+1e-6&&w>.04&&w<.1;}),`stray window colour at ${p.map(v=>v.toFixed(2))}`);}
+ assert.ok(n>=windows.length*12+shops.length*12+inner.length*12,`only ${n} window vertices`);assert.equal(inner.length,12);
 });
 
 test('the glow occluders fill every closed house without poking out of its walls',()=>{
  const occ=verts(glowOccluders());assert.ok(occ.every(({c})=>c.every(v=>v===0)),'occluders must be black');
- for(const [key,x,z,w,d,h] of closed){
+ for(const [key,x,z,w,d,h] of solidHouses){
   const mine=occ.filter(({p})=>Math.abs(p[0]-x)<w/2+.01&&Math.abs(p[2]-z)<d/2+.01);assert.ok(mine.length>=36,key);
   for(const {p} of mine){assert.ok(Math.abs(p[0]-x)<=w/2-.04&&Math.abs(p[2]-z)<=d/2-.04,`${key} occluder outside the wall`);assert.ok(p[1]>0&&p[1]<h+h*.52,key);}
   // The box reaches the windows: the room behind every pane is closed.
@@ -63,8 +66,9 @@ test('window light stays on its own wall and fades to nothing',()=>{
  for(const {p,c} of [...w,...g])for(const [k,v] of c.entries()){assert.ok(v>=0&&v<=WINDOW_LIGHT[k]+1e-9);assert.ok(v<=max);}
  assert.ok(w.some(({c})=>c.every(v=>v===0))&&g.some(({c})=>c.every(v=>v===0)),'outer edge must be black');
  for(const {p} of w){
-  const home=WORLD.buildings.find(([,x,z,ww,d,,,o])=>Math.abs(p[0]-x)<=ww/2+.2&&Math.abs(p[2]-z)<=d/2+(o?.5:.2));assert.ok(home,`wall light off any house at ${p}`);
-  const [key,x,z,ww,d,h,,o]=home;assert.ok(Math.abs(p[0]-x)<=ww/2+.13&&Math.abs(p[2]-z)<=d/2+(o?.43:.13),key);
+  const home=WORLD.buildings.find(([,x,z,ww,d,,,f])=>Math.abs(p[0]-x)<=ww/2+.2&&Math.abs(p[2]-z)<=d/2+(f===true?.5:.2));assert.ok(home,`wall light off any house at ${p}`);
+  const [key,x,z,ww,d,h,,f]=home,o=f===true;assert.ok(Math.abs(p[0]-x)<=ww/2+.13&&Math.abs(p[2]-z)<=d/2+(o?.43:.13),key);
+  if(f==='room'&&p[2]>z)assert.ok(Math.abs(p[0]-x)>=1.3,`${key} light hangs in the open doorway`);
   if(o){assert.ok(Math.abs(p[0]-x)>=3.04,`${key} light on the doorway`);assert.ok(p[1]>=.29&&p[1]<=4.91,key);}
   else assert.ok(p[1]>=.74&&p[1]<=h-.09,`${key} light below the plinth or above the eaves (${p[1]})`);
  }
@@ -123,4 +127,35 @@ test('chimney smoke rises from every chimney, grows and drifts, within range onl
  assert.equal(smokePuffs(5,[400,2,400],tops).length,0);
  // Puffs rise over time.
  const a=smokePuffs(10,[0,2,0],tops.slice(0,1),1)[0],b=smokePuffs(10.4,[0,2,0],tops.slice(0,1),1)[0];assert.ok(b.y>a.y);
+});
+
+test('walkable rooms: decoration and furniture are finite, deterministic and inside their walls',async()=>{
+ const {ROOMS,roomKind,roomDecor,ROOM_PROPS,FIREPLACES}=await import('../public/rooms.js');
+ const {Mesh}=await import('../public/engine.js');
+ assert.deepEqual(ROOMS.map(b=>b[0]+':'+roomKind(b[0])),['lodgeWest:stube','lodgeEast:cafe']);
+ const a=roomDecor(Mesh),b=roomDecor(Mesh);
+ for(const k of ['decor','lights']){assert.deepEqual(a[k].a,b[k].a);assert.ok(a[k].a.every(Number.isFinite),k);assert.ok(a[k].a.length>0,k);}
+ assert.ok(a.decor.a.length/9<30000,`room decoration ${a.decor.a.length/9} vertices`);
+ for(const m of [a.decor,a.lights])for(let i=0;i<m.a.length;i+=9){const [x,y,z]=m.a.slice(i,i+3);
+  const room=ROOMS.find(([,bx,bz,w,d])=>Math.abs(x-bx)<=w/2+.01&&Math.abs(z-bz)<=d/2+.01);assert.ok(room,`decoration outside the rooms at ${x},${z}`);assert.ok(y>=0&&y<=room[5],'below the eaves');}
+ // Furniture kinds from make_world.py are all drawn and stay inside the room's inner walls.
+ const kinds=new Set(WORLD.props.filter(p=>ROOMS.some(([,bx,bz,w,d])=>Math.abs(p[0]-bx)<w/2&&Math.abs(p[1]-bz)<d/2)).map(p=>p[6]));
+ assert.deepEqual([...kinds].sort(),['bench','benchSouth','cafecounter','cafetable','fireplace','roomtree','table']);
+ for(const [x,z,w,d,h,c,kind] of WORLD.props){if(!ROOM_PROPS[kind])continue;const m=new Mesh();ROOM_PROPS[kind](m,x,z,w,d,h,c);assert.ok(m.a.length>0&&m.a.every(Number.isFinite),kind);
+  const room=ROOMS.find(([,bx,bz,bw,bd])=>Math.abs(x-bx)<bw/2&&Math.abs(z-bz)<bd/2);assert.ok(room,kind);const [,bx,bz,bw,bd,bh]=room;
+  for(let i=0;i<m.a.length;i+=9){const [px,py,pz]=m.a.slice(i,i+3);assert.ok(Math.abs(px-bx)<=bw/2-.39&&Math.abs(pz-bz)<=bd/2-.39&&py<=bh,`${kind} pokes into a wall`);}}
+ assert.equal(FIREPLACES.length,1);const [fx,,fz]=FIREPLACES[0];assert.ok(Math.hypot(fx+15,fz+39.9)<.6,'fire inside the Stube fireplace');
+});
+
+test('walkable rooms keep their roof in a separate mesh, and the fallback renderers draw it in',async()=>{
+ const {worldRoofs}=await import('../public/engine.js');
+ const roofs=worldRoofs().filter(([b])=>b[7]==='room');assert.equal(roofs.length,2);
+ // Icicles hang from the eaves outside the walls; nothing of the roof reaches below the eaves inside.
+ for(const [[,x,z,w,d,h],g] of roofs){let top=0;for(let i=0;i<g.a.length;i+=9){const [px,py,pz]=g.a.slice(i,i+3);top=Math.max(top,py);
+  assert.ok(py>=h-1,'roof parts end at the eaves (icicles included)');if(Math.abs(px-x)<w/2-.4&&Math.abs(pz-z)<d/2-.4)assert.ok(py>=h-.06,`roof hangs into the room (${py})`);}assert.ok(top>h+2);}
+ const game=readFileSync(new URL('../public/game.js',import.meta.url),'utf8');
+ assert.match(game,/renderer\.mode='WebGL-Kompatibilität';renderer\.upload\(withRoomRoofs\(\)\)/);
+ assert.match(game,/renderer\.mode='Software';[^;]*;renderer\.upload\(withRoomRoofs\(\)\)/);
+ const src=readFileSync(new URL('../public/babylon-renderer.js',import.meta.url),'utf8');
+ assert.match(src,/this\.material\.maxSimultaneousLights=6/);assert.match(src,/l\.excludedMeshes\.push\(this\.snowfield\)/);
 });

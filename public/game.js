@@ -1,7 +1,7 @@
 import {orbitInput,orbitCamera,aimPoint,wrap} from './camera.js';
 import {HeldKeys,MOVE_KEYS,filterMouse,ClickOrDrag} from './input.js';
 import {decodeMessage,GZIP_PROTOCOL} from './wire.js';
-import {Renderer,SoftwareRenderer,Mesh,world,elf,star,gift,ornament,cargo,STATIONS,project,toyMesh,bouncePad} from './engine.js';
+import {Renderer,SoftwareRenderer,Mesh,world,worldRoofs,elf,star,gift,ornament,cargo,STATIONS,project,toyMesh,bouncePad} from './engine.js';
 import {appearance,drawAvatarFallback,partMatrix,avatarMeshes,COLORS,HATS,SKINS,EMOTES,EMOTE_SECONDS} from './avatar.js';
 import {hillHeight,sledHint,sledParts,rodelMeshes} from './rodel.js';
 import {SocialUI,TOY_NAMES} from './social.js';
@@ -42,7 +42,9 @@ let renderer;let quality='medium';try{quality=localStorage.getItem('chaosQuality
 if(!['low','medium','high'].includes(quality))quality='medium';
 function freshCanvas(){const next=cv.cloneNode(false);cv.replaceWith(next);cv=next;}
 const village=world();
-try{renderer=new BabylonRenderer(cv);renderer.upload(village);}catch(e){console.warn('Babylon fallback:',e.message);freshCanvas();try{renderer=new Renderer(cv);renderer.mode='WebGL-Kompatibilität';renderer.upload(village);}catch(e){freshCanvas();renderer=new SoftwareRenderer(cv);renderer.mode='Software';document.body.classList.add('software-mode');renderer.upload(village);}}
+// rc.18: the fallback renderers cannot hide a roof, so the walkable rooms keep theirs drawn in.
+const withRoomRoofs=()=>{const m=new Mesh();m.a=village.a.concat(...worldRoofs().filter(([b])=>b[7]==='room').map(([,g])=>g.a));return m;};
+try{renderer=new BabylonRenderer(cv);renderer.upload(village);}catch(e){console.warn('Babylon fallback:',e.message);freshCanvas();try{renderer=new Renderer(cv);renderer.mode='WebGL-Kompatibilität';renderer.upload(withRoomRoofs());}catch(e){freshCanvas();renderer=new SoftwareRenderer(cv);renderer.mode='Software';document.body.classList.add('software-mode');renderer.upload(withRoomRoofs());}}
 document.body.dataset.renderer=renderer.mode;
 // Opt-in inspection handle for testing (?debug in the URL); no gameplay effect.
 if(new URLSearchParams(location.search).has('debug'))globalThis.nordpolDebug={renderer,get state(){return state;},get own(){return own;}};
@@ -197,7 +199,7 @@ function drawMap(){if(!state)return;const c=$('map'),g=c.getContext('2d'),north=
  g.clearRect(0,0,c.width,c.height);g.fillStyle='#bcdae7';g.fillRect(0,0,c.width,c.height);g.fillStyle='#a0bccb';g.fillRect(0,Z(-8)-3,c.width,6);g.fillRect(X(0)-3,0,6,c.height);g.fillRect(0,Z(23)-3,c.width,6);
  g.strokeStyle='#e4eef5';g.lineWidth=Math.max(2,HALF_WIDTH*2*scale);g.beginPath();for(let i=0;i<=96;i++){const q=trackPoint(i/96*TRACK_LENGTH);if(i)g.lineTo(X(q.x),Z(q.z));else g.moveTo(X(q.x),Z(q.z));}g.stroke();
  {const f=trackPoint(gateS(0));g.strokeStyle='#1c1c22';g.lineWidth=2;g.beginPath();g.moveTo(X(f.x+f.tz*HALF_WIDTH),Z(f.z-f.tx*HALF_WIDTH));g.lineTo(X(f.x-f.tz*HALF_WIDTH),Z(f.z+f.tx*HALF_WIDTH));g.stroke();g.fillStyle='#c4252f';g.fillRect(X(TOSS.line)-1,Z(TOSS.field[0]),2,(TOSS.field[1]-TOSS.field[0])*scale);}
- for(const [key,x,z,w,d,h,col,open] of WORLD.buildings){g.fillStyle=col;g.fillRect(X(x-w/2),Z(z-d/2),w*scale,d*scale);if(open){g.fillStyle='#f0daaa';g.fillRect(X(x-2.5),Z(z+d/2)-1,5*scale,3);}}
+ for(const [key,x,z,w,d,h,col,open] of WORLD.buildings){g.fillStyle=col;g.fillRect(X(x-w/2),Z(z-d/2),w*scale,d*scale);if(open){const door=open===true?5:2.4;g.fillStyle='#f0daaa';g.fillRect(X(x-door/2),Z(z+d/2)-1,door*scale,3);}}
  for(const [x,z,w,d,h,col,k] of WORLD.props){g.fillStyle=k==='pine'?'#477e67':'#83989d';g.fillRect(X(x-w/2),Z(z-d/2),Math.max(1,w*scale),Math.max(1,d*scale));}
  g.fillStyle='#368165';g.beginPath();g.arc(X(0),Z(0),5*scale,0,Math.PI*2);g.fill();g.fillStyle='#78b7db';g.beginPath();g.arc(X(ICERINK.center[0]),Z(ICERINK.center[1]),ICERINK.radius*scale,0,Math.PI*2);g.fill();
  const active=state.phase==='contest',target=active?targetFor(state.game,own?.item):null;

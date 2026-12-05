@@ -1,0 +1,117 @@
+"""rc.18: walkable rooms (Wichtelstube and Café Zuckerstern) in the village."""
+import json, math, pathlib, re, subprocess, unittest
+import server as s
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+class WS: closed = False
+
+
+def rooms():
+    return [b for b in s.WORLD['buildings'] if b[7] == 'room']
+
+
+class RoomLayout(unittest.TestCase):
+    def test_two_rooms_and_their_kinds(self):
+        self.assertEqual([b[0] for b in rooms()], ['lodgeWest', 'lodgeEast'])
+        self.assertEqual(s.WORLD['rooms']['kinds'], {'lodgeWest': 'stube', 'lodgeEast': 'cafe'})
+        # The other houses stay solid, the workshops stay open buildings.
+        self.assertEqual(sorted(b[0] for b in s.WORLD['buildings'] if b[7] is False), ['forestHut', 'marketEast', 'marketWest', 'northHut'])
+        self.assertEqual(sorted(b[0] for b in s.WORLD['buildings'] if b[7] is True), ['bakery', 'factory'])
+
+    def test_walls_match_the_browser_formula(self):
+        js = json.loads(subprocess.run(['node', '--input-type=module', '-e',
+            "import {roomWalls} from './public/village.js';import {WORLD} from './public/world-layout.js';"
+            "console.log(JSON.stringify(WORLD.buildings.filter(b=>b[7]==='room').map(([,x,z,w,d])=>roomWalls(x,z,w,d))))"],
+            cwd=ROOT, capture_output=True, text=True, check=True).stdout)
+        for b, segments in zip(rooms(), js):
+            _, x, z, w, d, h, col, _ = b
+            mine = [q[:4] for q in s.WORLD['walls'] if abs(q[0] - x) <= w / 2 and abs(q[1] - z) <= d / 2]
+            self.assertEqual(len(mine), 5)
+            for a, c in zip(sorted(mine), sorted(segments)):
+                for u, v in zip(a, c): self.assertAlmostEqual(u, v, places=3)
+            self.assertTrue(all(q[4] == h for q in s.WORLD['walls'] if q[:4] in mine))
+
+    def test_doorway_is_open_and_the_rest_of_the_walls_are_closed(self):
+        for _, x, z, w, d, *_ in rooms():
+            front = z + d / 2
+            self.assertTrue(s.clear_line(x, front + 3, x, z, margin=.45), 'through the doorway')
+            self.assertFalse(s.blocked(x, front - .2))
+            for dx in (-w / 2 + .6, -2, 2, w / 2 - .6):
+                self.assertFalse(s.clear_line(x + dx, front + 2, x + dx, z), f'front wall at {dx}')
+            self.assertFalse(s.clear_line(x, z, x, z - d / 2 - 2), 'back wall')
+            for q in (-1, 1): self.assertFalse(s.clear_line(x, z, x + q * (w / 2 + 2), z), 'side wall')
+            self.assertTrue(s.indoors(x, z) and s.indoors(x - 3, z + 2) and not s.indoors(x, front + 1))
+
+    def test_furniture_leaves_a_path_from_the_door_to_the_treats(self):
+        for _, x, z, w, d, *_ in rooms():
+            front = z + d / 2
+            treat = next(t for t in s.ROOM_STALLS if abs(t[0] - x) < w / 2 and abs(t[1] - z) < d / 2)
+            tx, tz, tw, td, _ = treat
+            # Stand in reach of the treat and walk there from the doorway in two straight legs.
+            spot = next((px, pz) for px, pz in [(tx, tz + td / 2 + .8), (tx + tw / 2 + .8, tz), (tx - tw / 2 - .8, tz)] if not s.blocked(px, pz))
+            self.assertLessEqual(s.stall_distance(treat, *spot), s.STALL_REACH)
+            mid = (x, spot[1]) if not s.blocked(x, spot[1]) else (spot[0], front - 1)
+            self.assertTrue(s.clear_line(x, front + 1, *mid, margin=.44) and s.clear_line(*mid, *spot, margin=.44), (x, mid, spot))
+
+
+class RoomWalk(unittest.TestCase):
+    def setUp(self):
+        self.p = s.Player('A', None, WS()); self.r = s.Room('ABCDE', self.p, 30); self.t = s.now(); self.r.props = []
+
+    def walk(self, seconds, mx=0., mz=0.):
+        for _ in range(round(seconds / s.TICK)):
+            self.t += s.TICK; self.p.mx, self.p.mz = mx, mz; self.p.last_input = self.t; self.r.tick(self.t, s.TICK)
+
+    def test_walk_in_through_the_doorway_but_not_through_a_wall(self):
+        for _, x, z, w, d, *_ in rooms():
+            self.p.x, self.p.z, self.p.a = x, z + d / 2 + 3, math.pi
+            self.walk(1.6, mz=-1.)
+            self.assertLess(self.p.z, z + d / 2 - .5, 'inside the room'); self.assertTrue(s.indoors(self.p.x, self.p.z))
+            self.p.x, self.p.z = x - 3.1, z + d / 2 + 2
+            self.walk(1.6, mz=-1.)
+            self.assertGreater(self.p.z, z + d / 2 + .4, 'the front wall beside the door stops the elf')
+
+    def test_benches_in_the_stube_face_the_fireplace(self):
+        fire = next(q for q in s.WORLD['props'] if q[6] == 'fireplace')
+        seats = [q for q in s.SEATS if s.SEAT_ANGLE[q[0]] == math.pi]
+        self.assertEqual(len(seats), 4)
+        for key, x, z, front in seats:
+            self.assertLess(front, z, 'you stand up towards the fire'); self.assertGreater(front, fire[1] + fire[3] / 2 + .45)
+            self.assertFalse(s.blocked(x, front))
+            self.p.seat = ''; self.p.x, self.p.z, self.p.last_seat = x, front, -100.
+            self.r.sit(self.p, self.t)
+            self.assertEqual(self.p.seat, key); self.assertEqual(self.p.a, math.pi)
+            self.r.stand(self.p); self.assertFalse(s.blocked(self.p.x, self.p.z)); self.assertLess(self.p.z, z)
+        # Café and outdoor benches keep facing +z.
+        self.assertEqual({s.SEAT_ANGLE[q[0]] for q in s.SEATS if q not in seats}, {0.})
+        self.assertEqual(len(s.SEATS), 20)
+
+    def test_cafe_counter_pours_cocoa_and_the_stube_table_serves_gingerbread(self):
+        self.assertEqual(len(s.STALLS), 6, 'the market stalls stay the same')
+        for treat, buff in (('cocoa', 'cocoa'), ('gingerbread', 'gingerbread')):
+            x, z, w, d, _ = next(q for q in s.ROOM_STALLS if q[4] == treat)
+            spot = next((px, pz) for px, pz in [(x, z + d / 2 + .8), (x + w / 2 + .8, z), (x - w / 2 - .8, z)] if not s.blocked(px, pz))
+            self.p.x, self.p.z, self.p.last_stall, self.p.last_action, self.p.item = *spot, -100., -100., ''
+            self.r.action(self.p, 'interact')
+            self.assertEqual(self.p.data(s.now())[23], buff, treat); self.assertTrue(s.indoors(*spot))
+            self.r.phase = 'contest'; self.p.last_stall = -100.; self.p.buff = ''
+            self.assertFalse(self.r.stall_treat(self.p, s.now()), 'only in lobby and preparation'); self.r.phase = 'lobby'
+
+    def test_no_gifts_snow_or_spawns_inside_the_rooms(self):
+        for _ in range(200):
+            x, z = s.spawn()
+            self.assertFalse(any(abs(x - b[1]) < b[3] / 2 and abs(z - b[2]) < b[4] / 2 for b in rooms()) and s.blocked(x, z))
+        for _, x, z, *_ in rooms(): self.assertFalse(s.snowy(x, z))
+
+
+class ClientMirrors(unittest.TestCase):
+    def test_client_seat_and_stall_tables(self):
+        motion = (ROOT / 'public/motion.js').read_text(encoding='utf-8')
+        self.assertIn('benchSouth:0', motion)
+        market = (ROOT / 'public/market.js').read_text(encoding='utf-8')
+        self.assertIn("WORLD.rooms?.treats", market)
+        self.assertEqual(s.ROOM_STALLS, [tuple(q) for q in s.WORLD['rooms']['treats']])
+
+
+if __name__ == '__main__':
+    unittest.main()

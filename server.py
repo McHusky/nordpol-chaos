@@ -152,8 +152,11 @@ SKINS = ('#f5c6a1','#d69e73','#a86c49','#75462f','#e9b38b','#935b43')
 OUTFITS=('classic','scarf','baker','reindeer','snowman','royal')
 EMOTES = ('wave','dance','cheer','bow','clap','laugh','dab','flex','shiver','facepalm','heart','twirl')
 TOYS={'snowstorm':(48,.115,1,'snowball',24.),'giftlauncher':(6,.9,1,'gift',18.),'triple':(18,.55,3,'snowball',21.)}
-# Each bench has two seats, facing away from its backrest (+Z).
-SEATS=[(f'{i}:{j}',x+off,z,z+d/2+.65) for i,(x,z,w,d,h,c,k) in enumerate(WORLD['props']) if k=='bench' for j,off in enumerate((-.52,.52))]
+# Each bench has two seats, facing away from its backrest (+Z). rc.18: a 'benchSouth' (in the
+# Wichtelstube, facing the fireplace) has its backrest on the +Z side; its sitters look towards -Z.
+# [seat id, x, z, where you stand up]; SEAT_ANGLE holds the facing of every seat.
+SEATS=[(f'{i}:{j}',x+off,z,z+d/2+.65 if k=='bench' else z-d/2-.65) for i,(x,z,w,d,h,c,k) in enumerate(WORLD['props']) if k in ('bench','benchSouth') for j,off in enumerate((-.52,.52))]
+SEAT_ANGLE={f'{i}:{j}':(0. if q[6]=='bench' else math.pi) for i,q in enumerate(WORLD['props']) if q[6] in ('bench','benchSouth') for j in (0,1)}
 EMOTE_SECONDS = 3.0
 EMOTE_COOLDOWN = 1.2
 PUNCH_SECONDS=.38
@@ -207,6 +210,8 @@ def team_count(mode,n):
  return count if count>=2 else 0
 def krampus_hits_needed(n): return 5+math.ceil(max(1,n)/8)
 STALLS=[(x,z,w,d,STALL_TREATS[i%len(STALL_TREATS)]) for i,(x,z,w,d,*_) in enumerate(q for q in WORLD['props'] if q[6]=='stall')]
+# rc.18: the café counter (cocoa) and the gingerbread table in the Wichtelstube serve like stalls.
+ROOM_STALLS=[tuple(q) for q in WORLD.get('rooms',{}).get('treats',[])]
 # Clear, walkable locations away from existing competition stations.
 BOUNCE_PADS=((-53,-40),(50,21),(-22,38),(20,-10))
 # rc.11 Nordwiese: sleigh track (stadium oval) and tree toss. Same formulas as
@@ -454,14 +459,14 @@ def clamp(v,a,b): return max(a,min(b,v))
 def stall_distance(stall,x,z):
  sx,sz,w,d,_=stall; return math.hypot(max(0.,abs(x-sx)-w/2),max(0.,abs(z-sz)-d/2))
 def nearest_stall(x,z):
- best=min(STALLS,key=lambda s:stall_distance(s,x,z),default=None)
+ best=min(STALLS+ROOM_STALLS,key=lambda s:stall_distance(s,x,z),default=None)
  return best if best and stall_distance(best,x,z)<=STALL_REACH else None
 def near(p,s):
  x,z,r=STATIONS[s]; return (p.x-x)**2+(p.z-z)**2 <= r*r and clear_line(p.x,p.z,x,z,ignore_end=s in ('tree','snowman','chaos'))
 # Low obstacles (rc.8): benches and fences can be jumped over and stood on. Their
 # "top" is the height the feet must reach; fences get extra clearance so only a high
 # jump (gingerbread, low gravity) clears them. Everything else stays a solid wall.
-JUMPABLE={'bench':0.,'fence':.1,'podium':0.}
+JUMPABLE={'bench':0.,'benchSouth':0.,'fence':.1,'podium':0.}
 OBSTACLE_TOPS=[next((q[4]+JUMPABLE[q[6]] for q in WORLD['props'] if q[6] in JUMPABLE and abs(q[0]-ox)<1e-6 and abs(q[1]-oz)<1e-6 and abs(q[2]/2-hx)<1e-6 and abs(q[3]/2-hz)<1e-6),math.inf) for ox,oz,hx,hz in OBSTACLES]
 LOWEST_TOP=min(OBSTACLE_TOPS)
 def solid(y=0.):
@@ -691,7 +696,7 @@ class Room:
   occupied={q.seat for q in self.players.values() if q.online and q.seat}
   choices=[q for q in SEATS if q[0] not in occupied and not blocked(q[1],q[3]) and (p.x-q[1])**2+(p.z-q[3])**2<1.6**2 and clear_line(p.x,p.z,q[1],q[3])]
   if choices:
-   seat,x,z,_=min(choices,key=lambda q:(p.x-q[1])**2+(p.z-q[3])**2); p.seat=seat; p.x,p.z,p.a=x,z,0.; p.mx=p.mz=p.kx=p.kz=p.y=p.vy=0.; p.emote=''
+   seat,x,z,_=min(choices,key=lambda q:(p.x-q[1])**2+(p.z-q[3])**2); p.seat=seat; p.x,p.z,p.a=x,z,SEAT_ANGLE[seat]; p.mx=p.mz=p.kx=p.kz=p.y=p.vy=0.; p.emote=''
  def gift_rain_tick(self,t):
   if not self.chaos_allowed() or t<self.next_gift_rain: return 0
   self.next_gift_rain=t+random.uniform(*GIFT_RAIN_EVERY)

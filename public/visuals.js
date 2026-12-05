@@ -5,8 +5,9 @@ import {STALLS} from './market.js';
 export function winterDetails(){
  const wood=new Mesh(),snow=new Mesh(),lights=new Mesh(),moon=new Mesh();
  const palette=['#ffe2a1','#f57b84','#7be5bc','#91c9ff'];
- for(const [key,x,z,w,d,h,c,open] of WORLD.buildings){
-  const front=z+d/2+.24;
+ for(const [key,x,z,w,d,h,c,flag] of WORLD.buildings){
+  // rc.18: only the workshops (flag true) are open buildings here; rooms dress like houses.
+  const front=z+d/2+.24,open=flag===true;
   // Timber trim, carved shutters, snow-capped ledges and window boxes.
   for(const side of [-1,1]){
    wood.box(x+side*(w/2-.16),h*.5,front,.26,h,.22,'#60483e');
@@ -30,7 +31,8 @@ export function winterDetails(){
  for(const [k,[x,y,z,tier]] of treeTips().entries())lights.sphere(x*.97,y-.17,z*.97,.13,.13,.13,palette[(k+tier)%4],8,5);
  for(let s=0;s<70;s++){const f=(s+.5)/70,y=1.8+f*8.6,a=f*Math.PI*8+.4,r=treeRadius(y)+.12;lights.sphere(Math.cos(a)*r,y,Math.sin(a)*r,.065,.065,.065,'#fff0ab',6,4);}
  for(const [x,z,w,d,h,c,kind] of WORLD.props){
-  if(kind==='bench'){for(let i=0;i<5;i++)wood.box(x-w*.4+i*w*.2,.78,z,.065,.035,d*.91,'#b79573');snow.box(x,.80,z-d*.40,w,.07,.17,'#eaf5fb');}
+  // Benches outdoors carry snow on the backrest rail; the café benches indoors stay dry.
+  if(kind==='bench'){for(let i=0;i<5;i++)wood.box(x-w*.4+i*w*.2,.78,z,.065,.035,d*.91,'#b79573');if(!WORLD.buildings.some(b=>b[7]&&Math.abs(x-b[1])<b[3]/2&&Math.abs(z-b[2])<b[4]/2))snow.box(x,.80,z-d*.40,w,.07,.17,'#eaf5fb');}
   if(kind==='fence')snow.box(x,1.15,z,w+.06,.07,d+.06,'#eff7fc');
   if(kind==='stall'){snow.box(x,3.23,z,w+.18,.10,d+.62,'#eef6fb');for(let i=0;i<5;i++)lights.sphere(x-w*.38+i*w*.19,2.94,z+d*.52,.085,.12,.085,palette[i%4],6,4);}
  }

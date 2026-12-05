@@ -1,6 +1,7 @@
 import {WORLD,STATIONS} from './world-layout.js';
 import {toy,cookieShape,cookieTray,doughBall,wrappedGift,parseItem,SPRINKLES} from './workshop.js';
-import {house,openRoof,openFacade,openWindows,shopWindow} from './village.js';
+import {house,houseRoof,roofColor,openRoof,openFacade,openWindows,shopWindow} from './village.js';
+import {ROOM_PROPS} from './rooms.js';
 import {rodelWorld} from './rodel.js';
 import {TOSS,TRACK_LENGTH,HALF_WIDTH,GATES,trackPoint,trackOffset,gateS,gridSlot,boostPads} from './nordwiese.js';
 export {STATIONS};
@@ -52,7 +53,8 @@ function crate(m,x,z,col){m.box(x,.45,z,1.45,.9,1.45,col);m.box(x,.94,z,1.56,.14
 export function snowman(m,x,z,s=1){m.sphere(x,.65*s,z,.72*s,.7*s,.72*s,'#f6fbff');m.sphere(x,1.6*s,z,.54*s,.53*s,.54*s,'#f6fbff');m.sphere(x,2.37*s,z,.43*s,.43*s,.43*s,'#ffffff');m.cyl(x,2.65*s,z,.56*s,.56*s,.09*s,'#384b64',9);m.cyl(x,2.93*s,z,.34*s,.31*s,.5*s,'#384b64',9);m.cyl(x,1.99*s,z,.48*s,.46*s,.16*s,'#cb4e49',9);for(let a of [-1,1])m.sphere(x+a*.17*s,2.45*s,z+.36*s,.065*s,.07*s,.065*s,'#25354a',5,3);m.sphere(x,2.34*s,z+.46*s,.11*s,.09*s,.21*s,'#ef9542',6,4);}
 // Interior roofs are separate meshes in Babylon, so the camera never gets stuck under one.
 // rc.17: shingled snowy roofs with icicles and timbered gables (village.js).
-export function worldRoofs(){return WORLD.buildings.filter(b=>b[7]).map(b=>{const m=new Mesh();openRoof(m,b);return [b,m];});}
+// rc.18: a walkable house (flag 'room') keeps its own shingle roof, gables and chimney there.
+export function worldRoofs(){return WORLD.buildings.filter(b=>b[7]).map(b=>{const m=new Mesh();if(b[7]==='room'){const [key,x,z,w,d,h,c]=b;houseRoof(m,x,z,w,d,h,c,roofColor(key));}else openRoof(m,b);return [b,m];});}
 export function ornament(m,x,y,z,color){const c={red:'#e14d64',blue:'#49b8ee',gold:'#ffd45b'}[color]||'#e14d64';m.sphere(x,y,z,.42,.42,.42,c,10,6);m.cyl(x,y+.43,z,.12,.12,.17,'#ffe7a4',8);}
 // rc.13: a toy on the belt or in the hands (teddy, train, robot, rocket), see workshop.js.
 export function cargo(m,x,y,z,kind,broken=false){toy(m,x,y,z,kind,broken);}
@@ -186,7 +188,7 @@ export function world(){let m=new Mesh();
  m.disk(36,.045,34,12,12,'#77bddb',48);m.disk(36,.054,34,10.8,10.8,'#a7dce9',48);
  for(let i=0;i<22;i++){let a=i*TAU/22;m.box(36+Math.cos(a)*7,.06,34+Math.sin(a)*7,2.4,.01,.07,'#d7f0f9',a);}
  for(const b of WORLD.buildings){const [key,x,z,w,d,h,c,open]=b;
-  if(!open){house(m,x,z,w,d,h,c,key.includes('East')?'#488174':'#a54e50',key);continue;}
+  if(open!==true){house(m,x,z,w,d,h,c,roofColor(key),key,open==='room');continue;}
   // Small parquet strips avoid large near-plane triangles in the compatibility renderer.
   for(let ix=0;ix<12;ix++)for(let iz=0;iz<8;iz++){let xx=x-11+(ix*2),zz=z-10.5+(iz*3);m.box(xx,.035,zz,1.96,.07,2.96,((ix+iz)%3===0?'#ac8866':(ix+iz)%3===1?'#977556':'#a17e5c'));}
   // Interior skirting and timber wall panels (attached to the collision walls).
@@ -213,6 +215,7 @@ export function world(){let m=new Mesh();
  // Static props and collision footprints are generated from the same layout.
  for(const [x,z,w,d,h,c,kind] of WORLD.props){
   if(kind==='treebase'||kind==='pine'||kind==='lamp'||kind==='sleigh'||kind==='reindeer')continue;
+  if(ROOM_PROPS[kind]){ROOM_PROPS[kind](m,x,z,w,d,h,c);continue;}
   if(kind==='firpile'){firPile(m,x,z);continue;}
   if(kind==='podium'){podiumStep(m,x,z,w,d,h,c);continue;}
   if(kind==='snowman'){snowman(m,x,z,1.2);continue;}

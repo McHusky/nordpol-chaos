@@ -2,7 +2,7 @@
 // glowing light/window split, a softly shaded snow field and footprints.
 // Everything here is decorative; collision and gameplay data stay untouched.
 import {Mesh} from './engine.js';
-import {PANE_COLORS,houseWindows,openWindows,wallFrame} from './village.js';
+import {PANE_COLORS,houseWindows,openWindows,wallFrame,ROOM_DOOR} from './village.js';
 export {PANE_COLORS};
 import {WORLD,BOUNDS,inside} from './world-layout.js';
 
@@ -34,7 +34,7 @@ export function splitByColors(geometry,colors){
 export function glowOccluders(inset=.12){
  const m=new Mesh();
  for(const [,x,z,w,d,h,,open] of WORLD.buildings){
-  if(open)continue;
+  if(open)continue; // workshops and walkable rooms: their wall segments follow below
   m.box(x,h/2+.05,z,w-2*inset,h-.1,d-2*inset,'#000000');
   const H=h*.52,hw=w/2-inset,z0=z-d/2+inset,z1=z+d/2-inset,top=h+H-.3;
   for(const k of [-1,1])m.quad([x+k*hw,h-.05,z0],[x+k*hw,h-.05,z1],[x,top,z1],[x,top,z0],'#000000',[k,1,0]);
@@ -54,8 +54,10 @@ export const WINDOW_LIGHT=Object.freeze([1,.71,.4]);
 export function litWindows(){
  const list=[];
  for(const b of WORLD.buildings){const [,x,z,w,d,h,,open]=b;
-  if(!open)for(const win of houseWindows(x,z,w,d)){const [wx,wy,,alongX,out]=win,half=alongX?w/2:d/2,off=alongX?(wx-x)*out:0;
-   list.push({win,W:.925,H:.95,u:[-half-off+.08,half-off-.08],v:[.75-wy,h-.1-wy],k:1});}
+  if(open!==true)for(const win of houseWindows(x,z,w,d)){const [wx,wy,,alongX,out]=win,half=alongX?w/2:d/2,off=alongX?(wx-x)*out:0,u=[-half-off+.08,half-off-.08];
+   // A walkable room has an open doorway in the front wall: the light stops at its frame.
+   if(open==='room'&&alongX&&out>0){if(wx<x)u[1]=Math.min(u[1],x-ROOM_DOOR/2-.12-wx);else u[0]=Math.max(u[0],x+ROOM_DOOR/2+.12-wx);}
+   list.push({win,W:.925,H:.95,u,v:[.75-wy,h-.1-wy],k:1});}
   // Bakery and factory: the three windows beside the doorway on each side of the front facade.
   else for(const [wx,wy,wz,alongX,out,W,H] of openWindows(b))if(alongX&&wz>z){const lo=(wx>x?x+3.05:x-w/2+.08)-wx,hi=(wx>x?x+w/2-.08:x-3.05)-wx;
    list.push({win:[wx,wy,wz,alongX,out],W,H,u:[lo,hi],v:[.3-wy,4.9-wy],k:.7});}
@@ -200,7 +202,7 @@ export function breathPuffs(actors,t,eye,limit=60){
 // drift with the wind and shrink away at the end of their life.
 export const SMOKE_LIFE=6, SMOKE_PUFFS=8, SMOKE_RANGE=110;
 export function chimneyTops(){
- return WORLD.buildings.map(([,x,z,w,d,h,,open])=>open?[x+w*.29,h+.8+3.8+.42,z-d*.2]:[x+w*.28,h+.4+3.4+.36,z-d*.22]);
+ return WORLD.buildings.map(([,x,z,w,d,h,,open])=>open===true?[x+w*.29,h+.8+3.8+.42,z-d*.2]:[x+w*.28,h+.4+3.4+.36,z-d*.22]);
 }
 export function smokePuffs(t,eye,tops=chimneyTops(),limit=80){
  const out=[];

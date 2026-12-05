@@ -16,8 +16,18 @@ for k,x,col in [('bakery',-34,'#b77754'),('factory',34,'#478e82')]:
  wall(x-12,z,.6,d,h,col);wall(x+12,z,.6,d,h,col)
  # Two front wall segments, central five-metre doorway.
  for q in [-1,1]:wall(x+q*7.25,z+12,9.5,.6,h,col)
+# rc.18: two of the village houses are walkable rooms (flag 'room' instead of False): the
+# Wichtelstube (lodgeWest) and the Café Zuckerstern (lodgeEast). Their walls are 0.4 m segments
+# with a 2.4 m doorway in the middle of the front (+z); public/rooms.js uses the same numbers.
+ROOMS={'lodgeWest':'stube','lodgeEast':'cafe'};ROOM_WALL=.4;ROOM_DOOR=2.4
+def room_walls(x,z,w,d):
+ t=ROOM_WALL;side=(w-ROOM_DOOR)/2
+ return [[x,z-d/2+t/2,w,t],[x-w/2+t/2,z,t,d-2*t],[x+w/2-t/2,z,t,d-2*t],[x-w/2+side/2,z+d/2-t/2,side,t],[x+w/2-side/2,z+d/2-t/2,side,t]]
 for k,x,z,w,d,h,col in [('marketWest',-42,14,10,7,4.4,'#a86754'),('marketEast',44,11,10,7,4.4,'#a07b8a'),('lodgeWest',-15,-37,10,9,5,'#b68b65'),('lodgeEast',15,-37,10,9,5,'#b4785b'),('forestHut',-52,38,10,9,4.8,'#a67257'),('northHut',55,-42,10,8,4.6,'#557c77')]:
- layout['buildings'].append([k,x,z,w,d,h,col,False]);wall(x,z,w,d,h,col)
+ if k in ROOMS:
+  layout['buildings'].append([k,x,z,w,d,h,col,'room'])
+  for wx,wz,ww,dd in room_walls(x,z,w,d):wall(round(wx,3),round(wz,3),round(ww,3),round(dd,3),h,col)
+ else:layout['buildings'].append([k,x,z,w,d,h,col,False]);wall(x,z,w,d,h,col)
 # Factory (rc.13 workshop): two walk-around conveyor lanes bring four kinds of toys, some of
 # them broken. A repair bench between the belts, three packing tables with red, green
 # and blue paper (the prop colour is the paper), three sorting bays by colour.
@@ -174,6 +184,19 @@ layout['sledding']={'hill':{'top':[40,85.5],'height':3.6,'length':16,'plateau':3
 # Four pines frame the hill; they stand beside the run, off the track and the toss field.
 for x,z,size in [(27.5,74.8,1.17),(31,96,1.01),(38,75.8,.85),(24.5,96.2,1.33)]:
  layout['trees'].append([x,z,size]);prop(x,z,1.6*size,1.6*size,3.5*size,'#33735b','pine')
+# rc.18 room furniture (appended last, so the older prop indices and bench seats stay the same).
+# Wichtelstube: a fireplace on the back wall, two benches facing it ('benchSouth': the sitters look
+# towards -z), a low table and a small tree in the front corner.
+prop(-15,-40.45,2.8,1.3,1.7,'#8d8f99','fireplace')
+for x in (-17,-13):prop(x,-37.6,2.2,.9,.8,'#8a5a3c','benchSouth')
+prop(-18.55,-34.6,1.2,1.2,.75,'#8a5a3c','table');prop(-11.5,-34.05,1.1,1.1,2.2,'#2f6b45','roomtree')
+# Café Zuckerstern: a counter with a cake display on the back wall, two benches with a table in
+# front of each and a small tree. Like a market stall (lobby and preparation), [E] at the counter
+# pours a hot cocoa and the Stube's table offers gingerbread (`treats`: footprint and treat).
+prop(15,-40.35,4.6,1.1,1.1,'#7a4a33','cafecounter')
+for x in (12.2,17.8):prop(x,-37.9,2.2,.9,.8,'#8a5a3c','bench');prop(x,-35.45,1.6,.9,.78,'#a0704c','cafetable')
+prop(19.0,-34.05,1.1,1.1,2.2,'#2f6b45','roomtree')
+layout['rooms']={'wall':ROOM_WALL,'door':ROOM_DOOR,'kinds':ROOMS,'treats':[[15,-40.35,4.6,1.1,'cocoa'],[-18.55,-34.6,1.2,1.2,'gingerbread']]}
 layout['obstacles']=[[x,z,w/2,d/2] for x,z,w,d,*_ in layout['walls']+layout['props']]
 text=json.dumps(layout,ensure_ascii=False,separators=(',',':'))
 (ROOT/'public/world-layout.json').write_text(text+'\n',encoding='utf-8')

@@ -16,6 +16,9 @@ export const COCOA_SPEED=1.2;
 // [index, x, z, w, d, treat] for every stall prop, in layout order.
 export const STALLS=Object.freeze(WORLD.props.filter(p=>p[6]==='stall').map(([x,z,w,d],i)=>Object.freeze([i,x,z,w,d,STALL_TREATS[i%STALL_TREATS.length]])));
 
+// rc.18: the café counter (cocoa) and the gingerbread table in the Wichtelstube serve like stalls
+// (server.py appends them to its STALLS). Their index is a string, the market stalls keep numbers.
+export const ROOM_STALLS=Object.freeze((WORLD.rooms?.treats||[]).map(([x,z,w,d,treat],i)=>Object.freeze(['room'+i,x,z,w,d,treat])));
 // Distance from a point to the edge of a stall's counter (0 when touching).
 export function stallDistance(stall,x,z){
  const [,sx,sz,w,d]=stall;
@@ -23,7 +26,7 @@ export function stallDistance(stall,x,z){
 }
 export function nearestStall(x,z,reach=STALL_REACH){
  let best=null,bestD=Infinity;
- for(const s of STALLS){const d=stallDistance(s,x,z);if(d<bestD){best=s;bestD=d;}}
+ for(const s of [...STALLS,...ROOM_STALLS]){const d=stallDistance(s,x,z);if(d<bestD){best=s;bestD=d;}}
  return best&&bestD<=reach?best:null;
 }
 // Speed factor that the server applies, so client prediction stays in step.

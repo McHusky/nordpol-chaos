@@ -106,7 +106,7 @@ const CURTAINS=['#b8434a','#2f6f57','#c98a3a','#8a4a7a'],backlit=c=>mix(c,'#f2b5
 // the upper half, and the backlit curtains with their valance.
 export const PANE_COLORS=Object.freeze([PANE_HI,PANE_LO,...CURTAINS.map(backlit),...CURTAINS.map(valance)]);
 export const WINDOW_DECO=['none','arch','star','candle'];
-function pane(m,x,y,z,alongX,out,deco='none',fabric=CURTAINS[0]){
+function pane(m,x,y,z,alongX,out,deco='none',fabric=CURTAINS[0],inside=false){
  const curtain=backlit(fabric);
  const {P,n}=wallFrame(x,y,z,alongX,out),W=.925,H=.95,q=(u0,v0,u1,v1,w,c)=>m.quad(P(u0,v0,w),P(u1,v0,w),P(u1,v1,w),P(u0,v1,w),c,n);
  const bar=(u0,v0,u1,v1,width,depth,c=BAR)=>beam(m,P(u0,v0,0),P(u1,v1,0),width,depth,n,c);
@@ -129,7 +129,7 @@ function pane(m,x,y,z,alongX,out,deco='none',fabric=CURTAINS[0]){
  bar(0,-H,0,H,.07,.1);bar(-W,0,W,0,.07,.1);
  for(const s of [-1,1])bar(s*(W+.06),-H-.06,s*(W+.06),H+.06,.13,.12);
  bar(-W-.14,H+.07,W+.14,H+.07,.14,.13);bar(-W-.16,-H-.07,W+.16,-H-.07,.12,.2,'#6b4532');
- const snow=P(0,-H-.01,.12);m.smoothSphere(snow[0],snow[1],snow[2],alongX?W+.1:.1,.05,alongX?.1:W+.1,SNOW,6,2);
+ if(!inside){const snow=P(0,-H-.01,.12);m.smoothSphere(snow[0],snow[1],snow[2],alongX?W+.1:.1,.05,alongX?.1:W+.1,SNOW,6,2);}
 }
 // rc.18: the lit windows of an open building (bakery, factory) as [x, y, z, alongX, out, W, H]:
 // three on each side of the doorway outside, five on the back wall and five per side wall inside.
@@ -164,29 +164,58 @@ export function houseWindows(x,z,w,d){
  const f=z+d/2,b=z-d/2,s=w*.31;
  return [[x-s,2.5,f,true,1],[x+s,2.5,f,true,1],[x-s,2.5,b,true,-1],[x+s,2.5,b,true,-1],[x-w/2,2.5,z,false,-1],[x+w/2,2.5,z,false,1]];
 }
-// A closed village house at (x, z), w along x, d along z, wall height h; door towards +z.
-export function house(m,x,z,w,d,h,c,roofc,key=''){
+// rc.18: walkable houses (flag 'room' in world-layout) have 0.4 m walls and a 2.4 m doorway in
+// the middle of the front; the same segments are the collision walls (scripts/make_world.py).
+export const ROOM_WALL=.4,ROOM_DOOR=2.4,ROOM_DOOR_HEIGHT=2.7;
+export function roomWalls(x,z,w,d){
+ const t=ROOM_WALL,side=(w-ROOM_DOOR)/2;
+ return [[x,z-d/2+t/2,w,t],[x-w/2+t/2,z,t,d-2*t],[x+w/2-t/2,z,t,d-2*t],[x-w/2+side/2,z+d/2-t/2,side,t],[x+w/2-side/2,z+d/2-t/2,side,t]];
+}
+// A village house at (x, z), w along x, d along z, wall height h; door towards +z. A room
+// (walkable) gets wall segments, a doorway and windows on both sides; its roof is drawn by
+// houseRoof into a separate mesh, so the renderer can hide it while someone is inside.
+export function house(m,x,z,w,d,h,c,roofc,key='',room=false){
  const plaster=mix(c,'#f6ecdc',.55),seed=x*.37+z*.11,H=h*.52,front=z+d/2,back=z-d/2,shut=hash(seed)>.5?'#3f6e55':'#9a3a3a';
  const curtain=CURTAINS[Math.floor(hash(seed,7)*4)],deco=i=>WINDOW_DECO[Math.floor(hash(seed,i)*4)];
- m.box(x,.3,z,w+.14,.6,d+.14,'#8a929c');m.box(x,.61,z,w+.18,.05,d+.18,'#e8f1f7');m.box(x,(h+.6)/2,z,w,h-.6,d,plaster);
+ if(room){
+  // Plinth and snow line only on the outside; plaster wall segments and a lintel over the doorway.
+  for(const [sx,sz,sw,sd] of roomWalls(x,z,w,d)){
+   const alongX=sw>sd,n=alongX?Math.sign(sz-z):Math.sign(sx-x),o=n*.07/2;
+   if(alongX){m.box(sx,.3,sz+o,sw+.14,.6,sd+.07,'#8a929c');m.box(sx,.61,sz+o+n*.02,sw+.18,.05,sd+.11,'#e8f1f7');}
+   else{m.box(sx+o,.3,sz,sw+.07,.6,d+.14,'#8a929c');m.box(sx+o+n*.02,.61,sz,sw+.11,.05,d+.18,'#e8f1f7');}
+   m.box(sx,(h+.6)/2,sz,sw,h-.6,sd,plaster);m.box(sx,.3,sz,sw,.6,sd,plaster);}
+  m.box(x,(ROOM_DOOR_HEIGHT+h)/2,front-ROOM_WALL/2,ROOM_DOOR,h-ROOM_DOOR_HEIGHT,ROOM_WALL,plaster);
+  m.box(x,.015,front-.1,ROOM_DOOR,.03,.6,'#8a929c');
+ }
+ else{m.box(x,.3,z,w+.14,.6,d+.14,'#8a929c');m.box(x,.61,z,w+.18,.05,d+.18,'#e8f1f7');m.box(x,(h+.6)/2,z,w,h-.6,d,plaster);}
  const win=[-w*.31,w*.31],door=[w/2-1.2,w/2+1.2,0,2.7],wo=cx=>[w/2+cx-1.025,w/2+cx+1.025,1.55,3.45];
  timber(m,[x-w/2,0,front],[1,0,0],[0,0,1],w,h,[door,...win.map(wo)]);
  timber(m,[x+w/2,0,back],[-1,0,0],[0,0,-1],w,h,win.map(cx=>wo(-cx)));
  timber(m,[x+w/2,0,front],[0,0,-1],[1,0,0],d,h,[[d/2-1.025,d/2+1.025,1.55,3.45]]);
  timber(m,[x-w/2,0,back],[0,0,1],[-1,0,0],d,h,[[d/2-1.025,d/2+1.025,1.55,3.45]]);
  houseWindows(x,z,w,d).forEach(([wx,wy,wz,alongX,out],i)=>{pane(m,wx,wy,wz,alongX,out,deco([0,1,2,3,4,6][i]),curtain);
-  if(!alongX||out>0)shutters(m,wx,wy,wz,alongX,out,shut);if(alongX&&out>0)windowBox(m,wx,1.22,wz,true,1);});
- // Planked door with handle, wreath and a garland with a few bulbs above it.
- m.box(x,1.3,front+.04,2.2,2.6,.15,'#5e3a32');for(const dx of [-.55,0,.55])m.box(x+dx,1.3,front+.12,.04,2.5,.02,'#4a2c25');m.smoothSphere(x+.78,1.25,front+.15,.06,.06,.05,GOLD,6,3);
- wreath(m,x,1.95,front+.12);
+  if(!alongX||out>0)shutters(m,wx,wy,wz,alongX,out,shut);if(alongX&&out>0)windowBox(m,wx,1.22,wz,true,1);
+  // Inside a room the same window shows on the inner face of the wall (no snow on that sill).
+  if(room){const [ix,iz]=alongX?[wx,wz-out*ROOM_WALL]:[wx-out*ROOM_WALL,wz];pane(m,ix,wy,iz,alongX,-out,'none',curtain,true);}});
+ // Planked door with handle and wreath (a room has an open doorway and the wreath beside it),
+ // and a garland with a few bulbs above it.
+ if(room)wreath(m,x+1.62,1.95,front+.06,.3);
+ else{m.box(x,1.3,front+.04,2.2,2.6,.15,'#5e3a32');for(const dx of [-.55,0,.55])m.box(x+dx,1.3,front+.12,.04,2.5,.02,'#4a2c25');m.smoothSphere(x+.78,1.25,front+.15,.06,.06,.05,GOLD,6,3);
+  wreath(m,x,1.95,front+.12);}
  for(let i=0;i<=10;i++){const f=i/10,gx=x-1.3+2.6*f,gy=2.95-.22*Math.sin(f*Math.PI);m.smoothSphere(gx,gy,front+.2,.16,.12,.12,i%2?FIR:FIR2,5,2);if(i%3===1)m.sphere(gx,gy-.14,front+.28,.06,.07,.06,['#fce096','#e76c58','#80d7bd'][(i/3|0)%3],4,2);}
+ if(!room)houseRoof(m,x,z,w,d,h,c,roofc);
+ for(let i=0;i<Math.floor(w);i++)m.sphere(x-w*.5+.6+i,h-.1,front+.22,.13,.13,.13,['#fce096','#e76c58','#80d7bd'][i%3],5,3);
+ if(SIGNS[key])hangingSign(m,x+w/2,1,3.75,front-.7,SIGNS[key]);
+}
+// Gables, the round gable window, the shingle roof and the chimney of a village house.
+export function houseRoof(m,x,z,w,d,h,c,roofc){
+ const plaster=mix(c,'#f6ecdc',.55),seed=x*.37+z*.11,H=h*.52,front=z+d/2,back=z-d/2;
  gable(m,x,h,front+.01,w,H,plaster,1);gable(m,x,h,back-.01,w,H,plaster,-1);
  m.smoothSphere(x,h+H*.62,front+.03,.22,.22,.03,PANE,8,2);
  shingleRoof(m,x,h,z,w,d,H,roofc,seed);
  chimney(m,x+w*.28,h+.4,z-d*.22,1,3.4,1.2);
- for(let i=0;i<Math.floor(w);i++)m.sphere(x-w*.5+.6+i,h-.1,front+.22,.13,.13,.13,['#fce096','#e76c58','#80d7bd'][i%3],5,3);
- if(SIGNS[key])hangingSign(m,x+w/2,1,3.75,front-.7,SIGNS[key]);
 }
+export const roofColor=key=>key.includes('East')?'#488174':'#a54e50';
 // Roof, gables and chimney of an enterable building (its own mesh, hidden while inside).
 export function openRoof(m,b){
  const [key,x,z,w,d,h,c]=b,plaster=mix(c,'#f6ecdc',.55),H=3.8;
