@@ -1193,6 +1193,9 @@ Nach jeder nächsten Version hier einen datierten Eintrag ergänzen und Abschnit
     - Der Test fragte bei `t + 20.8` ab, der Server rechnet `(t + 20) + 0.8`.
     - Lokal schlug er bei 2 von 15.000 Uhrwerten fehl.
   - Korrektur auf Zweig `rc18-fix-toss-clock`: Der Test fragt die Landezeit des Servers ab. Ein neuer Test fährt die beiden gefundenen Uhrwerte ab.
+  - Der erste Lauf dieses PRs brach im Browser-Test ab: Die Spielerliste der eigenen Auswahl wartete nur 5 s (Playwright-Voreinstellung) auf die Serverantwort.
+    - Fünf Gastgeber-Steuerungen warten jetzt wie alle anderen Serverantworten 20 s (`ROUNDTRIP`), abgesichert in `test_ci.py`.
+    - Mit Software-Grafik zeichnet rc.18 rund 30 % langsamer als rc.17. Kandidaten zum Sparen auf „niedrig“: Lichtpfützen, Raumdeko.
   - Unraid unbekannt.
 - **Offen:**
   - Spielgefühl mit echten Menschen: Bonus-Ereignisse, Power-ups, Burg, Kanone, Glatteis.

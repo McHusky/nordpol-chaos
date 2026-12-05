@@ -27,6 +27,20 @@ Korrektur auf Zweig `rc18-fix-toss-clock`:
 - Der Test fragt die Landezeit genau so ab, wie der Server sie berechnet. Er prüft zusätzlich, dass 10 ms vorher nichts zählt und die Abwurfzeit `t + 20.8` entspricht.
 - Neu: `test_landing_scores_at_awkward_clock_values` fährt beide gefundenen Uhrwerte ab. Mit der alten Abfrage schlägt er an beiden fehl.
 - Lokal: Python 384/384, `clock_boundaries.py` bestanden (384 Tests bei 64 Uhrwerten).
+- **Breitere Suche:** Die ganze Unit-Suite lief an 250 zufälligen Uhrwerten zwischen 10 s und 5·10⁷ s ohne Fehler. Fälle, die so selten sind wie dieser (etwa 1 von 7.500), findet eine Stichprobe dieser Größe aber nicht sicher.
+
+**Erster Lauf des Korrektur-PRs #16 (47516551712):**
+- Der Test-Job war grün. Der Image-Test brach in `browser_smoke.py` ab: `#playlist` war nach Playwrights Voreinstellung von 5 s noch versteckt.
+- Die Liste erscheint, sobald der Server die eigene Auswahl bestätigt. Der Nachrichten-Handler setzt sie, nicht der Bild-Takt. Lokal dauerte das 0,4 s.
+- Der Lauf war insgesamt langsamer als der grüne Lauf von PR #15: bis „Mouse PASS“ 2:44 statt 1:55 min.
+- Korrektur: Fünf Gastgeber-Steuerungen, die auf eine Serverantwort warten, nutzen jetzt dieselben 20 s wie die übrigen Serverantworten im Test (`ROUNDTRIP`): eigene Auswahl, Raumsperre, Spieldauer, Teams und Spielerliste. Die Prüfungen sind unverändert.
+  - Der Test gibt aus, nach wie vielen Sekunden die Liste erschien.
+  - `test_ci.py` prüft, dass diese Steuerungen die gemeinsame Wartezeit nutzen und sie bei 20 s bleibt.
+- **Bildzeit mit Software-Grafik:** Lokal mit SwiftShader auf „niedrig“ braucht ein Bild in rc.18 rund 115–135 ms, in rc.17 85–100 ms. Auf „mittel“ sind es 215–235 statt 185 ms.
+  - Gegenüber rc.17 kommen 13 Zeichenaufrufe dazu: Fenster, Lichtpfützen, Räume, Schilder, Kanone.
+  - Das JavaScript pro Bild kostet gleich viel, der Hauptthread ist zu 97 % frei. Die Mehrzeit steckt im Rastern.
+  - Keine der neuen Gruppen kostet einzeln messbar Zeit. Mit Grafikkarte ist das nicht gemessen.
+- Lokal: `browser_smoke.py` bestanden (Liste nach 0,4 s, Gast nach 6,7 s), `test_ci.py` 5/5.
 
 ## Lokale Ergebnisse
 
