@@ -63,6 +63,30 @@ Korrektur auf Zweig `rc18-fix-smoke-waits`:
 - Winken, Hupe, Hauen, Maus-Drehung, Klick und Seitwärtslaufen warten jetzt bis zu 20 s (`ROUNDTRIP`) statt fest höchstens 5 s. Die Prüfungen sind unverändert.
 - `test_ci.py` prüft beides (7 Tests). Mit dem alten Browser-Test schlagen die beiden neuen Prüfungen fehl.
 - Lokal: Python 387/387, JavaScript 179/179, `browser_smoke.py` gegen einen normalen Server bestanden (Gast nach 6,0 s, Liste nach 0,1 s).
+- PR #17: beide Prüfungen grün. Gast nach 11,2 s in der Seite (gesehen nach 20,7 s), Liste nach 4,1 s. Der Nutzer hat PR #17 gemergt (`8186db4`).
+
+**Dritter Lauf auf `main` (Actions-Lauf 47525284685):**
+- Der Test-Job war grün (7:49 min). Im Image-Test bestand der Lasttest (300/304 Snapshots, max. 112 ms).
+- `browser_smoke.py` brach nach 50 s ab: `guest.goto(…, wait_until='load')` meldete `Timeout 30000ms exceeded`. Das Image wurde nicht veröffentlicht, `latest` bleibt rc.17.
+
+Was die Untersuchung ergab:
+- **Ursache:** `game.js` baut die Babylon-Szene, während das Modul läuft. Erst danach kommen DOMContentLoaded und „load“.
+- **Gemessen** mit SwiftShader, Gastgeber im Spiel, drei Gäste nacheinander:
+
+  | Gast | Renderer | DOMContentLoaded | load |
+  |---|---|---|---|
+  | 1 | 7,1 s | 7,1 s | 9,8 s |
+  | 2 | 5,3 s | 5,5 s | 5,5 s |
+  | 3 | 4,4 s | 4,6 s | 4,6 s |
+
+- Das Öffnen der Seite hing deshalb an Playwrights 30 s, gemessen von außen. Im grünen Lauf von PR #17 sah der Test den Gast erst nach 20,7 s.
+- So war das schon in rc.17. Die Startzeit in der Seite für diesen Lauf ist unbekannt, weil der Test vor der Messung abbrach.
+
+Korrektur auf Zweig `rc18-fix-page-open`:
+- Host und Gast öffnen die Seite über `open_page()`. Das wartet bis zu 120 s (`STARTUP_WAIT`) wie die Renderer-Erkennung, bei einer Zeitüberschreitung mit denselben Startdiagnosen.
+- Die Grenze bleibt 30 s für den Renderer, gemessen in der Seite. Neu ausgegeben: wann „load“ in der Seite kam.
+- `test_ci.py` prüft, dass es nur diese eine Stelle zum Öffnen gibt und sie so lange wartet (8 Tests). Mit dem alten Browser-Test schlägt die neue Prüfung fehl.
+- Lokal: Python 388/388, JavaScript 179/179, `browser_smoke.py` bestanden (Gast: Renderer nach 7,8 s, „load“ nach 8,0 s, gesehen nach 11,4 s).
 
 ## Lokale Ergebnisse
 

@@ -75,6 +75,12 @@ Rückmeldung zu rc.17: „Ich hätte das gerne grafisch anders. Die leuchtenden 
       - Den Krampus selbst prüfen weiter die Unit-Tests (`test_rc9.py`: Fang, Schutz, Abschaltung; `test_social.py`: Schreck).
     - Außerdem warten Winken, Hupe, Hauen, Maus-Drehung, Klick und Seitwärtslaufen jetzt bis zu 20 s auf das Ergebnis statt fest höchstens 5 s. Die Prüfungen selbst sind unverändert.
     - `test_ci.py` sichert beides ab (jetzt 7 Tests).
+  - **Dritter Lauf auf `main` (47525284685, nach PR #17):** Der Test-Job war grün. Im Image-Test ließ sich die Seite des Gastes nicht in 30 s öffnen (`Page.goto: Timeout 30000ms exceeded`). Das Image wurde wieder nicht veröffentlicht.
+    - **Ursache:** Das Ereignis „load“ kommt erst nach dem Renderer, weil `game.js` die Szene schon beim Laden des Moduls baut. Lokal gemessen: Renderer des Gastes nach 7,1 s, „load“ nach 9,8 s.
+    - Das Öffnen der Seite wartete mit Playwrights Voreinstellung von 30 s. Das war eine zweite Startgrenze, gemessen von außen statt in der Seite. Dieselbe Art Fehler hat rc.17 schon für die Renderer-Erkennung behoben.
+    - **Korrektur im Test:** Das Öffnen wartet jetzt so lange wie die Renderer-Erkennung (bis zu 120 s). Bei einer Zeitüberschreitung schreibt der Test dieselben Startdiagnosen ins Protokoll.
+    - Die Startgrenze bleibt 30 s, gemessen in der Seite. Der Test gibt jetzt auch aus, wann „load“ kam.
+    - `test_ci.py` prüft, dass es nur diese eine Stelle zum Öffnen gibt und sie so lange wartet (jetzt 8 Tests).
   - Am Spiel selbst ändert sich nichts.
 
 # 1.0.0-rc.17 - Rodelhang & Fachwerkdorf
