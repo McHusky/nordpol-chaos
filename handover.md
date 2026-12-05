@@ -1,7 +1,7 @@
 # Nordpol Chaos — Developer Handover
 
-**Stand:** 04.12.2026 · letzter erstellter Build: `1.0.0-rc.17` (Rodelhang & Fachwerkdorf) auf Zweig `rc17-claude` mit Pull Request nach `main`. `main` steht auf rc.16 (`d7e1ba4`, PR #12, vom Nutzer selbst gemergt, Actions-Lauf 47436134610 grün, Image `latest` = rc.16; Unraid-Rückmeldung zu rc.16 steht aus, der Nutzer „geht davon aus, dass alles gut ist“)  
-**Nächster sinnvoller Schritt:** rc.17 prüfen und mergen (der Nutzer merged selbst; nie ohne ausdrückliche Ansage mergen). Dann mit echten Menschen rodeln und Hangform, Zug, Haftung und Tempo nachjustieren (alles in `scripts/make_world.py` unter `sledding`), Mimik und Leerlaufaktionen auf echten Rechnern ansehen. Danach Schneemann-Feinschliff, Power-ups in der Schneeballschlacht, Innenräume oder Marktstände im Dorf oder der Ausbau der sozialen Sandbox (Abschnitt 10). Der Nutzer hat wenig Zeit zum Prüfen und wünscht größere, gebündelte Updates. Keine vorschnelle Umbenennung in 1.0 final.  
+**Stand:** 05.12.2026 · `main` = rc.17 (PR #13, `3de8c81`, vom Nutzer gemergt). Der Veröffentlichungslauf 47444105131 auf `main` schlug im Browser-Test fehl (Renderer nach 30 s nicht gesehen), das rc.17-Image ist nicht veröffentlicht, `latest` = rc.16. Korrektur auf Zweig `rc17-fix-startup` mit Pull Request nach `main` (nur Test und Workflow, das Spiel bleibt unverändert)  
+**Nächster sinnvoller Schritt:** Den Image-Test im Pull Request `rc17-fix-startup` ansehen. Ist er grün, merged der Nutzer selbst (nie ohne ausdrückliche Ansage mergen), danach veröffentlicht `main` rc.17. Ist er rot, zeigen die neuen Startdiagnosen im Protokoll und das Bildschirmfoto `startup-*.png` im Artefakt `browser-smoke`, woran es liegt. Danach mit echten Menschen rodeln und Hangform, Zug, Haftung und Tempo nachjustieren (alles in `scripts/make_world.py` unter `sledding`), Mimik und Leerlaufaktionen auf echten Rechnern ansehen. Danach Schneemann-Feinschliff, Power-ups in der Schneeballschlacht, Innenräume oder Marktstände im Dorf oder der Ausbau der sozialen Sandbox (Abschnitt 10). Der Nutzer hat wenig Zeit zum Prüfen und wünscht größere, gebündelte Updates. Keine vorschnelle Umbenennung in 1.0 final.  
 **Sprache:** Deutsch für Kommunikation, Oberfläche und Anwenderdokumentation; bestehende englische Codebezeichner und Commit-Konventionen beibehalten.
 
 > Diese Datei ist der zentrale Einstieg für einen neuen Entwicklungs-Chat. Sie dokumentiert Projektziele, Entscheidungen, technische Ausgangslage, bereits implementierte Funktionen, bekannte Grenzen und Prioritäten. Sie ersetzt nicht den Quellcode. Den tatsächlichen Repository-Stand vor Änderungen immer mit dem letzten Paket abgleichen. Nach jedem Update diese Datei fortschreiben.
@@ -46,7 +46,7 @@ Leitidee: Die Leute sollen nach den Wettbewerben freiwillig noch im Weihnachtsdo
 |---|---|
 | Letztes vollständiges geliefertes Archiv | `Nordpol-Chaos-v1.0.0-rc.6-GitHub-Unraid.zip` |
 | Letztes Delta | `Nordpol-Chaos-v1.0.0-rc.6-Update.zip` (nur für rc.5 als Ausgangspunkt); rc.7 wird als Git-Zweig statt als ZIP geliefert |
-| Version im Paket | `1.0.0-rc.17` auf Zweig `rc17-claude` (Pull Request, Merge nur auf ausdrückliche Ansage des Nutzers). `main` = rc.16 (PR #12, `d7e1ba4`, Actions-Lauf 47436134610 grün, Image `latest` = rc.16) |
+| Version im Paket | `1.0.0-rc.17` auf `main` (PR #13, `3de8c81`). Veröffentlichung fehlgeschlagen (Lauf 47444105131), Korrektur auf Zweig `rc17-fix-startup` (Pull Request, Merge nur auf ausdrückliche Ansage des Nutzers). Image `latest` = rc.16 (Lauf 47436134610) |
 | Öffentlicher Repository-Link des Nutzers | https://github.com/McHusky/nordpol-chaos |
 | GitHub Actions | https://github.com/McHusky/nordpol-chaos/actions |
 | Image | `ghcr.io/mchusky/nordpol-chaos:latest` |
@@ -75,6 +75,17 @@ Leitidee: Die Leute sollen nach den Wettbewerben freiwillig noch im Weihnachtsdo
 **rc.16 (04.12.2026):** Der Nutzer hat rc.15 (PR #11) selbst gemergt und auf dem Server aktualisiert: „Läuft super. Mach bitte mit den nächsten Patches weiter.“ Gewählt wurden die offenen Punkte aus Abschnitt 10, die dort ausdrücklich als nächster Schritt standen: Tempo-Bonus und Schätzfragen im Quiz sowie Deckung in der Schneeballschlacht (Schneeburgen, die einstürzen und wieder aufgebaut werden). Zweig `rc16-claude`, Pull Request nach `main`.
 
 **rc.17 (04.12.2026):** Der Nutzer hat rc.16 (PR #12) selbst gemergt: „Ich krieg das ja alleine gemerged. Ich gehe mal davon aus, dass alles gut ist. Ich hab leider nicht so viel Zeit um am PC zu checken. Könntest du die nächsten Patches in ein großes Update packen?“ Er nannte drei offene Punkte: Schlittenfahren in der freien Zeit mit kleinem Rodelhang, ein schöneres Dorf (Fachwerk, verschneite Schindeldächer, Schilder, Kränze) und lebendigere Wichtel (Gesichtsausdrücke, Bewegungen im Stehen, Sturz- und Aufstehanimation). Alles kam in ein Update. Zweig `rc17-claude`, Pull Request nach `main`.
+
+**rc.17-Korrektur (05.12.2026):** Der Nutzer hat PR #13 gemergt und Auto-fix eingeschaltet. Dann kam „Seit langem mal wieder ein failure“ mit dem Protokoll von Lauf 47444105131.
+- Ablauf: Test-Job grün, Docker-Build grün, Web-Audio grün, Lasttest gegen das Image grün. `browser_smoke.py` wartete 30 s vergeblich auf `document.body.dataset.renderer`, deshalb keine Veröffentlichung.
+- Laut Zeitstempeln war die Seite nach höchstens etwa 2 s geladen. Lokal ist der Renderer vor dem Load-Ereignis gesetzt, rc.16 und rc.17 sind beim Start fast gleich teuer (Shader, Puffer, Dreiecke).
+- Schluss: Die Abfrage pro Bild (`polling='raf'`) kam nicht durch, weil die ersten Bilder mit Software-WebGL in der CI sehr lange dauern.
+- Korrektur:
+  - Die Seite misst ihren Start selbst (Init-Skript mit MutationObserver). Die Grenze bleibt 30 s.
+  - Der Test wartet bis zu 120 s, um die Zeit abzulesen. Alle Wartestellen fragen per Timer ab.
+  - Bei einem Fehlstart gibt der Test Diagnosen und ein Bildschirmfoto aus.
+  - Der Image-Job läuft auch für Pull Requests, nur der Schritt „Publish tested image“ ist auf `main` und Tags beschränkt.
+  - `tests/test_ci.py` sichert diese Punkte ab.
 
 **Archiv-Identifikation (SHA-256, lokal geprüft):**
 
@@ -478,7 +489,8 @@ Datei `.github/workflows/docker.yml`:
 - `sfx_browser.py` (41 Effekte), `browser_smoke.py` (1 von 1), `voice_browser.py`, Syntax-/Template-Prüfungen bestanden. Statische Welt 331.053 Ecken (Budget 350.000).
 - Sichtprüfung mit Grafikkarte: Fachwerkhäuser mit Schindeldächern, Eiszapfen und Schildern, Rodelhang mit Fahrern, Gesichter, liegender Wichtel. Software-Renderer mit Schlittenfahrt, Hinweisen und Fachwerk ohne Konsolenfehler.
 - Durch die neuen Tests gefunden: Der erste Hang lag mit Rücken und Ecken auf der Bahn und reichte bis ans Wurffeld (Bahnbreite falsch angenommen). Der Sturz sprang beim Aufschlag zurück. Beides behoben, siehe `TEST_RESULTS.md`.
-- **GitHub Actions, Docker-Image und Unraid für rc.17: noch offen**, siehe Pull Request.
+- GitHub Actions: Pull Request #13 grün, Lauf 47444105131 auf `main` im Browser-Test rot (Renderer nach 30 s nicht gesehen). Das Image wurde nicht veröffentlicht, `latest` = rc.16.
+- **Korrektur 05.12.2026** (Zweig `rc17-fix-startup`): Python **356/356** (4 neue in `test_ci.py`, Gegenversuch mit vier Rückschritten schlägt jeweils fehl), `npm test` **146/146**, `browser_smoke.py` lokal bestanden (Gastgeber 0,4 s, Gast 5,7 s in der Seite, Grenze 30 s). **Image-Test auf Linux und Unraid: offen**, siehe Pull Request.
 
 **rc.16, 04.12.2026, lokal unter Windows 11:**
 - Python **327/327** (42 neue in `test_rc16.py`, `test_rc14.py` erwartet 30 statt 27 Ehrungen), `clock_boundaries.py` (327 Tests bei 64 Uhrwerten), `npm test` **126/126** (9 neue in `arena.test.js`). Die Python-Suite läuft jetzt auch ohne UTF-8-Modus unter Windows durch.
@@ -601,6 +613,7 @@ python tests/voice_browser.py --url http://127.0.0.1:8080
 ### Konkrete Regressionen, die nicht wiederkommen sollen
 
 - rc.1-Pausentest `test_pause_no_motion_no_clock_no_points` in CI: `239 != 238`, weil Float-Rundung plus Aufrunden eine Sekunde ergänzte. rc.2: ganzzahlige Mikrosekunden, fünf Regressionstests inkl. 200 Pausen und exakten Übergängen. Test niemals abschwächen.
+- rc.17-Veröffentlichung (Lauf 47444105131): `browser_smoke.py` sah den Renderer nicht innerhalb von 30 s, obwohl die Seite geladen war. Die Abfrage pro Bild kam bei Software-WebGL nicht durch. Seitdem misst die Seite ihren Start selbst (Grenze 30 s), alle Wartestellen fragen per Timer ab (`tests/test_ci.py`), und der Image-Test läuft schon im Pull Request.
 - Playwright/Ubuntu 26.04-Fehler: Ubuntu 24.04 fixieren, Runner-Upgrades bewusst testen.
 - Node.js-20-Deprecation-Warnung: geprüfte moderne Actions-Versionen beibehalten.
 - Keine Kugeln/Spielzeuge doppelt vergeben, keine Lieferungen oder Schläge durch Wände, erreichbare Stationen, keine unfairen Treffer während Aufgaben; Eingabe und Timer während Pause eingefroren.

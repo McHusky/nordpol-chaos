@@ -1,24 +1,70 @@
 """Run against the built image. By default require actual Babylon WebGL.
 For source-only testing without npm, pass --allow-fallback.
 """
-import argparse, gzip, json
+import argparse, gzip, json, time
 from pathlib import Path
-from playwright.sync_api import sync_playwright, expect
+from playwright.sync_api import sync_playwright, expect, TimeoutError as PlaywrightTimeout
+
+# The page itself must run a renderer within 30 s of navigation; the page measures this itself.
+# Playwright only notices once the page's main thread is free again. With software WebGL in CI the
+# first frames can hold it for a long time (the rc.17 publish run 47444105131 failed this way after
+# 30 s), so the harness waits up to 120 s to read the time and polls with a timer, not per frame.
+STARTUP_LIMIT = 30
+STARTUP_WAIT = 120
+POLL = 250
+# Notes when the renderer attribute appears and the gaps of the following frames (diagnostics).
+START_PROBE = """(()=>{const s=window.__nordpolStart={renderer:null,frames:[]};let last=0;
+ new MutationObserver(()=>{if(s.renderer===null&&document.body&&document.body.dataset.renderer)s.renderer=performance.now();})
+  .observe(document,{attributes:true,subtree:true,attributeFilter:['data-renderer']});
+ const tick=()=>{const t=performance.now();if(last&&s.renderer!==null)s.frames.push(Math.round(t-last));last=t;if(s.frames.length<20)requestAnimationFrame(tick);};
+ requestAnimationFrame(tick);})()"""
+
+
+def startup_report(page, name, errors, notes):
+    """After a failed start: load state, timings, errors and warnings in the log, plus a screenshot."""
+    Path('test-artifacts').mkdir(exist_ok=True)
+    try:
+        info = page.wait_for_function("""() => JSON.stringify({ready: document.readyState, renderer: document.body?.dataset.renderer || null,
+          now: Math.round(performance.now()), start: window.__nordpolStart, nav: performance.getEntriesByType('navigation')[0]})""",
+          timeout=15000, polling=POLL).json_value()
+    except Exception as e:  # the page may still be busy
+        info = f'page busy: {e}'
+    try: page.screenshot(path=f'test-artifacts/startup-{name}.png', timeout=15000)
+    except Exception as e: info = f'{info} | screenshot failed: {e}'
+    print(f'{name} startup diagnostics: {info} | errors {errors[-10:]} | console {notes[-15:]}', flush=True)
+
+
+def renderer_start(page, name, since, errors, notes):
+    """Wait for the renderer; return its mode, the start time in the page and when the harness saw it."""
+    try:
+        page.wait_for_function('document.body.dataset.renderer', timeout=STARTUP_WAIT * 1000, polling=POLL)
+    except PlaywrightTimeout:
+        startup_report(page, name, errors, notes)
+        raise
+    seen = time.monotonic() - since
+    probe = page.evaluate('window.__nordpolStart') or {}
+    at = (probe.get('renderer') or 0) / 1000
+    assert probe.get('renderer') is not None and at <= STARTUP_LIMIT, \
+        f'{name}: renderer after {at:.1f} s in the page (limit {STARTUP_LIMIT} s), seen after {seen:.1f} s, frames {probe.get("frames")}'
+    return page.locator('body').get_attribute('data-renderer'), at, seen
 
 
 def main(url, fallback=False, executable=None):
     errors = []
+    notes = []
     snapshots = []
     compressed = []
     with sync_playwright() as pw:
         browser = pw.chromium.launch(headless=True, executable_path=executable,
             args=['--no-sandbox', '--enable-webgl', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-proxy-server', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'])
         ctx = browser.new_context(viewport={'width': 1280, 'height': 800})
+        ctx.add_init_script(START_PROBE)
         host = ctx.new_page()
         guest = ctx.new_page()
         for page in [host, guest]:
             page.on('pageerror', lambda e: errors.append(str(e)))
             page.on('console', lambda m: errors.append(m.text) if m.type == 'error' and 'BJS' in m.text else None)
+            page.on('console', lambda m: notes.append(f'{m.type}: {m.text}'[:300]) if m.type in ('error', 'warning') else None)
         def capture(payload):
             try:
                 value = json.loads(gzip.decompress(payload) if isinstance(payload,bytes) else payload)
@@ -27,9 +73,9 @@ def main(url, fallback=False, executable=None):
                     if isinstance(payload,bytes): compressed.append(True)
             except (TypeError, ValueError): pass
         host.on('websocket', lambda ws: ws.on('framereceived', capture))
+        opened = time.monotonic()
         host.goto(url, wait_until='load')
-        host.wait_for_function('document.body.dataset.renderer', timeout=30000)
-        mode = host.locator('body').get_attribute('data-renderer')
+        mode, host_start, host_seen = renderer_start(host, 'host', opened, errors, notes)
         if not fallback:
             assert mode == 'Babylon.js', f'Expected Babylon, got {mode}'
             host.wait_for_function("""() => {
@@ -37,7 +83,7 @@ def main(url, fallback=False, executable=None):
               return scene && scene.getMeshByName('village')?.getTotalVertices()>1000 &&
                 scene.getActiveMeshes().length>0 && scene.getMeshByName('roof-factory')?.getTotalVertices()>0 && scene.getMeshByName('roof-bakery')?.getTotalVertices()>0 && scene.getMeshByName('elf:coat:#d44e47')!==null && scene.getMeshByName('aurora')?.getTotalVertices()>0 &&
                 ['festive-lights','moon-stars','detail-wood','detail-snow'].every(n=>scene.getMeshByName(n)?.getTotalVertices()>0);
-            }""", timeout=45000)
+            }""", timeout=45000, polling=POLL)
         host.locator('.quality').first.select_option('high')
         expect(host.locator('body')).to_have_attribute('data-quality', 'high')
         host.wait_for_timeout(500)
@@ -48,9 +94,11 @@ def main(url, fallback=False, executable=None):
         host.locator('#duration').select_option('240')
         host.locator('#create').click()
         expect(host.locator('#hud')).to_be_visible(timeout=20000)
+        opened = time.monotonic()
         guest.goto(host.url, wait_until='load')
+        guest_mode, guest_start, guest_seen = renderer_start(guest, 'guest', opened, errors, notes)
         if not fallback:
-            expect(guest.locator('body')).to_have_attribute('data-renderer', 'Babylon.js', timeout=30000)
+            assert guest_mode == 'Babylon.js', f'Guest expected Babylon, got {guest_mode}'
         guest.locator('.quality').first.select_option('low')
         guest.locator('#name').fill('Browser Guest')
         guest.locator('#join').click()
@@ -58,9 +106,9 @@ def main(url, fallback=False, executable=None):
         expect(host.locator('#population')).to_contain_text('2 / 100', timeout=20000)
         expect(host.locator('#hostDuration')).to_have_value('240')
         host.bring_to_front()
-        host.wait_for_function("document.querySelector('#population').textContent.includes('2 / 100')")
+        host.wait_for_function("document.querySelector('#population').textContent.includes('2 / 100')", polling=POLL)
         # rc.10: both local fonts load, the key list folds away and remembers it, the emotes stay.
-        host.wait_for_function('''['Fredoka','Nunito'].every(n=>[...document.fonts].some(f=>f.family.replace(/["']/g,'')===n&&f.status==='loaded'))''', timeout=20000)
+        host.wait_for_function('''['Fredoka','Nunito'].every(n=>[...document.fonts].some(f=>f.family.replace(/["']/g,'')===n&&f.status==='loaded'))''', timeout=20000, polling=POLL)
         expect(host.locator('#controlKeys')).to_be_visible()
         host.locator('#controlsToggle').click()
         expect(host.locator('#controlKeys')).to_be_hidden()
@@ -80,7 +128,7 @@ def main(url, fallback=False, executable=None):
             # "medium" (32 m) always covers the ring, so the hat check no longer depends on luck.
             host.locator('#hud .quality').select_option('medium')
             expect(host.locator('body')).to_have_attribute('data-quality', 'medium')
-            host.wait_for_function("BABYLON.EngineStore.LastCreatedScene.meshes.filter(m=>m.name.startsWith('elf:hat:')&&m.isVisible).reduce((n,m)=>n+m.thinInstanceCount,0)>=2", timeout=20000)
+            host.wait_for_function("BABYLON.EngineStore.LastCreatedScene.meshes.filter(m=>m.name.startsWith('elf:hat:')&&m.isVisible).reduce((n,m)=>n+m.thinInstanceCount,0)>=2", timeout=20000, polling=POLL)
             host.locator('#hud .quality').select_option('low')
             expect(host.locator('body')).to_have_attribute('data-quality', 'low')
         # Verify room chat and the individual/all mute controls in the actual UI.
@@ -107,7 +155,7 @@ def main(url, fallback=False, executable=None):
                 host.wait_for_timeout(100)
             assert any(e[1]==kind and e[4]==s['host'] for s in snapshots for e in s.get('sfx',[])), f'Missing {kind} sound event'
         if not fallback:
-            host.wait_for_function("BABYLON.EngineStore.LastCreatedScene.getMeshByName('bouncepad')?.thinInstanceCount===4")
+            host.wait_for_function("BABYLON.EngineStore.LastCreatedScene.getMeshByName('bouncepad')?.thinInstanceCount===4", polling=POLL)
         # rc.8: real mouse input reaches the game. Babylon's scene input used to cancel pointerdown,
         # which swallowed mousedown/mouseup: no click-to-capture, no click throw, no drag turn.
         host.evaluate("window.__mouse=[];for(const t of ['mousedown','mouseup'])window.addEventListener(t,e=>window.__mouse.push(t))")
@@ -127,7 +175,7 @@ def main(url, fallback=False, executable=None):
         expect(host.locator('#playlist')).to_be_visible()
         host.locator('#playlist summary').click()
         host.locator('#playlistChoices input[value=tree]').uncheck()
-        host.wait_for_function("!document.querySelector('#playlistChoices input[value=tree]').checked")
+        host.wait_for_function("!document.querySelector('#playlistChoices input[value=tree]').checked", polling=POLL)
         host.locator('#playlist summary').click()
         host.locator('#hostMode').select_option('classic')
         host.locator('#lock').click()
@@ -149,7 +197,7 @@ def main(url, fallback=False, executable=None):
         expect(host.locator('#ranking .rank.r1')).to_have_count(1, timeout=20000)
         expect(host.locator('#ranking .rank.r2')).to_have_count(1)
         if not fallback:
-            host.wait_for_function("BABYLON.EngineStore.LastCreatedScene.meshes.filter(m=>m.name.startsWith('team:')&&m.isVisible).reduce((n,m)=>n+m.thinInstanceCount,0)>=2", timeout=20000)
+            host.wait_for_function("BABYLON.EngineStore.LastCreatedScene.meshes.filter(m=>m.name.startsWith('team:')&&m.isVisible).reduce((n,m)=>n+m.thinInstanceCount,0)>=2", timeout=20000, polling=POLL)
         host.locator('#pause').click()
         expect(host.locator('#pauseBanner')).to_be_visible(timeout=20000)
         expect(guest.locator('#pauseBanner')).to_be_visible(timeout=20000)
@@ -167,18 +215,18 @@ def main(url, fallback=False, executable=None):
         assert pos(before) != pos(snapshots[-1]), 'Host position did not change'
         host.keyboard.press('KeyF')
         host.wait_for_timeout(2800)
-        host.wait_for_function("""() => Array.from(document.querySelectorAll('.diagnostics')).some(e=>/[1-9]\\d* FPS.*\\d+ ms/.test(e.textContent))""", timeout=20000)
+        host.wait_for_function("""() => Array.from(document.querySelectorAll('.diagnostics')).some(e=>/[1-9]\\d* FPS.*\\d+ ms/.test(e.textContent))""", timeout=20000, polling=POLL)
         expect(host.locator('#hostDuration')).to_have_value('30')
         # Check that actual actor instances are present in the Babylon scene.
         if not fallback:
-            host.wait_for_function("BABYLON.EngineStore.LastCreatedScene.meshes.some(m=>m.name.startsWith('elf:')&&m.thinInstanceCount>0&&m.isVisible)", timeout=20000)
+            host.wait_for_function("BABYLON.EngineStore.LastCreatedScene.meshes.some(m=>m.name.startsWith('elf:')&&m.thinInstanceCount>0&&m.isVisible)", timeout=20000, polling=POLL)
         Path('test-artifacts').mkdir(exist_ok=True)
         host.screenshot(path='test-artifacts/browser-game.png')
         # The real build must render the new interactive items, not just load the menu.
         expect(host.locator('#challenge')).to_contain_text('Gold 35', timeout=45000)
         assert any(s.get('ornaments') and len(s['ornaments'])>=40 for s in snapshots), 'Missing ornament field'
         if not fallback:
-            host.wait_for_function("BABYLON.EngineStore.LastCreatedScene.meshes.some(m=>m.name.startsWith('loot:')&&m.thinInstanceCount>0&&m.isVisible)",timeout=20000)
+            host.wait_for_function("BABYLON.EngineStore.LastCreatedScene.meshes.some(m=>m.name.startsWith('loot:')&&m.thinInstanceCount>0&&m.isVisible)",timeout=20000, polling=POLL)
         host.screenshot(path='test-artifacts/browser-tree.png')
         host.on('dialog', lambda d:d.accept())
         host.locator('#stop').click();expect(host.locator('#reset')).to_be_visible(timeout=20000);host.locator('#reset').click()
@@ -191,10 +239,11 @@ def main(url, fallback=False, executable=None):
         expect(host.locator('#challenge')).to_contain_text('Fließband',timeout=45000)
         assert any(s.get('belt') and s.get('game')=='gifts' for s in snapshots), 'Missing moving conveyor items'
         if not fallback:
-            host.wait_for_function("BABYLON.EngineStore.LastCreatedScene.meshes.some(m=>m.name.startsWith('belt:')&&m.thinInstanceCount>0&&m.isVisible)",timeout=20000)
+            host.wait_for_function("BABYLON.EngineStore.LastCreatedScene.meshes.some(m=>m.name.startsWith('belt:')&&m.thinInstanceCount>0&&m.isVisible)",timeout=20000, polling=POLL)
         host.screenshot(path='test-artifacts/browser-factory.png')
         assert not errors, errors
         print(f'Browser smoke PASS ({mode}): two clients, graphics options, 240/30 min, movement, FPS, ping')
+        print(f'Startup: host renderer after {host_start:.1f} s in the page (seen after {host_seen:.1f} s), guest after {guest_start:.1f} s (seen after {guest_seen:.1f} s), limit {STARTUP_LIMIT} s')
         print(host.locator('.diagnostics').last.text_content())
         browser.close()
 

@@ -1,10 +1,14 @@
 # Update auf Nordpol Chaos 1.0.0-rc.17 – Rodelhang & Fachwerkdorf
 
-Das Update baut auf rc.16 auf (Zweig `rc17-claude`, Pull Request nach `main`). rc.16 ist mit PR #12 schon gemergt. Was rc.16 gebracht hat, steht im [Changelog](CHANGELOG.md).
+Das Update baut auf rc.16 auf. Was rc.16 gebracht hat, steht im [Changelog](CHANGELOG.md).
 
 rc.17 ist ein großes Update aus drei Teilen: Rodelhang mit freien Schlitten, schöneres Dorf und lebendigere Wichtel.
 
-1. Pull Request `rc17-claude` → `main` prüfen und mergen.
+> **Stand 05.12.2026:** rc.17 ist mit PR #13 gemergt. Der Lauf auf `main` hat das Image aber nicht veröffentlicht, weil der Browser-Test zu früh aufgab. `latest` ist deshalb noch rc.16, auf Unraid kam nichts Kaputtes an.
+>
+> Dafür gibt es den Korrektur-Pull-Request `rc17-fix-startup` → `main`. Er ändert nur den Browser-Test und den Workflow, nicht das Spiel. Der Image-Test läuft jetzt schon im Pull Request. Ist er dort grün, den Pull Request mergen. Danach veröffentlicht der Lauf auf `main` rc.17, weiter mit Schritt 2.
+
+1. Pull Request `rc17-claude` → `main` prüfen und mergen. Erledigt (PR #13).
    - Neue Dateien:
      - `public/rodel.js` (Rodelhang, Schlitten, Hinweise) und `public/village.js` (Fachwerk, Schindeldächer, Schilder, Kränze).
      - Die Tests `tests/test_rc17.py`, `tests/rodel.test.js`, `tests/village.test.js` und `tests/rodel_network.py`.
