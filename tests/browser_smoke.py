@@ -12,6 +12,10 @@ from playwright.sync_api import sync_playwright, expect, TimeoutError as Playwri
 STARTUP_LIMIT = 30
 STARTUP_WAIT = 120
 POLL = 250
+# Host controls that only change once the server answers wait as long as the other round trips (ms).
+# The rc.18 run 47516551712 stopped at the playlist with Playwright's 5 s default while software
+# WebGL in CI held the page between frames; the checks themselves are unchanged.
+ROUNDTRIP = 20000
 # Notes when the renderer attribute appears and the gaps of the following frames (diagnostics).
 START_PROBE = """(()=>{const s=window.__nordpolStart={renderer:null,frames:[]};let last=0;
  new MutationObserver(()=>{if(s.renderer===null&&document.body&&document.body.dataset.renderer)s.renderer=performance.now();})
@@ -104,7 +108,7 @@ def main(url, fallback=False, executable=None):
         guest.locator('#join').click()
         expect(guest.locator('#hud')).to_be_visible(timeout=20000)
         expect(host.locator('#population')).to_contain_text('2 / 100', timeout=20000)
-        expect(host.locator('#hostDuration')).to_have_value('240')
+        expect(host.locator('#hostDuration')).to_have_value('240', timeout=ROUNDTRIP)
         host.bring_to_front()
         host.wait_for_function("document.querySelector('#population').textContent.includes('2 / 100')", polling=POLL)
         # rc.10: both local fonts load, the key list folds away and remembers it, the emotes stay.
@@ -135,7 +139,7 @@ def main(url, fallback=False, executable=None):
         host.locator('#openChat').click();host.locator('#chatInput').fill('Hallo Nordpol!');host.locator('#chatForm button').click()
         guest.locator('#openChat').click();expect(guest.locator('#chatLog')).to_contain_text('Hallo Nordpol!',timeout=15000)
         guest.locator('#chatDrawer [data-close-social]').click();host.locator('#chatDrawer [data-close-social]').click()
-        host.locator('#openPlayers').click();expect(host.locator('#playerList .player-row')).to_have_count(2)
+        host.locator('#openPlayers').click();expect(host.locator('#playerList .player-row')).to_have_count(2, timeout=ROUNDTRIP)
         host.locator('#playerList .mute-one:visible').click();expect(host.locator('#playerList .mute-one:visible')).to_have_attribute('aria-pressed','true')
         host.locator('#voiceAll').click();expect(host.locator('#voiceAll')).to_have_attribute('aria-pressed','true');host.locator('#voiceAll').click();host.locator('#playersDrawer [data-close-social]').click()
         host.locator('#game').evaluate('(el)=>{el.tabIndex=0;el.focus();}')
@@ -171,22 +175,22 @@ def main(url, fallback=False, executable=None):
         if locked: host.evaluate('document.exitPointerLock()'); host.wait_for_timeout(300)
         print('Mouse PASS: drag turns camera, click', 'captures the mouse' if locked else 'shows the capture hint', flush=True)
 
-        host.locator('#hostMode').select_option('custom')
-        expect(host.locator('#playlist')).to_be_visible()
+        asked = time.monotonic(); host.locator('#hostMode').select_option('custom')
+        expect(host.locator('#playlist')).to_be_visible(timeout=ROUNDTRIP); playlist_s = time.monotonic() - asked
         host.locator('#playlist summary').click()
         host.locator('#playlistChoices input[value=tree]').uncheck()
         host.wait_for_function("!document.querySelector('#playlistChoices input[value=tree]').checked", polling=POLL)
         host.locator('#playlist summary').click()
         host.locator('#hostMode').select_option('classic')
         host.locator('#lock').click()
-        expect(host.locator('#lock')).to_have_text('Raum öffnen')
+        expect(host.locator('#lock')).to_have_text('Raum öffnen', timeout=ROUNDTRIP)
         host.locator('#lock').click()
-        expect(host.locator('#lock')).to_have_text('Raum sperren')
+        expect(host.locator('#lock')).to_have_text('Raum sperren', timeout=ROUNDTRIP)
         host.locator('#hostDuration').select_option('30')
-        expect(host.locator('#hostDuration')).to_have_value('30')
+        expect(host.locator('#hostDuration')).to_have_value('30', timeout=ROUNDTRIP)
         # rc.9: two players can play as two teams when the host asks for it.
         host.locator('#hostTeams').select_option('2')
-        expect(host.locator('#hostTeams')).to_have_value('2', timeout=5000)
+        expect(host.locator('#hostTeams')).to_have_value('2', timeout=ROUNDTRIP)
         host.locator('#start').click()
         expect(host.locator('#phaseText')).to_contain_text('Runde 1', timeout=20000)
         expect(host.locator('#teamBar')).to_contain_text('TEAMS', timeout=20000)
@@ -216,7 +220,7 @@ def main(url, fallback=False, executable=None):
         host.keyboard.press('KeyF')
         host.wait_for_timeout(2800)
         host.wait_for_function("""() => Array.from(document.querySelectorAll('.diagnostics')).some(e=>/[1-9]\\d* FPS.*\\d+ ms/.test(e.textContent))""", timeout=20000, polling=POLL)
-        expect(host.locator('#hostDuration')).to_have_value('30')
+        expect(host.locator('#hostDuration')).to_have_value('30', timeout=ROUNDTRIP)
         # Check that actual actor instances are present in the Babylon scene.
         if not fallback:
             host.wait_for_function("BABYLON.EngineStore.LastCreatedScene.meshes.some(m=>m.name.startsWith('elf:')&&m.thinInstanceCount>0&&m.isVisible)", timeout=20000, polling=POLL)
@@ -244,6 +248,7 @@ def main(url, fallback=False, executable=None):
         assert not errors, errors
         print(f'Browser smoke PASS ({mode}): two clients, graphics options, 240/30 min, movement, FPS, ping')
         print(f'Startup: host renderer after {host_start:.1f} s in the page (seen after {host_seen:.1f} s), guest after {guest_start:.1f} s (seen after {guest_seen:.1f} s), limit {STARTUP_LIMIT} s')
+        print(f'Host controls: playlist shown {playlist_s:.1f} s after choosing the own selection (round-trip wait {ROUNDTRIP // 1000} s)')
         print(host.locator('.diagnostics').last.text_content())
         browser.close()
 

@@ -45,6 +45,16 @@ class SmokeStart(unittest.TestCase):
         self.assertIn("renderer_start(guest, 'guest'", SMOKE)
         self.assertIn("assert guest_mode == 'Babylon.js'", SMOKE)
 
+    def test_host_controls_wait_for_the_server_like_every_other_round_trip(self):
+        # rc.18: Playwright's 5 s default was too short for a server reply next to software WebGL.
+        # The wait stays at the 20 s the other round trips use, below the 30 s start limit.
+        self.assertRegex(SMOKE, r'(?m)^ROUNDTRIP = 20000$')
+        for control in ['#playlist', '#lock', '#hostDuration', '#hostTeams', '#playerList .player-row']:
+            checks = re.findall(rf"expect\(host\.locator\('{re.escape(control)}'\)\)[^\n]*", SMOKE)
+            self.assertTrue(checks, control)
+            for check in checks: self.assertIn('timeout=ROUNDTRIP)', check, control)
+        self.assertIn("print(f'Host controls: playlist shown", SMOKE)
+
     def test_every_wait_polls_with_a_timer(self):
         # Animation-frame polling stalls while software WebGL renders the first frames.
         self.assertEqual(len(re.findall(r'\.wait_for_function\(', SMOKE)), SMOKE.count('polling=POLL'))

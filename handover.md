@@ -1,7 +1,7 @@
 # Nordpol Chaos — Developer Handover
 
-**Stand:** 05.12.2026 · `main` = rc.17 (PR #14 `rc17-fix-startup`, Merge-Commit `3b76044`, Lauf 47463297791 grün, `latest` = rc.17). rc.18 „Lichterdorf & Party-Gaudi“ liegt auf Zweig `rc18-claude` mit Pull Request nach `main`. Für diesen PR hat der Nutzer ausdrücklich erlaubt, dass Claude selbst merged, aber nur, wenn alle Prüfungen grün sind (Test-Job und Image-Test). Bei Rot wird nicht gemergt, GitHub-Auto-Merge wird nicht benutzt.  
-**Nächster sinnvoller Schritt:** Nach dem Merge den Lauf auf `main` abwarten, dann aktualisiert der Nutzer Unraid. Danach mit echten Menschen ausprobieren und nachjustieren:
+**Stand:** 05.12.2026 · rc.18 „Lichterdorf & Party-Gaudi“ ist auf `main` gemergt: PR #15, Merge-Commit `5977fbb`, beide Prüfungen im PR grün, Merge durch Claude mit Erlaubnis des Nutzers. Der Lauf 47514445192 auf `main` brach im Test-Job ab, und zwar an einem uhrabhängigen Test aus rc.11, nicht am Spiel. Das Image ist deshalb nicht veröffentlicht, `latest` = rc.17. Die Korrektur liegt auf Zweig `rc18-fix-toss-clock` mit Pull Request nach `main`.  
+**Nächster sinnvoller Schritt:** Den Korrektur-PR `rc18-fix-toss-clock` mergen, wenn alle Prüfungen grün sind. Danach den Lauf auf `main` abwarten, dann aktualisiert der Nutzer Unraid. Danach mit echten Menschen ausprobieren und nachjustieren:
 - Häufigkeit und Stärke der Bonus-Ereignisse
 - Power-ups und Burgpunkte
 - Kanone und Glatteis
@@ -51,7 +51,7 @@ Leitidee: Die Leute sollen nach den Wettbewerben freiwillig noch im Weihnachtsdo
 |---|---|
 | Letztes vollständiges geliefertes Archiv | `Nordpol-Chaos-v1.0.0-rc.6-GitHub-Unraid.zip` |
 | Letztes Delta | `Nordpol-Chaos-v1.0.0-rc.6-Update.zip` (nur für rc.5 als Ausgangspunkt); rc.7 wird als Git-Zweig statt als ZIP geliefert |
-| Version im Paket | `1.0.0-rc.18` auf Zweig `rc18-claude` (Pull Request nach `main`, Merge durch Claude nur bei grünen Prüfungen). `main` = rc.17 (`3b76044`, Lauf 47463297791 grün), Image `latest` = rc.17 |
+| Version im Paket | `1.0.0-rc.18` auf `main` (PR #15, `5977fbb`). Veröffentlichung fehlgeschlagen (Lauf 47514445192, uhrabhängiger Test aus rc.11), Korrektur auf Zweig `rc18-fix-toss-clock`. Image `latest` = rc.17 (`3b76044`, Lauf 47463297791) |
 | Öffentlicher Repository-Link des Nutzers | https://github.com/McHusky/nordpol-chaos |
 | GitHub Actions | https://github.com/McHusky/nordpol-chaos/actions |
 | Image | `ghcr.io/mchusky/nordpol-chaos:latest` |
@@ -1188,7 +1188,15 @@ Nach jeder nächsten Version hier einen datierten Eintrag ergänzen und Abschnit
 - **Startzeit des Gastes in der CI:** rc.17 lag bei 26,1 von 30 s.
   - Lokal ist die zweite Seite mit Software-Grafik der Hauptgrund. Die Startqualität im Renderer brachte nur Rauschen.
   - Die Grenze bleibt 30 s. Liegt der Image-Test darüber, wird nicht gemergt.
-- **GitHub-/Unraid-Status:** Zweig gepusht, Pull Request offen. Merge durch Claude nur bei grünem Test-Job und Image-Test. Unraid unbekannt.
+- **GitHub-/Unraid-Status:** PR #15 grün und von Claude gemergt (`5977fbb`). Im Image-Test startete der Gast nach 19,2 s.
+  - Der Lauf 47514445192 auf `main` brach ab: `test_rc11.TreeToss.test_landing_scores_once_through_gain` hängt vom Uhrwert ab.
+    - Der Test fragte bei `t + 20.8` ab, der Server rechnet `(t + 20) + 0.8`.
+    - Lokal schlug er bei 2 von 15.000 Uhrwerten fehl.
+  - Korrektur auf Zweig `rc18-fix-toss-clock`: Der Test fragt die Landezeit des Servers ab. Ein neuer Test fährt die beiden gefundenen Uhrwerte ab.
+  - Der erste Lauf dieses PRs brach im Browser-Test ab: Die Spielerliste der eigenen Auswahl wartete nur 5 s (Playwright-Voreinstellung) auf die Serverantwort.
+    - Fünf Gastgeber-Steuerungen warten jetzt wie alle anderen Serverantworten 20 s (`ROUNDTRIP`), abgesichert in `test_ci.py`.
+    - Mit Software-Grafik zeichnet rc.18 rund 30 % langsamer als rc.17. Kandidaten zum Sparen auf „niedrig“: Lichtpfützen, Raumdeko.
+  - Unraid unbekannt.
 - **Offen:**
   - Spielgefühl mit echten Menschen: Bonus-Ereignisse, Power-ups, Burg, Kanone, Glatteis.
   - Hörtest der zehn neuen Sounds. Schwächere Grafikkarten mit Rauch und Lichtpfützen. Firefox und Safari.

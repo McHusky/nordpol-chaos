@@ -55,6 +55,18 @@ Rückmeldung zu rc.17: „Ich hätte das gerne grafisch anders. Die leuchtenden 
   - `load_test.py` prüft die volle Spielerliste nach jedem Beitritt und alle 3 s. Clients setzen Name und Aussehen aus dem Zwischenspeicher ein.
   - Bestehende Tests sind unverändert streng.
 - Keine neuen Abhängigkeiten, keine Dateien von Dritten. Alle Modelle sind prozedural, alle Sounds synthetisch, die Schrift ist das bereits mitgelieferte Fredoka.
+- **Korrektur nach dem Merge (Zweig `rc18-fix-toss-clock`):** Der Veröffentlichungslauf auf `main` (Actions-Lauf 47514445192) brach schon im Test-Job ab. Das rc.18-Image wurde deshalb nicht veröffentlicht, `latest` blieb rc.17.
+  - **Ursache:** ein alter Test aus rc.11 (`test_rc11.TreeToss.test_landing_scores_once_through_gain`), nicht das Spiel.
+    - Der Test fragte die Landung des zweiten Tannenbaums bei `t + 20.8` ab. Der Server rechnet `(t + 20) + 0.8`.
+    - Bei manchen Uhrwerten liegt die erste Zahl um 2·10⁻¹³ s vor der zweiten. Dann zählt die Landung im Test nicht.
+    - Lokal trat das bei 2 von 15.000 zufälligen Uhrwerten auf. Im Spiel verschiebt das die Landung höchstens um einen Tick (50 ms).
+  - Der Test fragt jetzt genau die Landezeit des Servers ab und prüft zusätzlich, dass vorher nichts zählt.
+  - Ein neuer Test fährt beide gefundenen Uhrwerte ab. Mit der alten Abfrage schlägt er fehl.
+  - **Browser-Test:** Im ersten Lauf des Korrektur-PRs (47516551712) brach der Image-Test ab. Die Spielerliste der eigenen Auswahl war nach 5 s noch nicht sichtbar.
+    - Grund: Die Liste erscheint erst nach der Antwort des Servers. Die Software-Grafik der CI hielt die Seite länger fest. Lokal erscheint sie nach 0,4 s.
+    - Fünf Gastgeber-Steuerungen hingen noch an der Playwright-Voreinstellung von 5 s: eigene Auswahl, Raumsperre, Spieldauer, Teams und Spielerliste. Sie warten jetzt wie alle anderen Serverantworten im Test bis zu 20 s (`ROUNDTRIP`). Die Prüfungen selbst sind unverändert.
+    - Der Test gibt die gemessene Wartezeit der Liste aus. `test_ci.py` sichert die gemeinsame Wartezeit ab.
+  - Am Spiel selbst ändert sich nichts.
 
 # 1.0.0-rc.17 - Rodelhang & Fachwerkdorf
 
