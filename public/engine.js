@@ -1,6 +1,6 @@
 import {WORLD,STATIONS} from './world-layout.js';
 import {toy,cookieShape,cookieTray,doughBall,wrappedGift,parseItem,SPRINKLES} from './workshop.js';
-import {house,openRoof,openFacade} from './village.js';
+import {house,openRoof,openFacade,openWindows,shopWindow} from './village.js';
 import {rodelWorld} from './rodel.js';
 import {TOSS,TRACK_LENGTH,HALF_WIDTH,GATES,trackPoint,trackOffset,gateS,gridSlot,boostPads} from './nordwiese.js';
 export {STATIONS};
@@ -34,8 +34,20 @@ export class Renderer{
 export function gift(m,x,y,z,size,c='#c74449',r=0){m.box(x,y+size*.5,z,size,size,size,c,r);m.box(x,y+size*.5+.01,z,size*.21,size*1.02,size*1.02,'#f8d06d',r);m.box(x,y+size*.5+.02,z,size*1.02,size*1.02,size*.21,'#f8d06d',r);m.box(x,y+size*1.08,z,size*.65,size*.14,size*.3,'#f8d06d',r);}
 // rc.17: no end discs where nobody sees them (tiny tips, snow caps inside the branches, the
 // ground under the trunk, branch undersides of the forest ring outside the fence).
-function pine(m,x,z,s=1,c='#286a55',under=true){m.cyl(x,.75*s,z,.26*s,.22*s,1.5*s,'#775447',7,0,1);for(let i=0;i<3;i++){let y=(1.6+i*1.1)*s,r=(1.65-i*.42)*s;m.cyl(x,y,z,r,.07*s,2.1*s,c,9,0,under?2:0);m.cyl(x,y+.34*s,z,r*.84,.03*s,1.6*s,'#e5f1f6',9,0,0);}}
-function lamp(m,x,z){m.cyl(x,1.6,z,.13,.12,3.2,'#35445c',7);m.box(x,3.25,z,.55,.72,.55,'#f9d381');m.cyl(x,3.75,z,.5,.04,.4,'#35445c',8);m.disk(x,.025,z,.8,.8,'#d9e3ed');}
+// rc.18: the far forest ring (under=false, 70 m and more away) uses seven sides instead of nine.
+function pine(m,x,z,s=1,c='#286a55',under=true){const n=under?9:7;m.cyl(x,.75*s,z,.26*s,.22*s,1.5*s,'#775447',under?7:5,0,1);for(let i=0;i<3;i++){let y=(1.6+i*1.1)*s,r=(1.65-i*.42)*s;m.cyl(x,y,z,r,.07*s,2.1*s,c,n,0,under?2:0);m.cyl(x,y+.34*s,z,r*.84,.03*s,1.6*s,'#e5f1f6',n,0,0);}}
+// rc.18: a lantern instead of a glowing cube: iron post with a foot, corner posts, glazing bars
+// (two crossed slabs and a band show as bars on all four faces), a pyramid cap and a finial.
+const IRON='#2b3442';
+function lamp(m,x,z){
+ m.cyl(x,.14,z,.24,.15,.28,IRON,6,0,1);m.cyl(x,1.55,z,.1,.09,2.6,IRON,6,0,0);m.cyl(x,2.9,z,.09,.2,.14,IRON,6,0,1);
+ m.box(x,3.25,z,.42,.56,.42,'#f9d381');
+ for(const sx of [-1,1])for(const sz of [-1,1])m.box(x+sx*.23,3.25,z+sz*.23,.06,.6,.06,IRON);
+ m.box(x,3.25,z,.45,.56,.03,IRON);m.box(x,3.25,z,.03,.56,.45,IRON);m.box(x,3.3,z,.45,.03,.45,IRON);
+ m.box(x,2.96,z,.56,.05,.56,IRON);m.box(x,3.55,z,.56,.05,.56,IRON);
+ m.cyl(x,3.74,z,.43,.05,.34,IRON,4,Math.PI/4,2);m.sphere(x,3.97,z,.06,.07,.06,'#c9a24a',5,3);
+ m.disk(x,.025,z,.8,.8,'#d9e3ed');
+}
 function crate(m,x,z,col){m.box(x,.45,z,1.45,.9,1.45,col);m.box(x,.94,z,1.56,.14,1.56,'#ac7953');for(let a of [-.57,.57])m.box(x+a,.49,z+.74,.12,.87,.07,'#e3b785');}
 export function snowman(m,x,z,s=1){m.sphere(x,.65*s,z,.72*s,.7*s,.72*s,'#f6fbff');m.sphere(x,1.6*s,z,.54*s,.53*s,.54*s,'#f6fbff');m.sphere(x,2.37*s,z,.43*s,.43*s,.43*s,'#ffffff');m.cyl(x,2.65*s,z,.56*s,.56*s,.09*s,'#384b64',9);m.cyl(x,2.93*s,z,.34*s,.31*s,.5*s,'#384b64',9);m.cyl(x,1.99*s,z,.48*s,.46*s,.16*s,'#cb4e49',9);for(let a of [-1,1])m.sphere(x+a*.17*s,2.45*s,z+.36*s,.065*s,.07*s,.065*s,'#25354a',5,3);m.sphere(x,2.34*s,z+.46*s,.11*s,.09*s,.21*s,'#ef9542',6,4);}
 // Interior roofs are separate meshes in Babylon, so the camera never gets stuck under one.
@@ -180,7 +192,9 @@ export function world(){let m=new Mesh();
   // Interior skirting and timber wall panels (attached to the collision walls).
   for(let q of [-1,1]){m.box(x+q*11.58,1.05,z,.12,2.1,d-.7,'#765744');m.box(x+q*11.47,2.05,z,.19,.15,d-.7,'#b88d65');for(let j=0;j<6;j++)m.box(x+q*11.45,3.8,z-10+j*4,.20,3.8,.22,'#745340');}
   m.box(x,1.05,z-11.58,w-.8,2.1,.12,'#765744');m.box(x,2.07,z-11.47,w-.8,.13,.2,'#b88d65');
-  for(let j=0;j<5;j++){let xx=x-9+j*4.5;m.box(xx,3.65,z-11.45,2.15,1.65,.14,'#5f493e');m.box(xx,3.65,z-11.34,1.83,1.35,.13,'#ffe1a1');m.box(xx,3.65,z-11.24,.10,1.35,.10,'#8e6245');m.box(xx,3.65,z-11.24,1.83,.10,.10,'#8e6245');}
+  for(let j=0;j<5;j++)m.box(x-9+j*4.5,3.65,z-11.45,2.15,1.65,.14,'#5f493e');
+  // rc.18: real panes with muntins instead of glowing boxes (they stay crisp, see babylon-renderer.js).
+  for(const win of openWindows(b))shopWindow(m,...win);
   // Interior holiday pennants and colored lights above the workspace.
   for(let j=0;j<17;j++){let xx=x-10+j*1.25,yy=4.8-.5*Math.sin(j/16*Math.PI);m.sphere(xx,yy,z-8,.13,.16,.13,['#f8e6ab','#e46872','#6dd9af'][j%3],6,4);m.tri([xx-.22,yy-.19,z-8],[xx+.22,yy-.19,z-8],[xx,yy-.65,z-8],j%2?'#be5261':'#65a68a');}
   // Painted travel lanes; these are markings, not obstacles.
@@ -189,10 +203,10 @@ export function world(){let m=new Mesh();
   // Wall geometry is exactly the server footprint; an actual open doorway, not a painted door.
   for(const [wx,wz,ww,dd,hh,col] of WORLD.walls)if(Math.abs(wx-x)<=w/2+.1&&Math.abs(wz-z)<=d/2+.1)m.box(wx,hh/2,wz,ww,hh,dd,col);
   for(let q of [-1,1]){m.box(x+q*2.7,2.3,z+d/2+.05,.45,4.6,.8,'#69473b');for(let j=0;j<12;j++)m.box(x+q*2.7,.2+j*.37,z+d/2+.48,.24,.28,.13,j%2?'#f7e5d6':'#b6444b');
-   for(let j=0;j<3;j++){const wx=x+q*(5.2+j*2.55),front=z+d/2+.34;m.box(wx,3.5,front,1.7,1.85,.1,'#ffe2a0');m.box(wx,3.5,front+.075,.12,1.8,.07,'#79523d');m.box(wx,3.5,front+.075,1.7,.12,.07,'#79523d');}}
+  }
   m.box(x,5.25,z+d/2+.17,5.8,.6,.7,'#67463e');openFacade(m,b);m.box(x,5.64,z+d/2+.20,w+.2,.22,.52,'#f1f7fc');
   for(let j=0;j<23;j++)m.sphere(x-w/2+.5+j,5.1,z+d/2+.5,.10,.13,.1,['#ffe7a0','#ed777d','#80dab5'][j%3],6,3);
-  for(let q of [-1,1]){m.box(x+q*(w/2-.65),4.4,z,w*.02,.25,d-.8,'#654738');for(let j=0;j<5;j++)m.box(x+q*(w/2-.5),3.25,z-9+j*4.5,.1,1.7,2.1,'#ffe0a0');}
+  for(let q of [-1,1]){m.box(x+q*(w/2-.65),4.4,z,w*.02,.25,d-.8,'#654738');}
   // Ceiling beams sit above the walkable camera height and do not block players.
   for(let j=0;j<5;j++)m.box(x,5.45,z-10+j*5,w-.5,.32,.28,'#705044');
  }

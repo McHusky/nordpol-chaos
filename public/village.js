@@ -131,6 +131,25 @@ function pane(m,x,y,z,alongX,out,deco='none',fabric=CURTAINS[0]){
  bar(-W-.14,H+.07,W+.14,H+.07,.14,.13);bar(-W-.16,-H-.07,W+.16,-H-.07,.12,.2,'#6b4532');
  const snow=P(0,-H-.01,.12);m.smoothSphere(snow[0],snow[1],snow[2],alongX?W+.1:.1,.05,alongX?.1:W+.1,SNOW,6,2);
 }
+// rc.18: the lit windows of an open building (bakery, factory) as [x, y, z, alongX, out, W, H]:
+// three on each side of the doorway outside, five on the back wall and five per side wall inside.
+export function openWindows([,x,z,w,d]){
+ const list=[];
+ for(const q of [-1,1])for(let j=0;j<3;j++)list.push([x+q*(5.2+j*2.55),3.5,z+d/2+.3,true,1,.85,.925]);
+ for(let j=0;j<5;j++)list.push([x-9+j*4.5,3.65,z-d/2+.62,true,1,.915,.675]);
+ for(const q of [-1,1])for(let j=0;j<5;j++)list.push([x+q*(w/2-.55),3.25,z-9+j*4.5,false,-q,1.05,.85]);
+ return list;
+}
+// A plain lit window: two-tone pane, cross muntins, side posts and a lintel (the sill is the
+// snow ledge or the wall panel below it).
+export function shopWindow(m,x,y,z,alongX,out,W,H){
+ const {P,n}=wallFrame(x,y,z,alongX,out),q=(u0,v0,u1,v1,c)=>m.quad(P(u0,v0,.06),P(u1,v0,.06),P(u1,v1,.06),P(u0,v1,.06),c,n);
+ const bar=(u0,v0,u1,v1,width,depth,c=BAR)=>beam(m,P(u0,v0,0),P(u1,v1,0),width,depth,n,c);
+ q(-W,0,W,H,PANE_HI);q(-W,-H,W,0,PANE_LO);
+ bar(0,-H,0,H,.07,.1);bar(-W,0,W,0,.07,.1);
+ for(const s of [-1,1])bar(s*(W+.05),-H-.05,s*(W+.05),H+.05,.11,.12);
+ bar(-W-.1,H+.05,W+.1,H+.05,.11,.12);
+}
 function shutters(m,x,y,z,alongX,out,col){
  for(const q of [-1,1]){if(alongX){m.box(x+q*1.2,y,z+out*.08,.5,1.95,.08,col);m.box(x+q*1.2,y+.45,z+out*.13,.42,.06,.03,mix(col,'#000000',.3));m.box(x+q*1.2,y-.45,z+out*.13,.42,.06,.03,mix(col,'#000000',.3));}
   else{m.box(x+out*.08,y,z+q*1.2,.08,1.95,.5,col);m.box(x+out*.13,y+.45,z+q*1.2,.03,.06,.42,mix(col,'#000000',.3));m.box(x+out*.13,y-.45,z+q*1.2,.03,.06,.42,mix(col,'#000000',.3));}}

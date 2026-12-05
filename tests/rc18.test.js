@@ -5,14 +5,15 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {world} from '../public/engine.js';
 import {WORLD} from '../public/world-layout.js';
-import {GLOW_COLORS,PANE_COLORS,splitByColors,glowOccluders,windowLight,WINDOW_LIGHT} from '../public/atmosphere.js';
-import {houseWindows,wallFrame} from '../public/village.js';
+import {GLOW_COLORS,PANE_COLORS,splitByColors,glowOccluders,windowLight,litWindows,WINDOW_LIGHT} from '../public/atmosphere.js';
+import {houseWindows,openWindows,wallFrame} from '../public/village.js';
 import {winterDetails} from '../public/visuals.js';
 
-const closed=WORLD.buildings.filter(b=>!b[7]);
+const closed=WORLD.buildings.filter(b=>!b[7]),open=WORLD.buildings.filter(b=>b[7]);
 const hex=c=>'#'+c.map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join('');
 const verts=m=>{const out=[];for(let i=0;i<m.a.length;i+=9)out.push({p:m.a.slice(i,i+3),c:m.a.slice(i+6,i+9)});return out;};
-const windows=closed.flatMap(([key,x,z,w,d,h])=>houseWindows(x,z,w,d).map(win=>({key,house:[x,z,w,d,h],win})));
+const windows=closed.flatMap(([key,x,z,w,d,h])=>houseWindows(x,z,w,d).map(win=>({key,house:[x,z,w,d,h],win,W:.925,H:.95})));
+const shops=open.flatMap(b=>openWindows(b).map(([x,y,z,alongX,out,W,H])=>({key:b[0],win:[x,y,z,alongX,out],W,H})));
 // Window-local coordinates (u along the wall, v up, w out of the wall) of a world point.
 const local=([wx,wy,wz,alongX,out],[x,y,z])=>alongX?[(x-wx)*out,y-wy,(z-wz)*out]:[-(z-wz)*out,y-wy,(x-wx)*out];
 
@@ -31,8 +32,8 @@ test('window panes and backlit curtains appear only inside the lit windows',()=>
  for(const c of PANE_COLORS)assert.ok(GLOW_COLORS.includes(c),c);
  const {glow}=splitByColors(world(),PANE_COLORS);let n=0;
  for(const {p} of verts(glow)){n++;
-  assert.ok(windows.some(({win})=>{const [u,v,w]=local(win,p);return Math.abs(u)<1.0&&Math.abs(v)<1.0&&w>.04&&w<.1;}),`stray window colour at ${p.map(v=>v.toFixed(2))}`);}
- assert.ok(n>=windows.length*12,`only ${n} window vertices`);
+  assert.ok([...windows,...shops].some(({win,W,H})=>{const [u,v,w]=local(win,p);return Math.abs(u)<=W+1e-6&&Math.abs(v)<=H+1e-6&&w>.04&&w<.1;}),`stray window colour at ${p.map(v=>v.toFixed(2))}`);}
+ assert.ok(n>=windows.length*12+shops.length*12,`only ${n} window vertices`);
 });
 
 test('the glow occluders fill every closed house without poking out of its walls',()=>{
@@ -45,22 +46,35 @@ test('the glow occluders fill every closed house without poking out of its walls
  }
 });
 
+test('bakery and factory show real panes: six outside, fifteen inside each',()=>{
+ for(const b of open){const list=openWindows(b),[,x,z,w,d]=b;assert.equal(list.length,21);
+  const outside=list.filter(([wx,,wz,alongX])=>alongX&&wz>z);assert.equal(outside.length,6);
+  for(const [wx,,wz] of outside){assert.equal(wz,z+d/2+.3);assert.ok(Math.abs(wx-x)>3.9&&Math.abs(wx-x)<w/2-1,'clear of door and corner');}
+  for(const [wx,,wz,alongX,out] of list.filter(w=>!outside.includes(w)))assert.ok(alongX?wz<z&&out===1:Math.sign(x-wx)===out,'inside windows face the room');}
+ // The old glowing boxes are gone from the world mesh.
+ const colors=new Set();const m=world();for(let i=0;i<m.a.length;i+=9)colors.add(hex(m.a.slice(i+6,i+9)));
+ for(const c of ['#ffe2a0','#ffe0a0','#ffe1a1'])assert.ok(!colors.has(c),c);
+});
+
 test('window light stays on its own wall and fades to nothing',()=>{
- const {wall,ground}=windowLight();
- const w=verts(wall),g=verts(ground);assert.ok(w.length>=windows.length*48&&g.length>=windows.length*14*5);
+ const {wall,ground}=windowLight(),lit=litWindows();assert.equal(lit.length,windows.length+12);
+ const w=verts(wall),g=verts(ground);assert.ok(w.length>=lit.length*48&&g.length>=lit.length*14*5);
  const max=Math.max(...WINDOW_LIGHT);
  for(const {p,c} of [...w,...g])for(const [k,v] of c.entries()){assert.ok(v>=0&&v<=WINDOW_LIGHT[k]+1e-9);assert.ok(v<=max);}
  assert.ok(w.some(({c})=>c.every(v=>v===0))&&g.some(({c})=>c.every(v=>v===0)),'outer edge must be black');
  for(const {p} of w){
-  const home=closed.find(([,x,z,ww,d])=>Math.abs(p[0]-x)<=ww/2+.2&&Math.abs(p[2]-z)<=d/2+.2);assert.ok(home,`wall light off any house at ${p}`);
-  const [key,x,z,ww,d,h]=home;assert.ok(Math.abs(p[0]-x)<=ww/2+.13&&Math.abs(p[2]-z)<=d/2+.13,key);
-  assert.ok(p[1]>=.74&&p[1]<=h-.09,`${key} light below the plinth or above the eaves (${p[1]})`);
+  const home=WORLD.buildings.find(([,x,z,ww,d,,,o])=>Math.abs(p[0]-x)<=ww/2+.2&&Math.abs(p[2]-z)<=d/2+(o?.5:.2));assert.ok(home,`wall light off any house at ${p}`);
+  const [key,x,z,ww,d,h,,o]=home;assert.ok(Math.abs(p[0]-x)<=ww/2+.13&&Math.abs(p[2]-z)<=d/2+(o?.43:.13),key);
+  if(o){assert.ok(Math.abs(p[0]-x)>=3.04,`${key} light on the doorway`);assert.ok(p[1]>=.29&&p[1]<=4.91,key);}
+  else assert.ok(p[1]>=.74&&p[1]<=h-.09,`${key} light below the plinth or above the eaves (${p[1]})`);
  }
- for(const {p} of g){assert.equal(p[1],.1);assert.ok(!closed.some(([,x,z,ww,d])=>Math.abs(p[0]-x)<ww/2&&Math.abs(p[2]-z)<d/2),'pool inside a house');}
+ for(const {p} of g){assert.equal(p[1],.1);assert.ok(!WORLD.buildings.some(([,x,z,ww,d])=>Math.abs(p[0]-x)<ww/2&&Math.abs(p[2]-z)<d/2),'pool inside a house');}
 });
 
 test('closed houses keep only their own window dressing (no old trim in the openings)',()=>{
  const {wood,snow,lights}=winterDetails();
+ // No light strip runs across any window, open buildings included.
+ for(const {p} of verts(lights))for(const {key,win,W,H} of [...windows,...shops]){const [u,v,w]=local(win,p);assert.ok(!(Math.abs(u)<W&&Math.abs(v)<H&&w>-.05&&w<.6),`light in front of a ${key} window`);}
  for(const [name,m] of Object.entries({wood,snow,lights}))for(const {p} of verts(m))for(const {key,win} of windows){
   const [u,v,w]=local(win,p);assert.ok(!(Math.abs(u)<1.5&&Math.abs(v)<1.25&&w>-.05&&w<.6),`${name} piece in front of a ${key} window`);}
 });
@@ -85,4 +99,28 @@ test('Babylon keeps the window panes out of the bloom and adds the window light 
  assert.match(src,/occluded\.a=occluded\.a\.concat\(/);
  assert.match(src,/windowLight\(\)/);
  assert.match(src,/m\.isVisible=p\.halo>\.02/);
+});
+
+test('lanterns have an iron frame around a small warm core',()=>{
+ const m=world(),core=[],iron=[];
+ for(let i=0;i<m.a.length;i+=9){const c=hex(m.a.slice(i+6,i+9)),p=m.a.slice(i,i+3);if(c==='#f9d381')core.push(p);else if(c==='#2b3442')iron.push(p);}
+ for(const [x,z] of WORLD.lamps){
+  const mine=core.filter(p=>Math.hypot(p[0]-x,p[2]-z)<.5);assert.ok(mine.length>=36,'core');
+  for(const p of mine){assert.ok(Math.abs(p[0]-x)<=.21+1e-9&&Math.abs(p[2]-z)<=.21+1e-9,'core wider than the frame');}
+  const frame=iron.filter(p=>Math.hypot(p[0]-x,p[2]-z)<.6&&p[1]>2.9&&p[1]<4);assert.ok(frame.length>=8*36,'frame');
+ }
+});
+
+test('chimney smoke rises from every chimney, grows and drifts, within range only',async()=>{
+ const {chimneyTops,smokePuffs,SMOKE_PUFFS,SMOKE_RANGE}=await import('../public/atmosphere.js');
+ const tops=chimneyTops();assert.equal(tops.length,WORLD.buildings.length);
+ for(const [i,[x,y,z]] of tops.entries()){const [,bx,bz,w,d,h]=WORLD.buildings[i];assert.ok(Math.abs(x-bx)<w/2&&Math.abs(z-bz)<d/2&&y>h+3.5&&y<h+6);}
+ for(const t of [0,1.3,17.9,600.25]){
+  const all=smokePuffs(t,[0,2,0],tops,500);assert.equal(all.length,tops.filter(([x,,z])=>Math.hypot(x,z)<=SMOKE_RANGE).length*SMOKE_PUFFS);
+  for(const p of all){assert.ok([p.x,p.y,p.z,p.scale].every(Number.isFinite));assert.ok(p.scale>=0&&p.scale<1.7);assert.ok(tops.some(([x,y])=>p.y>=y&&p.y<=y+3.5));}
+ }
+ assert.ok(smokePuffs(5,[0,2,0],tops,10).length<=10);
+ assert.equal(smokePuffs(5,[400,2,400],tops).length,0);
+ // Puffs rise over time.
+ const a=smokePuffs(10,[0,2,0],tops.slice(0,1),1)[0],b=smokePuffs(10.4,[0,2,0],tops.slice(0,1),1)[0];assert.ok(b.y>a.y);
 });

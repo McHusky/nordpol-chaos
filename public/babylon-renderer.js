@@ -2,7 +2,7 @@ import {winterDetails,burstParticles} from './visuals.js';
 import {Mesh as Geometry,treeRadius,gift,star,ornament,worldRoofs,toyMesh,bouncePad,elf} from './engine.js';
 import {WORLD,inside} from './world-layout.js';
 import {avatarMeshes,avatarParts,COLORS,HATS,SKINS} from './avatar.js';
-import {GLOW_COLORS,PANE_COLORS,splitByColors,glowOccluders,windowLight,vivid,palette,skyDome,skyColor,snowField,Footprints,breathPuffs,FallingGifts} from './atmosphere.js';
+import {GLOW_COLORS,PANE_COLORS,splitByColors,glowOccluders,windowLight,vivid,palette,skyDome,skyColor,snowField,Footprints,breathPuffs,smokePuffs,chimneyTops,FallingGifts} from './atmosphere.js';
 import {krampusMeshes,krampusParts,krampusRoamParts,KRAMPUS_SECONDS} from './krampus.js';
 import {TEAMS,teamRing} from './teams.js';
 import {santaMeshes,reindeerMeshes,sleighMeshes,firMeshes,santaParts,sleighTeamParts,santaFlight,flyingSantaParts,SEAT_BACK} from './santa.js';
@@ -113,6 +113,9 @@ export class BabylonRenderer {
   const pool=new Geometry();pool.quad([-1,0,-1],[-1,0,1],[1,0,1],[1,0,-1],'#ffffff',[0,1,0]);this.batch('pool',pool);this.groups.get('pool').mesh.material=pm;this.planarUV(this.groups.get('pool').mesh,0,2);
   // Breath clouds: soft, slightly see-through white puffs (rc.8).
   const breath=new Geometry();breath.smoothSphere(0,0,0,.16,.13,.16,'#ffffff',8,5);this.batch('breath',breath);
+  // rc.18: soft grey chimney smoke, a little brighter than the night sky behind it.
+  const puff=new Geometry();puff.smoothSphere(0,0,0,.5,.42,.5,'#ffffff',8,5);this.batch('smoke',puff);this.chimneys=chimneyTops();
+  const cm=new B.StandardMaterial('chimney smoke',this.scene);cm.diffuseColor=new B.Color3(.72,.74,.8);cm.emissiveColor=new B.Color3(.24,.26,.32);cm.specularColor=new B.Color3(0,0,0);cm.alpha=.3;cm.disableDepthWrite=true;this.groups.get('smoke').mesh.material=cm;
   const bm=new B.StandardMaterial('breath',this.scene);bm.diffuseColor=new B.Color3(.84,.89,.97);bm.emissiveColor=new B.Color3(.32,.36,.43);bm.specularColor=new B.Color3(0,0,0);bm.alpha=.55;bm.disableDepthWrite=true;this.groups.get('breath').mesh.material=bm;
   // rc.9: team rings under the elves' feet, lit by their own colour so they read at night.
   for(const [key,team] of Object.entries(TEAMS)){const g=new Geometry();teamRing(g,team.color);this.batch('team:'+key,g);const c=B.Color3.FromHexString(team.color),m=new B.StandardMaterial('team '+key,this.scene);m.diffuseColor=c;m.emissiveColor=c.scale(.85);m.specularColor=new B.Color3(0,0,0);this.groups.get('team:'+key).mesh.material=m;}
@@ -237,6 +240,7 @@ export class BabylonRenderer {
    if(p.team&&Object.hasOwn(TEAMS,p.team)&&!p.seat)this.add('team:'+p.team,p.x,p.y+g,p.z,0);if(p===own||distance<this.quality.lod||p.knock||p.seat||p.toy)this.actor(p,t);else this.add('far:'+p.color,p.x,p.y+g+(p.moving?Math.abs(Math.sin(t*9+p.x))*.06:0),p.z,p.a);if(p.moving&&p.y<.15&&distance<19&&Math.sin(t*10+p.x)>.25)this.add('powder',p.x-Math.sin(p.a)*.6,.19+g,p.z-Math.cos(p.a)*.6,t,1.2);}
   if(this.quality.prints){this.footprints.limit=this.quality.prints;this.footprints.update(list,t,eye,this.iceActive);this.footprints.each(t,(x,z,a,s)=>this.add('footprint',x,.07,z,a,s));}
   if(this.quality.breath)for(const b of breathPuffs(list,t,eye,this.quality.breath))this.add('breath',b.x,b.y,b.z,0,b.scale);
+  if(this.quality.breath)for(const b of smokePuffs(t,eye,this.chimneys))this.add('smoke',b.x,b.y,b.z,b.x,b.scale);
   for(const e of burstParticles(events.filter(e=>Math.hypot(e.x-eye[0],e.z-eye[2])<40),this.quality.fx))this.add(e.key,e.x,e.y,e.z,e.angle,e.scale);
   for(const [eid,x,z,age] of confetti)for(let i=0;i<8;i++){const a=i*2.399+eid,r=.15+age*2.8;this.add('confetti:'+(i%3),x+Math.cos(a)*r,.45+Math.sin(age*Math.PI)*1.8,z+Math.sin(a)*r,t*8+i);}
   for(const [x,z] of pads)this.add('bouncepad',x,0,z);

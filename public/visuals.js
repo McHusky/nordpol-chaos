@@ -16,7 +16,6 @@ export function winterDetails(){
     const xx=x+side*(open?5.2+j*2.55:w*.31), yy=open?3.5:2.5;
     for(const q of [-1,1]){wood.box(xx+q*1.03,yy,front+.15,.28,1.9,.13,'#6d4d40');for(let k=0;k<4;k++)wood.box(xx+q*1.03,yy-.6+k*.4,front+.24,.29,.05,.09,'#b38963');}
     snow.box(xx,yy-1.0,front+.22,2.25,.12,.52,'#f4f9ff');
-    lights.box(xx,yy+.49,front+(open?.20:.005),1.48,.055,.045,'#ffdea0');
    }
   }
   // Decorative lintel above entrance, not a blocking piece of furniture.
@@ -25,7 +24,8 @@ export function winterDetails(){
   // Eave bulbs on the open buildings; closed houses hang their own string under the eaves (village.js).
   if(open)for(let i=0;i<Math.floor(w);i++)lights.sphere(x-w/2+.5+i,h-.13,front+.40,.095,.135,.095,palette[i%4],7,4);
  }
- for(const [x,z] of WORLD.lamps){lights.box(x,3.26,z,.43,.58,.43,'#ffd382');snow.box(x,3.58,z,.64,.08,.64,'#f2f8ff');}
+ // rc.18: snow on the lantern cap (the glowing core is part of the lantern in engine.js).
+ for(const [x,z] of WORLD.lamps)snow.cyl(x,3.79,z,.33,.04,.2,'#f2f8ff',4,Math.PI/4,0);
  // rc.10: a coloured bulb hangs below every branch tip; small warm bulbs follow the gold ribbon.
  for(const [k,[x,y,z,tier]] of treeTips().entries())lights.sphere(x*.97,y-.17,z*.97,.13,.13,.13,palette[(k+tier)%4],8,5);
  for(let s=0;s<70;s++){const f=(s+.5)/70,y=1.8+f*8.6,a=f*Math.PI*8+.4,r=treeRadius(y)+.12;lights.sphere(Math.cos(a)*r,y,Math.sin(a)*r,.065,.065,.065,'#fff0ab',6,4);}
