@@ -71,8 +71,8 @@ test('sounds, bursts and the wiring in game.js and both renderers',()=>{
  for(const k of ['groupdance','slip','cannon'])assert.ok(SFX_PRESETS[k],k);
  const b=burstParticles([{kind:'groupdance',x:0,z:0,age:.3,seq:1},{kind:'cannon',x:0,z:0,age:.3,seq:2}]);assert.ok(b.every(q=>q.key.startsWith('confetti:')));
  const game=src('game.js'),bab=src('babylon-renderer.js'),srv=readFileSync(new URL('../server.py',import.meta.url),'utf8');
- assert.match(game,/stallWait,bells,team,ride\]=a/);assert.match(game,/placePassengers\(actors\)/);assert.match(game,/else if\(p\.id===id&&!p\.ride&&ws/);
+ assert.match(game,/stallWait,bells,team,ride,/);assert.match(game,/placePassengers\(actors\)/);assert.match(game,/else if\(p\.id===id&&!p\.ride&&ws/);
  assert.match(game,/onPatch\(p\.x,p\.z\)\?SLIP\.grip:false/);assert.match(game,/fallbackCannon\(m,eye\);/);assert.match(game,/if\(p\.riding&&dist<90\)/);
  assert.match(bab,/if\(p\.riding\)\{passengerParts\(p,p\.riding,t,add\);continue;\}/);assert.match(bab,/cannonParts\(this\.gaudi,add\)/);
- assert.match(srv,/self\.bells,self\.team,self\.ride\]/);assert.match(srv,/room\.emote\(p,m\.get\('kind'\),t\)/);
+ assert.match(srv,/self\.bells,self\.team,self\.ride,/);assert.match(srv,/room\.emote\(p,m\.get\('kind'\),t\)/);
 });

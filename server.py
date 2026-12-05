@@ -235,7 +235,7 @@ DOUGHS={'flour':'butter','spice':'ginger'}; CUTTERS={'cut_star':'star','cut_hear
 OVENS=('oven','oven2','oven3'); TOPPINGS=tuple(BAKERY['toppings']); COUNTERS=('cookies','cookies2')
 PAPERS=FACTORY['papers']; REPAIRS=('repair','repair2')
 # rc.14 Lichterbaum & Schneeballkönig: light stages and top star, targets and the snow king.
-TREEFEST=WORLD['treefest']; SNOWFIGHT=WORLD['snowfight']
+TREEFEST=WORLD['treefest']; SNOWFIGHT=WORLD['snowfight']; POWERUPS=SNOWFIGHT['powerups']; CASTLE=SNOWFIGHT['castle']
 # rc.15 Eisbahn, Schatzkarte & Hürdenlauf: bollards, comets and star chains on the ice,
 # treasure chests with clues, hurdles and lap times in the run. Numbers in world-layout.json;
 # the formulas below are mirrored in public/parcours.js.
@@ -566,6 +566,8 @@ class Player:
   self.sled=False
   # rc.18 Doppelsitzer: id of the sledding elf this one rides behind ('' when not).
   self.ride=''
+  # rc.18 Schneeballschlacht 2.0: power-up kind, charges left and when it runs out.
+  self.power=''; self.power_left=0; self.power_until=0.
  def count(self,key,n=1): self.stats[key]=self.stats.get(key,0)+n
  def record(self,key,value,low=False):
   old=self.stats.get(key)
@@ -581,7 +583,7 @@ class Player:
  def data(self,t=None):
   t=now() if t is None else t; age=max(0,t-self.emote_at)
   active=self.emote if t<self.emote_at+EMOTE_SECONDS else ''
-  return [self.id,self.name,self.color,round(self.x,2),round(self.z,2),round(self.y,2),round(self.a,2),self.item,self.raw,self.total,int(self.online),self.hat,self.skin,active,round(age,2) if active else 0,int(self.run),round(self.work,2),self.seat,self.toy,self.ammo,self.outfit,round(max(0,self.punch_until-t),3),round(max(0,self.knock_until-t),3),self.buff if t<self.buff_until else '',round(max(0,self.buff_until-t),1),round(max(0,self.last_stall+STALL_COOLDOWN-t),1),self.bells,self.team,self.ride]
+  return [self.id,self.name,self.color,round(self.x,2),round(self.z,2),round(self.y,2),round(self.a,2),self.item,self.raw,self.total,int(self.online),self.hat,self.skin,active,round(age,2) if active else 0,int(self.run),round(self.work,2),self.seat,self.toy,self.ammo,self.outfit,round(max(0,self.punch_until-t),3),round(max(0,self.knock_until-t),3),self.buff if t<self.buff_until else '',round(max(0,self.buff_until-t),1),round(max(0,self.last_stall+STALL_COOLDOWN-t),1),self.bells,self.team,self.ride,self.power if self.power_left>0 and t<self.power_until else '',self.power_left if self.power_left>0 and t<self.power_until else 0]
 
 class Room:
  def __init__(self,code,p,duration):
@@ -601,6 +603,8 @@ class Room:
   self.fort_hp=[SNOWFORTS['hp']]*len(FORT_BLOCKS); self.fort_down={}
   # rc.18 Party-Gaudi: last group dance announcement, the plaza cannon's last shot and aim.
   self.last_group_dance=-100.; self.cannon_at=-100.; self.cannon_aim=0.
+  # rc.18 Schneeballschlacht 2.0: [id, x, z, kind, born] on the snow, the castle holder.
+  self.powerups=[]; self.powerup_seq=0; self.next_powerup=0.; self.castle_team=''; self.castle_since=0.; self.castle_next=0.
  @property
  def started(self):
   return None if self._started_us is None else self._started_us/CLOCK_SCALE
@@ -618,7 +622,7 @@ class Room:
   self.sfx=[]; self.effects=[]
   for p in self.players.values():
    if p.knock_until: p.kx=p.kz=0.
-   p.punch_until=p.knock_until=p.protect_until=0.; p.pad_inside=False; p.buff=''; p.buff_until=0.; p.sled=False; p.ride=''
+   p.punch_until=p.knock_until=p.protect_until=0.; p.pad_inside=False; p.buff=''; p.buff_until=0.; p.sled=False; p.ride=''; p.power=''; p.power_left=0
  def rewound(self,q,when):
   # Trail sample closest to `when`, or None when the trail has no sample near it.
   best=min(q.trail,key=lambda e:abs(e[0]-when),default=None)
@@ -1023,7 +1027,7 @@ class Room:
      if self.game!='snowballs': p.toy=''; p.ammo=0
     self.projectiles=[]
     if self.game=='tree': self.seed_ornaments(); self.tree_stage=0; self.tree_helpers=set(); self.top_star=None
-    if self.game=='snowballs': self.targets=[]; self.snow_king=None; self.reset_forts(); self.fill_targets(t)
+    if self.game=='snowballs': self.targets=[]; self.snow_king=None; self.reset_forts(); self.fill_targets(t); self.reset_snowfight(t)
     if self.game=='gifts': self.seed_belts()
     if self.game in ('cookies','gifts'): self.orders=[]; self.fill_orders()
     online=sum(p.online for p in self.players.values())
@@ -1038,7 +1042,7 @@ class Room:
     # After clear_chaos() (it empties the sounds, the bell must stay) and before award(): the estimate counts for this round.
     if self.game=='quiz': self.resolve_estimate(t)
     self.award(); self.projectiles=[]; self.stars=[]; self.ornaments=[]; self.belt_items=[]; self.tosses=[]; self.trays=[]; self.targets=[]; self.snow_king=None
-    self.comets=[]; self.chests=[]; self.hurdles_down={}; self.reset_forts()
+    self.comets=[]; self.chests=[]; self.hurdles_down={}; self.reset_forts(); self.reset_snowfight(t)
     if self.top_star and not self.top_star.get('placed'): self.top_star=None
     for p in self.players.values():
      p.work=0.; p.work_station=''
@@ -1156,10 +1160,13 @@ class Room:
    if blocked(x,z,1.) or indoors(x,z): continue
    if any((x-q[1])**2+(z-q[2])**2<SNOWFIGHT['gap']**2 for q in self.targets): continue
    if any((x-bx)**2+(z-bz)**2<(SNOWFORTS['radius']+1.2)**2 for bx,bz,_,_ in FORT_BLOCKS): continue  # rc.16
+   if (x-CASTLE['pos'][0])**2+(z-CASTLE['pos'][1])**2<(CASTLE['radius']+1.)**2: continue  # rc.18: not in the castle ring
    break
   return [self.target_seq,round(x,2),round(z,2),'gold' if random.random()<SNOWFIGHT['gold'] else 'elf',t+delay]
  def fill_targets(self,t):
-  while len(self.targets)<self.target_count(): self.targets.append(self.new_target(t))
+  # rc.18: new targets start part-way through their life, so they never all fold away at once.
+  while len(self.targets)<self.target_count():
+   q=self.new_target(t); q[4]=round(q[4]-random.uniform(0,SNOWFIGHT['life']*.7),3); self.targets.append(q)
  def targets_tick(self,t):
   for i,q in enumerate(self.targets):
    if not t<q[4]+SNOWFIGHT['life']: self.targets[i]=self.new_target(t,.4)  # stood long enough: pops up elsewhere
@@ -1169,6 +1176,54 @@ class Room:
   self.burst(tg[1],tg[2],t,self.sound('targethit',tg[1],tg[2],t,s[1]))
   shooter=self.players.get(s[1])
   if shooter: self.gain(shooter,SNOWFIGHT['points'][tg[3]]); shooter.count('targets')
+ # rc.18 Schneeballschlacht 2.0 -------------------------------------------------
+ def reset_snowfight(self,t):
+  self.powerups=[]; self.next_powerup=t+2.; self.castle_team=''; self.castle_since=t; self.castle_next=t+CASTLE['every']
+  for p in self.players.values(): p.power=''; p.power_left=0
+ def new_powerup(self,t):
+  lo,hi=SNOWFIGHT['ring']; cx,cz=CASTLE['pos']
+  for _ in range(120):
+   a=random.uniform(0,math.tau); r=random.uniform(lo,hi); x,z=math.cos(a)*r,math.sin(a)*r
+   if blocked(x,z,.9) or indoors(x,z) or any((x-q[1])**2+(z-q[2])**2<9 for q in self.powerups): continue
+   if any((x-bx)**2+(z-bz)**2<(SNOWFORTS['radius']+1.)**2 for bx,bz,_,_ in FORT_BLOCKS): continue
+   if (x-cx)**2+(z-cz)**2<(CASTLE['radius']+1.)**2: continue
+   self.powerup_seq+=1; return [self.powerup_seq,round(x,2),round(z,2),random.choice(POWERUPS['kinds']),t]
+  return None
+ def powerups_tick(self,t):
+  # Power-ups lie on the snow for `life` seconds; one appears every `every` seconds up to `max`.
+  self.powerups=[q for q in self.powerups if t<q[4]+POWERUPS['life']]
+  if len(self.powerups)<POWERUPS['max'] and t>=self.next_powerup:
+   self.next_powerup=t+POWERUPS['every']; q=self.new_powerup(t)
+   if q: self.powerups.append(q)
+  reach=POWERUPS['reach']**2
+  for p in self.players.values():
+   if p.power and t>=p.power_until: p.power=''; p.power_left=0
+   if not p.online or t<p.knock_until or p.y>1.2: continue
+   q=next((q for q in self.powerups if (p.x-q[1])**2+(p.z-q[2])**2<=reach),None)
+   if q is None: continue
+   self.powerups.remove(q); p.power=q[3]; p.power_left=POWERUPS['charges'][q[3]]; p.power_until=t+POWERUPS['hold']; p.count('powerups')
+   self.sound('powerup',q[1],q[2],t,p.id)
+ def use_power(self,p,kind,t):
+  # One charge of the power-up `kind`, only in the snowball fight; False when there is none.
+  if p.power!=kind or p.power_left<=0 or t>=p.power_until or not (self.phase=='contest' and self.game=='snowballs'): return False
+  p.power_left-=1
+  if p.power_left<=0: p.power=''
+  return True
+ def castle_tick(self,t):
+  # König der Burg (teams only): every second the team with the most elves in the ring holds the
+  # castle and each of them scores; a tie or an empty ring leaves it without a holder.
+  if not self.teams or t<self.castle_next: return
+  self.castle_next=t+CASTLE['every']; cx,cz=CASTLE['pos']; r2=CASTLE['radius']**2
+  inside={}
+  for p in self.players.values():
+   if p.online and p.team in self.teams and t>=p.knock_until and p.y<1.5 and (p.x-cx)**2+(p.z-cz)**2<=r2: inside.setdefault(p.team,[]).append(p)
+  best=max((len(v) for v in inside.values()),default=0)
+  leaders=[k for k,v in inside.items() if len(v)==best]
+  holder=leaders[0] if best and len(leaders)==1 else ''
+  if holder!=self.castle_team:
+   self.castle_team=holder; self.castle_since=t
+   if holder: self.emit(f'🏰 {TEAM_NAMES[holder]} erobern die Burg!'); self.sound('castle',cx,cz,t)
+  for p in inside.get(holder,[]): self.gain(p,CASTLE['points']); p.count('castle')
  def update_king(self,t):
   # The crown goes to the online player with the most discipline points (at least `king`);
   # on a tie the current king keeps it.
@@ -1278,7 +1333,7 @@ class Room:
    if hp>0 and s[4]<block_height(hp) and (s[2]-bx)**2+(s[3]-bz)**2<lim: return i
   return None
  def damage_block(self,i,s,t):
-  bx,bz,_,_=FORT_BLOCKS[i]; self.fort_hp[i]-=1
+  bx,bz,_,_=FORT_BLOCKS[i]; self.fort_hp[i]=max(0,self.fort_hp[i]-(2 if s[8]=='giant' else 1))  # rc.18: a giant ball hits twice as hard
   if self.fort_hp[i]>0: self.sound('snowhit',s[2],s[3],t,s[1]); return
   self.fort_down[i]=t; self.sound('crumble',bx,bz,t,s[1])
  def rebuild_block(self,p,t):
@@ -1423,9 +1478,13 @@ class Room:
    toy=p.toy if p.ammo>0 and self.toy_allowed() and p.toy in TOYS else ''
    _,cooldown,count,kindshot,speed=TOYS[toy] if toy else (0,.48,1,'snowball',21.)
    if t<p.last_shot+cooldown or len(self.projectiles)+count>400: return
+   # rc.18 Schneeballschlacht 2.0: a giant ball or a fan of three instead of the plain snowball.
+   power='' if toy or p.item else 'giant' if self.use_power(p,'giant',t) else 'triple' if self.use_power(p,'triple',t) else ''
+   if power=='giant': count,speed=1,POWERUPS['giantSpeed']
+   elif power=='triple': count=3
    p.emote=''; p.last_shot=t; dx,dz=math.sin(p.a),math.cos(p.a)
    if not clear_line(p.x,p.z,p.x+dx*.9,p.z+dz*.9): return
-   item=kindshot if toy else p.item if p.item and (self.phase!='contest' or self.game=='snowballs') else 'snowball'
+   item=kindshot if toy else p.item if p.item and (self.phase!='contest' or self.game=='snowballs') else 'giant' if power=='giant' else 'snowball'
    if toy:
     p.ammo-=1
     if not p.ammo: p.toy=''
@@ -1435,7 +1494,7 @@ class Room:
     a=p.a+(i-(count-1)/2)*.14; dx,dz=math.sin(a),math.cos(a)
     if not clear_line(p.x,p.z,p.x+dx*.9,p.z+dz*.9): continue
     self.shots+=1; self.projectiles.append([self.shots,p.id,p.x+dx*.9,p.z+dz*.9,p.y+1.15,dx*speed,dz*speed,2.1,item,0])
-   if self.shots>before: self.sound(toy or ('giftthrow' if item=='gift' else 'throw'),p.x,p.z,t,p.id)
+   if self.shots>before: self.sound(toy or ('giftthrow' if item=='gift' else 'giantthrow' if item=='giant' else 'triple' if power=='triple' else 'throw'),p.x,p.z,t,p.id)
    return
   if kind!='interact' or t<p.last_action+.33: return
   p.last_action=t
@@ -1811,14 +1870,18 @@ class Room:
     candidates=(p for dx in (-1,0,1) for dz in (-1,0,1) for p in cells.get((cx+dx,cz+dz),()))
     for p in candidates:
      if p.id==s[1]: continue
-     if (p.x-s[2])**2+(p.z-s[3])**2<.85**2 and abs(p.y+1-s[4])<1.1:
-      if not self.sleighing(p): p.kx=clamp(p.kx+s[5]*.28,-18,18); p.kz=clamp(p.kz+s[6]*.28,-18,18)
+     giant=s[8]=='giant'
+     if (p.x-s[2])**2+(p.z-s[3])**2<(POWERUPS['giantRadius'] if giant else .85)**2 and abs(p.y+1-s[4])<(1.5 if giant else 1.1):
       hit=True
+      # rc.18 Schutzmütze: the hat catches the ball (no push, no points for the thrower).
+      if self.use_power(p,'hat',t): self.sound('shield',p.x,p.z,t,s[1],p.id); p.count('blocked'); break
+      push=.28*(POWERUPS['giantPush'] if giant else 1)
+      if not self.sleighing(p): p.kx=clamp(p.kx+s[5]*push,-18,18); p.kz=clamp(p.kz+s[6]*push,-18,18)
       self.sound('snowhit' if s[8]!='gift' else 'giftpop',s[2],s[3],t,s[1],p.id)
       shooter=self.players.get(s[1]);
       # Team mode: hitting a team mate still pushes but never scores.
       if shooter and self.phase=='contest' and self.game=='snowballs' and not (shooter.team and shooter.team==p.team):
-       self.gain(shooter,SNOWFIGHT['hit']); shooter.count('hits')
+       self.gain(shooter,SNOWFIGHT['hit']+(POWERUPS['giantBonus'] if giant else 0)); shooter.count('hits')
        if p.id==self.snow_king: self.gain(shooter,SNOWFIGHT['kingBonus']); shooter.count('kinghits'); self.sound('crown',p.x,p.z,t,shooter.id,p.id)
       break
     if hit: break
@@ -1828,7 +1891,7 @@ class Room:
     if self.phase in ('lobby','free'): self.add_prop(s[2],s[3])
     self.effects.append([s[0],round(s[2],2),round(s[3],2),t]); self.effects=self.effects[-20:]
   self.projectiles=keep
-  if self.phase=='contest' and self.game=='snowballs': self.targets_tick(t); self.update_king(t); self.forts_tick(t)
+  if self.phase=='contest' and self.game=='snowballs': self.targets_tick(t); self.update_king(t); self.forts_tick(t); self.powerups_tick(t); self.castle_tick(t)
   if self.phase=='contest' and self.game=='tree': self.star_tick()
   if self.phase=='contest' and self.game=='ice': self.comets_tick(t,dt)
   if self.phase=='contest' and self.game=='hunt': self.fill_chests(t)  # late joiners get more chests
@@ -1882,7 +1945,10 @@ class Room:
    # rc.17: who sits on a free sled (lobby and preparation).
    'sleds':[q.id for q in self.players.values() if q.sled and q.online] if self.phase in ('lobby','free') else [],
    # rc.18 Schneeballkanone: [aim, seconds since the last shot] (lobby and preparation).
-   'cannon':[round(self.cannon_aim,2),round(min(99.,t-self.cannon_at),2)] if self.chaos_allowed() else None}
+   'cannon':[round(self.cannon_aim,2),round(min(99.,t-self.cannon_at),2)] if self.chaos_allowed() else None,
+   # rc.18 Schneeballschlacht 2.0: power-ups on the snow and the castle [holder, seconds held] (teams).
+   'powerups':[q[:4] for q in self.powerups] if self.phase=='contest' and self.game=='snowballs' else [],
+   'castle':[self.castle_team,round(t-self.castle_since,1)] if self.phase=='contest' and self.game=='snowballs' and self.teams else None}
 
 async def send(ws,obj):
  if not ws.closed: await ws.send_str(json.dumps(obj,separators=(',',':'),ensure_ascii=False))

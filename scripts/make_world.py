@@ -70,6 +70,13 @@ layout['treefest']={'stage':6,'perPlayer':2,'stages':3,'stageBonus':15,'ring':{'
 # discipline points (at least `king`) wears the crown; a hit on the king brings `kingBonus`.
 layout['snowfight']={'hit':10,'targets':4,'perPlayers':4,'maxTargets':16,'life':9,'respawn':1.5,'points':{'elf':5,'gold':15},'gold':.15,
  'radius':.75,'height':1.75,'ring':[8,26],'gap':3,'king':30,'kingBonus':15}
+# rc.18 Schneeballschlacht 2.0: power-ups on the snow (Riesenschneeball: two heavy balls that push
+# harder and score more; Dreifachwurf: five throws as a fan of three; Schutzmütze: catches two
+# hits) and, when teams play, the castle on the plaza (König der Burg): every second the team with
+# the most elves inside the ring scores `points` for each of them.
+layout['snowfight']['powerups']={'kinds':['giant','triple','hat'],'max':3,'every':6,'life':14,'reach':1.2,'hold':20,
+ 'charges':{'giant':2,'triple':5,'hat':2},'giantRadius':1.3,'giantBonus':5,'giantPush':2.2,'giantSpeed':18}
+layout['snowfight']['castle']={'pos':[0,13],'radius':3.4,'points':3,'every':1}
 # rc.15 Eisbahn: snow bollards on the rink (sliding elves and comets bounce off them with
 # `bounce`), `comets + online // perComet` comets (at most `maxComets`) gliding over the ice
 # at `cometSpeed`, worth `cometPoints` within `cometReach`, back after `cometRespawn` seconds.

@@ -17,6 +17,7 @@ import {parcoursMeshes,parcoursParts} from './parcours.js';
 import {arenaMeshes,arenaParts} from './arena.js';
 import {rodelMeshes,sledParts,hillHeight} from './rodel.js';
 import {gaudiMeshes,cannonParts,passengerParts} from './gaudi.js';
+import {snowfightMeshes,snowfightParts,GIANT_SCALE} from './snowfight.js';
 // rc.12: trophies after the award ceremony, the snowman decoration from Herr Frost.
 const ITEMS=['gift','toy','ornament','cookie','dough','snow','deko','trophy1','trophy2','trophy3',...['red','blue','gold'].map(c=>'ornament-'+c)];
 // rc.13: carried bakery and workshop items (dough, trays of cookies, toys, wrapped gifts).
@@ -107,6 +108,7 @@ export class BabylonRenderer {
   for(const [key,g] of avatarMeshes())this.batch(key,g);
   for(const [key,g] of rodelMeshes())this.batch(key,g);
   for(const [key,g] of gaudiMeshes())this.batch(key,g);this.gaudi=null;
+  for(const [key,g] of snowfightMeshes())this.batch(key,g);this.snowfight=null;
   const shadow=this.groups.get('elf:shadow').mesh,positions=shadow.getVerticesData(B.VertexBuffer.PositionKind),colors=shadow.getVerticesData(B.VertexBuffer.ColorKind);
   for(let i=0;i<positions.length/3;i++){const x=positions[i*3],z=positions[i*3+2],a=Math.max(0,1-Math.hypot(x/.57,z/.45));colors[i*4]=.13;colors[i*4+1]=.20;colors[i*4+2]=.29;colors[i*4+3]=a*.42;}
   shadow.setVerticesData(B.VertexBuffer.ColorKind,colors);shadow.hasVertexAlpha=true;const sm=this.contactShadow=new B.StandardMaterial('contact shadow',this.scene);sm.disableLighting=true;sm.diffuseColor=new B.Color3(1,1,1);sm.transparencyMode=B.Material.MATERIAL_ALPHABLEND;sm.backFaceCulling=false;shadow.material=sm;
@@ -305,7 +307,7 @@ export class BabylonRenderer {
   const ws=this.workshop;if(ws?.load)for(const [i,[x,z,w,d,h]] of OVEN_PROPS.entries()){const [n,burnt]=ws.load[i]||[0,0];if(Math.hypot(x-eye[0],z-eye[2])>60)continue;
    if(n)this.addMatrix('shop:fire',[w*.36,0,0,0,0,h*.18*(.75+.25*Math.min(1,n/4))*(1+.06*Math.sin(t*9+i)),0,0,0,0,1,0,x,h*.55,z+d/2+.2,1]);
    for(let j=0;j<Math.min(3,burnt);j++){const k=(t*.45+j/3)%1;this.add('shop:smoke',x+.9+Math.sin(t+j)*.15,2.5+k*2.4,z-.5,0,.6+k*1.2);}}
-  for(const s of shots)this.add(s[4]==='gift'?'present':'shot',s[1],s[3]+hillHeight(s[1],s[2]),s[2],t*6);
+  for(const s of shots)this.add(s[4]==='gift'?'present':'shot',s[1],s[3]+hillHeight(s[1],s[2]),s[2],t*6,s[4]==='giant'?GIANT_SCALE:1);
   for(const s of stars)this.add('star',s[1],Math.sin(t*3+s[1])*.13,s[2],t);
   if(menu)for(let i=0;i<8;i++){const a=i*Math.PI/4+t*.12;const p=this.demo[i];Object.assign(p,{x:Math.cos(a)*8,z:Math.sin(a)*8,y:0,a:-a});this.actor(p,t);}
   if(this.roaming)krampusRoamParts(this.roaming,t,(key,m)=>this.addMatrix(key,m));
@@ -323,7 +325,7 @@ export class BabylonRenderer {
    if(fe.rolling)for(const p of list)if(p.ball>0&&Math.hypot(p.x-eye[0],p.z-eye[2])<85)add('snow:ball',rolledBallMatrix(p,p.ball,p.roll||0));
    if(Number.isFinite(fe.fireworks))fireworks(fe.fireworks,(c,x,y,z,s)=>this.add('spark:'+c,x,y,z,0,s));}
   // rc.14: light stages and top star at the tree, pop-up targets and the snow king's crown.
-  plazaParts(this.plaza,t,add);cannonParts(this.gaudi,add);
+  plazaParts(this.plaza,t,add);cannonParts(this.gaudi,add);snowfightParts(this.snowfight,t,add);
   // rc.15: snow bollards and comets on the ice, treasure chests and light beams, hurdles.
   parcoursParts(this.parcours,t,add);
   // rc.16: the number line in the quiz with the own guess and the answer, snow forts.

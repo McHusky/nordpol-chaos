@@ -1,5 +1,5 @@
 """rc.18: walkable rooms (Wichtelstube and Café Zuckerstern) in the village."""
-import json, math, pathlib, re, subprocess, unittest
+import json, math, pathlib, random, re, subprocess, unittest
 import server as s
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -195,6 +195,89 @@ class PartyGaudi(unittest.TestCase):
         self.p.last_action = -100.; self.r.action(self.p, 'interact'); self.assertEqual(len(self.r.projectiles), len(balls), 'reloading')
         self.r.cannon_at -= s.CANNON['cooldown']; self.r.phase = 'contest'; self.p.last_action = -100.; self.r.action(self.p, 'interact')
         self.assertEqual(len(self.r.projectiles), len(balls), 'no cannon in a contest'); self.assertIsNone(self.r.snapshot(self.t)['cannon'])
+
+
+class Snowfight2(unittest.TestCase):
+    """rc.18 package B: power-ups and König der Burg in the snowball fight."""
+    def setUp(self):
+        self.p = s.Player('A', None, WS()); self.r = s.Room('ABCDE', self.p, 30); self.t = s.now(); self.r.props = []
+        self.r.game = 'snowballs'; self.r.phase = 'contest'; self.r.reset_snowfight(self.t)
+
+    def add(self, x, z, team=''):
+        q = s.Player('B', None, WS()); q.x, q.z, q.team = x, z, team; self.r.players[q.id] = q; return q
+
+    def test_powerups_spawn_on_free_snow_and_are_picked_up(self):
+        self.r.next_powerup = 0.
+        for i in range(10): self.r.powerups_tick(self.t + i * s.POWERUPS['every'])
+        self.assertEqual(len(self.r.powerups), s.POWERUPS['max'])
+        for _, x, z, kind, _ in self.r.powerups:
+            self.assertIn(kind, s.POWERUPS['kinds']); self.assertFalse(s.blocked(x, z, .9)); self.assertFalse(s.indoors(x, z))
+        # Old ones melt after `life` seconds.
+        self.assertTrue(all(self.t + 9 * s.POWERUPS['every'] < q[4] + s.POWERUPS['life'] for q in self.r.powerups))
+        q = self.r.powerups[-1]; self.p.x, self.p.z = q[1] + .5, q[2]; tt = q[4] + .1
+        self.r.powerups_tick(tt)
+        self.assertEqual(self.p.power, q[3]); self.assertEqual(self.p.power_left, s.POWERUPS['charges'][q[3]]); self.assertNotIn(q, self.r.powerups)
+        self.assertEqual(self.p.data(tt)[29:31], [q[3], s.POWERUPS['charges'][q[3]]])
+        self.assertIn('powerup', [e[1] for e in self.r.sfx]); self.assertEqual(self.r.snapshot(tt)['powerups'], [q[:4] for q in self.r.powerups])
+        # Unused power-ups run out.
+        self.r.powerups_tick(tt + s.POWERUPS['hold'] + 1); self.assertEqual(self.p.power, '')
+
+    def throw(self, q=None):
+        q = q or self.p; q.last_shot = -100.; before = self.r.shots; self.r.action(q, 'throw'); return self.r.projectiles[-(self.r.shots - before):] if self.r.shots > before else []
+
+    def test_giant_and_triple_throws(self):
+        self.p.x, self.p.z, self.p.a = 0., 30., 0.
+        self.p.power, self.p.power_left, self.p.power_until = 'giant', 2, s.now() + 20
+        shots = self.throw(); self.assertEqual([q[8] for q in shots], ['giant']); self.assertEqual(self.p.power_left, 1)
+        self.throw(); self.assertEqual(self.p.power, ''); self.assertEqual([q[8] for q in self.throw()], ['snowball'])
+        self.p.power, self.p.power_left, self.p.power_until = 'triple', 5, s.now() + 20
+        self.assertEqual(len(self.throw()), 3); self.assertEqual(self.p.power_left, 4)
+        # Outside the snowball fight the power-up does nothing.
+        self.r.game = 'tree'; self.assertEqual(len(self.throw()), 1); self.assertEqual(self.p.power_left, 4)
+
+    def hit(self, item):
+        target = self.add(0., 33.)
+        self.p.x, self.p.z, self.p.a, self.p.raw = 0., 30., 0., 0
+        self.r.projectiles = [[1, self.p.id, 0., 32.2, 1.15, 0., 21., 2.1, item, 0]]
+        for _ in range(4): self.t += s.TICK; self.r.tick(self.t, s.TICK)
+        return target
+
+    def test_giant_hits_push_harder_and_score_more(self):
+        a = self.hit('snowball'); push, points = a.kz, self.p.raw
+        self.r.players.pop(a.id); b = self.hit('giant')
+        self.assertGreater(b.kz, push * 1.5); self.assertEqual(self.p.raw, points + s.POWERUPS['giantBonus'])
+
+    def test_schutzmuetze_catches_two_hits(self):
+        target = self.add(0., 33.); target.power, target.power_left, target.power_until = 'hat', 2, s.now() + 20
+        for n in (1, 0):
+            self.p.x, self.p.z, self.p.raw = 0., 30., 0
+            self.r.projectiles = [[1, self.p.id, 0., 32.2, 1.15, 0., 21., 2.1, 'snowball', 0]]
+            for _ in range(4): self.t += s.TICK; self.r.tick(self.t, s.TICK)
+            self.assertEqual(self.p.raw, 0); self.assertEqual(target.power_left, n); self.assertLess(abs(target.kz), .01)
+        self.assertEqual(target.power, ''); self.assertEqual([e[1] for e in self.r.sfx].count('shield'), 2)
+
+    def test_targets_never_all_fold_away_at_once_and_keep_out_of_the_castle(self):
+        cx, cz = s.CASTLE['pos']
+        for seed in range(8):
+            random.seed(seed); self.r.targets = []; self.r.fill_targets(self.t)
+            for k in range(400):
+                tt = self.t + k * .1; self.r.targets_tick(tt)
+                with self.subTest(seed=seed, at=k):
+                    self.assertGreaterEqual(sum(1 for q in self.r.targets if not tt < q[4]), len(self.r.targets) // 2)
+            for q in self.r.targets: self.assertGreater(math.hypot(q[1] - cx, q[2] - cz), s.CASTLE['radius'] + .99)
+
+    def test_koenig_der_burg_scores_the_team_with_the_most_elves_inside(self):
+        cx, cz = s.CASTLE['pos']; self.r.teams = ['red', 'blue']; self.p.team = 'blue'; self.p.x, self.p.z = 30., 30.
+        r1, r2, b1 = self.add(cx + 1, cz, 'red'), self.add(cx - 1, cz, 'red'), self.add(cx, cz + 1, 'blue')
+        self.r.castle_tick(self.t + 1)
+        self.assertEqual(self.r.castle_team, 'red'); self.assertEqual((r1.raw, r2.raw, b1.raw), (s.CASTLE['points'],) * 2 + (0,))
+        self.assertIn('erobern die Burg', self.r.events[-1]); self.assertEqual(self.r.snapshot(self.t + 1)['castle'][0], 'red')
+        # A tie leaves the castle without a holder; the next second counts again.
+        self.p.x, self.p.z = cx, cz - 1; self.r.castle_tick(self.t + 2); self.assertEqual(self.r.castle_team, ''); self.assertEqual(r1.raw, s.CASTLE['points'])
+        self.r.castle_tick(self.t + 2.5); self.assertEqual(self.p.raw, 0, 'once per second')
+        # Without teams there is no castle.
+        self.r.teams = []; self.assertIsNone(self.r.snapshot(self.t)['castle'])
+        self.assertTrue(math.hypot(cx, cz) > 8 and not s.blocked(cx, cz, s.CASTLE['radius'] * .5))
 
 
 class ClientMirrors(unittest.TestCase):

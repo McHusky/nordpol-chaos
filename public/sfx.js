@@ -62,6 +62,12 @@ export const SFX_PRESETS=Object.freeze({
  groupdance:[['triangle',523,527,.18,.06,0],['triangle',659,663,.18,.05,.06],['triangle',784,790,.22,.05,.12],['triangle',1047,1050,.3,.05,.18],['noise',5200,3800,.25,.03,0]],
  slip:[['noise',2600,900,.16,.07,0],['sine',380,180,.12,.05,.08],['triangle',160,70,.12,.08,.2]],
  cannon:[['sine',95,38,.45,.17,0],['noise',700,120,.4,.14,0],['noise',2400,600,.25,.06,.05]],
+ // rc.18 Schneeballschlacht 2.0: picking up a power-up (sparkling arpeggio), a giant throw (heavy
+ // whoosh), a hit caught by the Schutzmütze (soft woolly thud and a ping), the castle taken (fanfare).
+ powerup:[['sine',880,885,.1,.05,0],['sine',1175,1180,.1,.05,.06],['sine',1568,1575,.16,.05,.12],['noise',6000,4000,.18,.02,0]],
+ giantthrow:[['noise',900,200,.3,.13,0],['triangle',140,55,.28,.1,0]],
+ shield:[['noise',600,250,.12,.08,0],['sine',1320,1300,.18,.05,.06]],
+ castle:[['square',392,394,.14,.04,0],['square',523,526,.14,.04,.13],['square',659,662,.3,.045,.26],['triangle',196,198,.4,.05,0]],
 });
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function spatialMix(x,z,listener,yaw=0){
