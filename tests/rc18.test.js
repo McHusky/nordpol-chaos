@@ -211,3 +211,27 @@ test('signposts: four posts with readable arrow boards above head height, off th
  const src=readFileSync(new URL('../public/babylon-renderer.js',import.meta.url),'utf8');
  assert.match(src,/this\.signLabels=this\.signLabelMesh\(\)/);assert.match(src,/document\.fonts\.load\('600 64px Fredoka'\)\.then\(draw/);
 });
+
+test('startup: the saved quality reaches the Babylon renderer before the first upload',()=>{
+ // Otherwise a start on 'low' sizes the canvas for 'medium' first and builds a medium shadow map
+ // on upload that the next line drops again (extra GPU work while the page starts).
+ const bab=readFileSync(new URL('../public/babylon-renderer.js',import.meta.url),'utf8'),game=readFileSync(new URL('../public/game.js',import.meta.url),'utf8');
+ assert.match(bab,/constructor\(canvas,quality='medium'\)\{/);assert.match(bab,/  this\.setQuality\(quality\);/);assert.doesNotMatch(bab,/this\.setQuality\('medium'\)/);
+ assert.match(game,/renderer=new BabylonRenderer\(cv,quality\);renderer\.upload\(village\);/);
+ assert.ok(game.indexOf("quality=localStorage.getItem('chaosQuality')")<game.indexOf('new BabylonRenderer(cv,quality)'),'read before the renderer starts');
+});
+
+test('compact snapshots: the browser keeps name and look and fills the 0 placeholders back in',async()=>{
+ const {restoreRoster,ROSTER_FIELDS}=await import('../public/wire.js');
+ assert.deepEqual([...ROSTER_FIELDS],[1,2,11,12,20]);
+ const full=(id,name)=>{const r=Array(31).fill(0);r[0]=id;r[1]=name;r[2]='#d44e47';r[11]='santa';r[12]='#f5c6a1';r[20]='classic';r[3]=1;return r;};
+ const lean=id=>{const r=full(id,0);for(const i of ROSTER_FIELDS)r[i]=0;r[3]=2;return r;};
+ const cache=new Map();restoreRoster([full('a','Anna'),full('b','Bert')],cache);
+ const rows=restoreRoster([lean('a'),lean('b'),lean('c')],cache);
+ assert.deepEqual(rows[0].filter((_,i)=>ROSTER_FIELDS.includes(i)),['Anna','#d44e47','santa','#f5c6a1','classic']);assert.equal(rows[0][3],2,'live fields untouched');
+ assert.equal(rows[2][1],'Wichtel','unknown players get a neutral name until the next full roster');assert.equal(rows[2][2],undefined);
+ const changed=full('a','Anna');changed[20]='party';restoreRoster([changed],cache);assert.equal(restoreRoster([lean('a')],cache)[0][20],'party');
+ assert.equal(restoreRoster(undefined,cache),undefined);
+ const game=readFileSync(new URL('../public/game.js',import.meta.url),'utf8');
+ assert.match(game,/if\(m\.t==='state'\)\{restoreRoster\(m\.p,roster\);/);assert.match(game,/m\.t==='welcome'\)\{roster\.clear\(\);/);
+});

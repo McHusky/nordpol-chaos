@@ -10,6 +10,11 @@ MAX_ROOMS = int(os.getenv('MAX_ROOMS','8'))
 MAX_PLAYERS = 100
 TICK = 1/20
 SNAP = 1/10
+# rc.18: name, colour, hat, skin and outfit (indices in Player.data) go out only when they change,
+# for new players, after a join and in a full roster every ROSTER_EVERY seconds; otherwise 0 (one
+# byte; these fields are always strings, so 0 cannot be mistaken for a value).
+ROSTER_FIELDS = (1,2,11,12,20)
+ROSTER_EVERY = 3.
 ROUND = float(os.getenv('ROUND_SECONDS','300'))
 # Keep match deadlines in integer microseconds; float subtraction followed
 # by ceil can otherwise introduce a whole extra second after a pause.
@@ -608,6 +613,7 @@ class Room:
   # rc.18 Schneeballschlacht 2.0: [id, x, z, kind, born] on the snow, the castle holder.
   self.powerups=[]; self.powerup_seq=0; self.next_powerup=0.; self.castle_team=''; self.castle_since=0.; self.castle_next=0.
   self.bonus=None; self.bonus_gifts=[]; self.bonus_seq=0
+  self.roster_sent={}; self.roster_next=0.; self.roster_full=True
  @property
  def started(self):
   return None if self._started_us is None else self._started_us/CLOCK_SCALE
@@ -1176,8 +1182,15 @@ class Room:
   while len(self.targets)<self.target_count():
    q=self.new_target(t); q[4]=round(q[4]-random.uniform(0,SNOWFIGHT['life']*.7),3); self.targets.append(q)
  def targets_tick(self,t):
+  # rc.18: at most half of the targets are away at once (one may always go). Tick jitter shifts
+  # each target's rhythm a little every round, so the staggered start alone would drift back
+  # together: when one more folds away, the waiting one that is due next pops up right now.
+  limit=max(1,len(self.targets)//2)
   for i,q in enumerate(self.targets):
-   if not t<q[4]+SNOWFIGHT['life']: self.targets[i]=self.new_target(t,.4)  # stood long enough: pops up elsewhere
+   if t<q[4]+SNOWFIGHT['life']: continue
+   new=self.targets[i]=self.new_target(t,.4)  # stood long enough: pops up elsewhere
+   away=[o for o in self.targets if t<o[4] and o is not new]
+   if len(away)>=limit: min(away,key=lambda o:o[4])[4]=t
   self.fill_targets(t)
  def target_hit(self,tg,s,t):
   self.targets[self.targets.index(tg)]=self.new_target(t,SNOWFIGHT['respawn'])
@@ -1232,6 +1245,20 @@ class Room:
    self.castle_team=holder; self.castle_since=t
    if holder: self.emit(f'🏰 {TEAM_NAMES[holder]} erobern die Burg!'); self.sound('castle',cx,cz,t)
   for p in inside.get(holder,[]): self.gain(p,CASTLE['points']); p.count('castle')
+ def compact_rows(self,rows,t):
+  # rc.18 smaller snapshots: the rarely changing fields of a player row are sent as 0 when every
+  # client already has them (the browser keeps the last values). One payload goes to everyone, so
+  # a join or resume asks for a full roster; a full one also goes out every ROSTER_EVERY seconds.
+  full=self.roster_full or t>=self.roster_next
+  if full: self.roster_full=False; self.roster_next=t+ROSTER_EVERY
+  sent=self.roster_sent; self.roster_sent={}; out=[]
+  for q in rows:
+   key=tuple(q[i] for i in ROSTER_FIELDS); self.roster_sent[q[0]]=key
+   if full or sent.get(q[0])!=key: out.append(q); continue
+   q=list(q)
+   for i in ROSTER_FIELDS: q[i]=0
+   out.append(q)
+  return out
  # rc.18 Bonus-Ereignisse ------------------------------------------------------
  def schedule_bonus(self,t):
   # At most one event per discipline, starting in its middle and ending before the final stretch.
@@ -2071,7 +2098,7 @@ async def socket(request):
       if room.phase=='final': await error(ws,'Partie beendet. Warte auf eine neue Runde.'); continue
       if len(room.players)>=MAX_PLAYERS: await error(ws,'Dieser Raum ist voll (100 Plätze).'); continue
       p=Player(m.get('name'),None,ws); room.random_player(p); room.players[p.id]=p; room.join_team(p); room.emit(p.name+' ist dabei!'+(' · Team '+TEAM_NAMES[p.team] if p.team else ''))
-    timeout_task.cancel()
+    timeout_task.cancel(); room.roster_full=True  # rc.18: the newcomer needs every name and look
     await send(ws,{'t':'welcome','id':p.id,'token':p.token,'room':room.code,'host':room.host,'duration':room.duration,'chat':room.chat[-60:]})
     continue
    if p.ws is not ws or room.players.get(p.id) is not p: break
@@ -2163,6 +2190,7 @@ async def loop(app):
      if task is None or task.done():
       state=r.snapshot(t); state['chat']=[q for q in r.chat if q[0]>r.last_chat_sent]; r.last_chat_sent=r.chat_seq
       state['sfx']=[e for e in state['sfx'] if e[0]>r.last_sfx_sent]; r.last_sfx_sent=r.sfx_seq
+      state['p']=r.compact_rows(state['p'],t)
       payload=json.dumps(state,ensure_ascii=False,separators=(',',':')); r.broadcast_task=asyncio.create_task(broadcast(r,payload))
   next_tick+=TICK
   if next_tick<t-.15: next_tick=t+TICK

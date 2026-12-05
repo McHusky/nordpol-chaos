@@ -38,7 +38,9 @@ const PARKED=WORLD.props.filter(q=>q[6]==='sleigh').map(([x,z])=>[x,z]);
 // Babylon owns the persistent GPU buffers. Geometry is generated once per model,
 // never once per player per frame. Thin instances batch actors by color and pose.
 export class BabylonRenderer {
- constructor(canvas){
+ // rc.18: the saved quality comes in right away, so a start on 'low' or 'high' does not size the
+ // canvas for 'medium' first and build (and drop) a medium shadow map on upload.
+ constructor(canvas,quality='medium'){
   const B=this.B=globalThis.BABYLON;if(!B?.Engine)throw Error('Babylon.js asset missing');
   this.canvas=canvas;this.engine=new B.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:false,powerPreference:'high-performance'},false);
   this.scene=new B.Scene(this.engine);this.scene.useRightHandedSystem=true;
@@ -105,7 +107,7 @@ export class BabylonRenderer {
   pg.addColorStop(0,'rgba(255,200,130,.9)');pg.addColorStop(.35,'rgba(255,176,98,.45)');pg.addColorStop(.7,'rgba(255,150,80,.12)');pg.addColorStop(1,'rgba(255,140,70,0)');pc.fillStyle=pg;pc.fillRect(0,0,128,128);pt.hasAlpha=true;pt.update();
   const pm=this.poolMaterial=new B.StandardMaterial('light pool',this.scene);pm.disableLighting=true;pm.emissiveTexture=pt;pm.opacityTexture=pt;pm.alphaMode=B.Constants.ALPHA_ADD;pm.disableDepthWrite=true;pm.fogEnabled=false;pm.backFaceCulling=false;
   this.pools=[...WORLD.lamps.map(([x,z])=>[x,z,3.6]),[0,0,9.5],[-34,-10.6,4.2],[34,-10.6,4.2]];
-  this.setQuality('medium');
+  this.setQuality(quality);
   for(const [key,g] of avatarMeshes())this.batch(key,g);
   for(const [key,g] of rodelMeshes())this.batch(key,g);
   for(const [key,g] of gaudiMeshes())this.batch(key,g);this.gaudi=null;

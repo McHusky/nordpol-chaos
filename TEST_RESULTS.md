@@ -1,136 +1,138 @@
-# Testprotokoll – 1.0.0-rc.17 Rodelhang & Fachwerkdorf
+# Testprotokoll – 1.0.0-rc.18 Lichterdorf & Party-Gaudi
 
-Lokaler Lauf am 04.12.2026 unter Windows 11 (Python 3.13, Node 24, Playwright 1.57.0 mit dem mitgelieferten Chromium, Babylon.js 9.38.0 lokal vendort). Netzwerk-, Last- und Browsertests liefen wie in der CI gegen frisch gestartete Server. Der Test-Job für Pull Request #13 war grün. Der Image-Test auf `main` schlug fehl (siehe Nachtrag), Unraid ist offen.
+Lokaler Lauf am 05.12.2026 unter Windows 11:
+- Python 3.13, Node 26
+- Playwright 1.57.0 mit dem mitgelieferten Chromium
+- Babylon.js 9.38.0, lokal vendort
 
-## Nachtrag 05.12.2026: Korrektur nach dem Merge
-
-Der Veröffentlichungslauf auf `main` nach dem Merge von PR #13 (Actions-Lauf 47444105131, `3de8c81`) schlug fehl:
-- Grün waren alle Tests des Test-Jobs, der Docker-Build, der Web-Audio-Test und der Lasttest mit 100 Clients gegen das Image.
-- `tests/browser_smoke.py` brach nach 30 s ab: `Page.wait_for_function: Timeout 30000ms exceeded` beim Warten auf den Renderer.
-- Das Image wurde nicht veröffentlicht, `latest` ist weiter rc.16.
-
-Was die Untersuchung ergab:
-- **Zeitstempel im Protokoll:** Zwischen dem Ende des Lasttests und dem Abbruch lagen 32 s. Neustart des Containers, Browserstart und das Laden der Seite brauchten also zusammen höchstens etwa 2 s.
-- **Lokale Messung:** Der Renderer ist gesetzt, bevor das Load-Ereignis kommt. Der Test hat ihn aber erst gesehen, als die Seite wieder ein Bild fertig hatte. Bei stark gedrosselter CPU lagen dazwischen 6 s, weil die ersten Bilder sekundenlang dauern.
-- **rc.16 und rc.17 im Vergleich:** Startaufwand und erste Bilder sind fast gleich, gemessen ohne und mit 20-facher CPU-Drosselung:
-  - 16 bis 17 Shaderprogramme
-  - 32,5 bzw. 33,4 MB Puffer
-  - 110.276 bzw. 110.351 Dreiecke
-- **Fazit:** Wahrscheinlich hat die Software-Grafik in der CI die Abfrage des Tests ausgebremst. Ein Fehler im Spiel ist unwahrscheinlich. Einen JavaScript-Fehler nur unter Linux kann ich lokal nicht ausschließen; der neue Test würde ihn im Protokoll zeigen.
-
-Lokal geprüft (Windows 11, Playwright 1.57.0):
-- **Python: 356/356**, davon 4 neue in `tests/test_ci.py`.
-  - Ein Gegenversuch bestätigt, dass die neuen Tests Rückschritte erkennen. Jede der folgenden Änderungen lässt einen Test fehlschlagen:
-    - eine Job-Bedingung, die Pull Requests überspringt
-    - die fehlende Bedingung am Veröffentlichungsschritt
-    - eine Startgrenze von 90 statt 30 s
-    - eine Wartestelle ohne Timer-Abfrage
-- **JavaScript: 146/146.** Am Spiel wurde nichts geändert.
-- **`tests/browser_smoke.py`** gegen einen lokalen Server: bestanden. Der Gastgeber hatte den Renderer nach 0,4 s in der Seite, gesehen nach 0,6 s. Beim Gast waren es 5,7 s, gesehen nach 7,2 s. Die Grenze liegt bei 30 s.
-
-Offen: Der Image-Test läuft jetzt im Pull Request `rc17-fix-startup` auf Linux. Erst dieser Lauf zeigt, ob die CI damit grün wird.
+Die CI-Folge lief Schritt für Schritt lokal nach. Netzwerk-, Last- und Browsertests liefen wie in der CI gegen frisch gestartete Server. Der Pull Request wird nur gemergt, wenn der Test-Job und der Image-Test auf GitHub grün sind. Unraid ist offen.
 
 ## Lokale Ergebnisse
 
-- **Python: 352/352.** Das sind 327 bisherige Tests und 25 neue in `tests/test_rc17.py`. `test_rc14.py` und `test_rc16.py` erwarten jetzt 31 statt 30 Ehrungen, die Prüfungen sind genauso streng.
-- **`tests/clock_boundaries.py`:** bestanden, 352 Tests bei 64 ungünstigen Uhrwerten. rc.17 bringt keine neue Frist, Schlitten nehmen und zurückstellen nutzt die bisherige E-Sperre (0,33 s).
-- **Neu in `tests/test_rc17.py`:**
-  - Zahlen: kommen aus `world-layout.json`.
-  - Lage des Hangs: Der ganze Hang liegt mindestens 0,3 m innerhalb der Randpfosten der Bahn, östlich vom Ende des Wurffelds und weit hinter dem weitesten möglichen Wurf. Kein Hindernis steht darauf.
-  - Ständer: alle erreichbar. Der obere steht mit beiden Enden auf dem flachen Plateau, der untere neben dem Hang. Knapp außerhalb der Reichweite passiert nichts.
-  - Höhenprofil: Referenzhöhen, keine Stufe an Plateau, Abfahrt, Rücken und Flanken, symmetrisch, Gefälle nach Westen, Rücken nach Osten, Flanken nach außen.
-  - Schlittenphysik:
-    - Referenzschritte, dieselben wie im Browser.
-    - Ohne Eingabe zieht der Hang nach unten, am steilen Stück kommt man auch mit Sprint nicht bergauf.
-    - Auf Schnee 7,5 m/s, auf Wegen × 0,6, Turbo × 1,25. Nach dem Loslassen gleitet der Schlitten aus.
-  - E:
-    - Schlitten nehmen und zurückstellen, mit Sound und Reset der Gleitgeschwindigkeit. Abseits der Ständer nichts.
-    - Der Ständer hat Vorrang vor einem Geschenk daneben, auch beim Absteigen wird nichts aufgehoben.
-    - Kein Schlitten beim Sitzen, in der Luft, bei der Arbeit, im Wettbewerb oder in der Pause, wohl aber in der Vorbereitung. Auf dem Schlitten kein Hinsetzen.
-  - Fahrt im Tick: vom Plateau mehr als 8 m bergab mit Rekord über 25 km/h, auf Schnee genau die Schlittengeschwindigkeit, Bäume halten auf. Umboxen, `clear_chaos()` und der Beginn eines Wettbewerbs beenden die Fahrt.
-  - Snapshot `sleds` nur mit verbundenen Fahrern und nur in Lobby/Vorbereitung, `Player.data()` unverändert. Ehrung „Rodel-Rakete“ hinter dem Box-Champion.
-- **JavaScript: 146/146.** Das sind 126 bisherige Tests und 20 neue:
-  - `tests/rodel.test.js` (8):
-    - Höhen, Gefälle und Schlittenschritte liefern exakt die Python-Werte.
-    - „[ E ]“ am Ständer erscheint nur bei Reichweite − 0,05, nicht bei `busy` oder ohne freie Sicht.
-    - Fahrhinweis mit km/h oder „Bergauf geht es zu Fuß“. Die Schlittennase zeigt bergab.
-    - Modelle endlich, der Fahrer sitzt auf dem Hang, das Hanggitter folgt der Höhe.
-    - Kein Vertex der Rodel-Geometrie liegt auf der Bahn.
-  - `tests/village.test.js` (7):
-    - Jedes Haus ist endlich, deterministisch und hat 2.000 bis 5.000 Dreiecke.
-    - Unter 2,6 m ragt nichts weiter als 0,45 m aus der Wand.
-    - Fenster und Lämpchen leuchten, der Rest nicht.
-    - Schnee liegt oben auf dem Dach, Eiszapfen hängen unter der Traufe.
-    - Schilder, Symbole und Kränze endlich. Backstube und Fabrik haben Dach und Fassade.
-  - `tests/avatar.test.js` (5 neue):
-    - Gesicht je Zustand. Blinzeln selten und je Wichtel zu einem eigenen Zeitpunkt.
-    - Leerlaufaktionen erst nach 3 s, mit Ein- und Ausblenden, alle sechs kommen vor, mit Gegenstand nur Umsehen.
-    - Der Stillstandszähler setzt bei Bewegung, Sitzen, Schlitten, Sturz und Emote zurück.
-    - Sturz ohne Sprung in 5-ms-Schritten, aufrecht am Anfang und am Ende, Knie beim Aufstehen, Liegephase. Liegend ist der Kopf unten, danach wieder oben.
-  - Die Bibliothek der geteilten Wichtel-Modelle hat jetzt 63 statt 53 Einträge. Jeder Wichtel zeichnet genau ein Gesicht.
-- **`rodel_network.py`** (neu, echte WebSockets): bestanden und fünfmal wiederholt. Geprüft:
-  - Der Host nimmt am oberen Ständer einen Schlitten, beide Clients sehen ihn in `sleds` und hören den Sound.
-  - Abfahrt nach Westen mit 31 bis 32 km/h, die Spur bleibt gerade. Absteigen gibt den Schlitten zurück.
-  - Der Gast nimmt unten einen. In der Vorbereitung darf er weiterfahren, mit dem Wettbewerb endet die Fahrt für alle.
-- `release_network.py`, `world_network.py`, `nordwiese_network.py`, `festive_network.py`, `workshop_network.py`, `plaza_network.py`, `parcours_network.py`, `arena_network.py`, `social_network.py`, `chaos_network.py`, `team_network.py`: bestanden.
-- `chaos_load.py`: 100 Clients, 6 s, min./Median 48/48 Snapshots, Median-Intervall 138 ms, 91,52 MB, alle erwarteten Soundereignisse.
-- `compression_load.py --seconds 10` (wie in der CI): 99 Gzip- und 1 Legacy-Client, min./Median 80/80 Snapshots, Median 137 ms, p95 154 ms. 160,41 MB dekodiert, 48,08 MB übertragen (70,0 % weniger).
-- **Vergleich mit rc.16:** Diese beiden Werte lagen höher als im rc.16-Protokoll. Deshalb liefen beide Tests auf rc.16 (`d7e1ba4`) und rc.17 direkt nacheinander, zweimal:
-
-  | Test | rc.16 | rc.17 |
-  |---|---|---|
-  | Chaos (Median) | 114 und 112 ms | 124 und 117 ms |
-  | Gzip (Median) | 136 und 122 ms | 113 und 110 ms |
-
-  Die Unterschiede liegen im Rauschen des Rechners, rc.17 ist nicht langsamer. Während der Suite lief noch eine Babylon-Vorschau im Browserfenster.
-- `voice_load.py`: 100 Spiel- und 100 Voice-Verbindungen, Audioframes min./Median 603/689, mindestens 35 Spiel-Snapshots, Median 110 ms.
-- `world_load.py` (jetzt mit Rodelhang), je 100 Bots über 8 s:
+- **Python: 383/383.** Das sind 356 bisherige Tests und 27 neue in `tests/test_rc18.py`. Bestehende Tests wurden nicht gelockert.
+- **`tests/clock_boundaries.py`:** bestanden, 383 Tests bei 64 ungünstigen Uhrwerten.
+  - Im ersten Lauf schlug er fehl: Der neue Zielscheiben-Test hing vom Uhrwert ab. Ursache und Korrektur stehen unten unter „Gefunden und behoben“.
+- **Neu in `tests/test_rc18.py`:**
+  - **Räume:**
+    - Wände wie im Browser, mit offener Türlücke. Durch die Tür kommt man hinein, durch die Wand nicht.
+    - Die Möbel lassen einen Weg von der Tür zu den Leckereien frei. Die Bänke der Stube schauen zum Kamin.
+    - Kakao an der Theke, Lebkuchen am Tisch. In den Räumen entstehen weder Geschenke noch Schnee noch Startplätze.
+    - Wegweiser: Die Pfosten blockieren, lassen aber Wege und Rennstrecke frei.
+  - **Party-Gaudi:**
+    - Gruppentanz: Die Tänzer laufen im Takt, die Meldung kommt einmal.
+    - Doppelsitzer: aufspringen, mitfahren, absteigen.
+    - Glatteis: Die Flächen liegen auf den Wegen, man rutscht weiter.
+    - Kanone: ein Fächer je Nachladezeit, nur in der freien Zeit.
+  - **Schneeballschlacht 2.0:**
+    - Power-ups: auf freiem Schnee, aufheben, schmelzen.
+    - Riesenschneeball: stärker, Bonus, zwei Burgblöcke.
+    - Dreifachwurf als Fächer. Die Schutzmütze fängt zwei Treffer.
+    - König der Burg: Mehrheit, Gleichstand, einmal pro Sekunde, nur mit Teams.
+    - Die Zielscheiben sind nie alle gleichzeitig weg, auch bei unregelmäßigen Ticks über zwei Minuten.
+  - **Bonus-Ereignisse:**
+    - Planung im Fenster vor dem Schlussspurt, nie im Quiz.
+    - Die Goldene Minute verdoppelt die Punkte bis zu ihrem Ende.
+    - Wind lenkt Schneebälle ab.
+    - Geschenke fallen entlang der Flugbahn und zählen erst nach der Landung.
+    - Eine Pause hält die Restzeit an, die Ergebnisse räumen auf.
+  - **Kompakte Snapshots:** Zuerst geht die volle Liste raus, danach 0 für unveränderte Felder. Änderungen gehen sofort mit, die volle Liste alle paar Sekunden. Dazu kommt die Verdrahtung in Beitritt, Versand und CI.
+  - **Spiegel im Browser:** Die Tabellen für Sitzplätze und Stände stimmen mit dem Server überein.
+- **JavaScript: 179/179.** Das sind 146 bisherige Tests und 33 neue:
+  - `tests/rc18.test.js` (16):
+    - Jedes geschlossene Haus hat sechs Fenster. Scheiben und Vorhänge liegen nur in den Fenstern.
+    - Die Verdecker füllen jedes Haus, ohne aus den Wänden zu ragen. Das Fensterlicht bleibt auf seiner Wand.
+    - Babylon zeichnet die Scheiben ohne Bloom.
+    - Laternen, Rauch, Backstube und Fabrik. Die Schneekappen der Berge flimmern nicht mehr.
+    - Räume mit eigenem Dach-Mesh, Buden und Wegweiser.
+    - Startqualität direkt im Renderer.
+    - `restoreRoster` setzt Name und Aussehen wieder ein.
+  - `tests/gaudi.test.js` (7): Kanone, Glatteis, Doppelsitzer und Tanz, Modelle und Verdrahtung.
+  - `tests/snowfight.test.js` (6): Power-ups, Burg, die Mütze über der höchsten Wichtelmütze, Anzeigen, Sounds.
+  - `tests/bonus.test.js` (4): Layout passend zur Flugbahn des Weihnachtsmanns, Fall der Geschenke, Banner, Sturm, Verdrahtung.
+- Netzwerktests (`release`, `world`, `nordwiese`, `festive`, `workshop`, `plaza`, `parcours`, `arena`, `social`, `chaos`, `team`, `rodel`): alle bestanden.
+- `chaos_load.py`: 100 Clients, 6 s, min./Median 50/50 Snapshots, Median-Intervall 112 ms, 80,28 MB, alle erwarteten Soundereignisse.
+- `compression_load.py --seconds 10` (wie in der CI):
+  - 99 Gzip- und 1 Legacy-Client, min./Median 81/81 Snapshots, Median 124 ms, p95 155 ms.
+  - 143,56 MB dekodiert, 40,26 MB übertragen (72,0 % weniger; rc.17: 160,41 MB dekodiert).
+- `voice_load.py`: 100 Spiel- und 100 Voice-Verbindungen, Audioframes min./Median 602/688, mindestens 36 Spiel-Snapshots, Median 111 ms.
+- `world_load.py`, je 100 Bots über 8 s:
 
   | Szene | Snapshots min./Median | Intervall Median | Intervall max. |
   |---|---|---|---|
-  | Baum mit allen Lichterstufen und dem Stern auf dem Feld | 65/65 | 123 ms | 156 ms |
-  | Fabrik | 63/63 | 136 ms | 159 ms |
-  | Bäckerei | 63/63 | 138 ms | 156 ms |
-  | Schneeballschlacht mit 16 Zielscheiben und halb zerstörten Burgen | 65/65 | 122 ms | 158 ms |
-  | Eisbahn mit 4 Kometen, alle auf dem Eis | 64/65 | 114 ms | 157 ms |
-  | Schatzsuche mit 5 Truhen, alle in den Suchkreisen | 64/65 | 124 ms | 156 ms |
-  | Hürdenlauf, alle laufen ohne Sprung gegen die Hürden | 64/64 | 134 ms | 156 ms |
-  | Schätzfrage, alle 100 dicht auf dem Zahlenstrahl | 64/64 | 136 ms | 155 ms |
-  | **Neu: Lobby, alle 100 auf Schlitten am Rodelhang, lenken und sprinten** | 67/67 | 109 ms | 155 ms |
+  | Baum | 67/67 | 109 ms | 161 ms |
+  | Fabrik | 65/65 | 113 ms | 155 ms |
+  | Bäckerei | 64/64 | 136 ms | 155 ms |
+  | Schneeballschlacht | 65/65 | 111 ms | 159 ms |
+  | Eisbahn | 64/64 | 136 ms | 160 ms |
+  | Schatzsuche | 66/66 | 111 ms | 155 ms |
+  | Hürdenlauf | 66/66 | 111 ms | 160 ms |
+  | Schätzfrage | 65/65 | 114 ms | 161 ms |
+  | Lobby, alle auf Schlitten am Rodelhang | 63/63 | 136 ms | 157 ms |
 
-- `load_test.py --seconds 30` gegen einen frisch gestarteten Server: bestanden. Min./Median 230/234 Snapshots je Client, 399,97 MB, Host-Intervall Median 136 ms, max. 165 ms (rc.16: 136/163 ms).
-- `sfx_browser.py`: alle 41 Effekte bestanden (40 bisherige plus Schlitten).
-- `browser_smoke.py` (Babylon): bestanden (1 von 1).
-- `voice_browser.py`: bestanden (Mikrofon-Worklet, 56 weitergeleitete Frames, Stummschalten einzeln und alle).
-- `python -m compileall`, `node --check` aller Client-Module einschließlich `rodel.js` und `village.js`, `validate_template.py`: bestanden.
-- Statische Welt: 110.351 Dreiecke, 331.053 Ecken (Budget unter 350.000, unverändert).
+- **`party_load.py` (neu):**
+  - Ablauf: 100 Clients spielen eine ganze Partie mit 9-s-Runden. Der Server wechselt selbst durch alle elf Disziplinen. Drei Bots trennen sich unterwegs und kommen mit ihrem Token zurück.
+  - Ergebnis: 12 Runden in 101 s, jeder Client min./Median 8,0/8,1 Snapshots pro Sekunde. Median-Intervall 114 ms, längste Lücke 164 ms, 1.374 MB.
+  - Alle drei Bonus-Ereignisse kamen vor. Die Partie endete im Finale.
+  - Die Snapshots sind hier mit 16,9 kB größer als im Lasttest, weil alle Disziplinen mit Zielen, Geschenken und Effekten laufen.
+- **`load_test.py --seconds 30`** gegen einen frisch gestarteten Server: bestanden.
+  - Min./Median 232/236 Snapshots je Client, 340,42 MB (rc.17: 399,97 MB bei 230/234). Host-Intervall Median 136 ms, max. 161 ms (rc.17: 136/165 ms). 9 volle Spielerlisten in 30 s.
+  - Gemessen mit demselben Lasttest: 14,4 statt 18,1 kB pro Snapshot (−20 %), weil Name und Aussehen nur noch bei Änderungen mitgehen.
+- `sfx_browser.py`: alle 51 Effekte bestanden (41 bisherige und 10 neue).
+- `browser_smoke.py` (Babylon): bestanden. Gastgeber nach 0,5 s in der Seite (gesehen nach 0,6 s), Gast nach 3,5 s (gesehen nach 6,4 s). Die Grenze liegt bei 30 s.
+- `voice_browser.py`: bestanden (Mikrofon-Worklet, 57 weitergeleitete Frames, Stummschalten einzeln und alle).
+- Statische Prüfungen: `python -m compileall`, `node --check` aller Client-Module einschließlich `rooms.js`, `gaudi.js`, `snowfight.js` und `bonus.js`, `validate_template.py`. Alle bestanden.
+- Statische Welt: 346.689 Ecken (Budget unter 350.000, unverändert; rc.17: 331.053).
 
-## Sichtprüfung (neu in rc.17)
+## Startzeit des Gastes in der CI
 
-Babylon.js mit Grafikkarte im Browserfenster der Desktop-App, über eine lokale Vorschauseite mit gesetzten Wichteln (nicht Teil des Pakets):
+Im rc.17-Lauf auf `main` hatte der Gast den Renderer nach 26,1 s, gesehen nach 32,8 s (Grenze 30 s, gemessen wird der erste Wert). Der Gastgeber brauchte 1,3 s. Das ist knapp. Untersucht habe ich es lokal mit Software-Grafik:
+- **Gast allein:** Renderer nach 1,8 s.
+- **Gast mit Gastgeber daneben** (vierfache CPU-Drosselung): rund 12 s.
+  - Die Zeit geht vor allem in Wartezeiten auf die Grafik.
+  - Der Grund ist die Seite des Gastgebers, die gleichzeitig mit Software-Grafik zeichnet. Ein Bild dauert dort auf „niedrig“ rund 100 ms.
+- **Grafikqualität direkt im Renderer (rc.18):** Median 8,37 → 7,97 s. Das liegt im Rauschen und ist keine echte Lösung.
+- Der Test wurde nicht gelockert, die Grenze bleibt 30 s. Ob rc.18 in der CI darunter bleibt, zeigt erst der Image-Test im Pull Request. Liegt er darüber, wird nicht gemergt.
 
-- **Dorf:** Fachwerk, Fensterläden, Blumenkästen, Türkränze, Girlanden, verschneite Schindeldächer mit Eiszapfen, Giebel und Schornsteine an allen sechs Häusern, Schilder mit Symbolen. Backstube und Fabrik mit Schindeldach, Symbolen und Kränzen. Die Scheiben leuchten weiter.
-- **Rodelhang:** Hang mit Startbogen, Laternen, Stangen, Kufenspuren, Ständern und Schild, frei von Bahn, Randpfosten und Wurffeld. Wichtel sitzen im Schlitten, der Schlitten neigt sich mit dem Hang.
-- **Wichtel:** fröhliche, überraschte, zwinkernde, frierende und benommene Gesichter. Ein umgeboxter Wichtel liegt flach auf dem Rücken.
-- **Kompatibilitätsrenderer** (Chromium ohne WebGL, Raum über einen Testserver): Hinweis am oberen Ständer, Fahrt bergab mit „🛷 30 km/h“ und Verfolgerkamera, Schlitten mit Fahrer, Fachwerk aus der Nähe, keine Fehler in der Konsole.
-- **Dabei nachgebessert:** Die Schilder hatten zu wenig Kontrast und bekamen ein helleres Brett. Die ersten Vorschau-Wichtel schauten weg, das lag an der Vorschauseite, nicht am Spiel.
+## Sichtprüfung
 
-## Durch die neuen Tests gefunden und behoben
+Babylon.js mit Grafikkarte im Browserfenster der Desktop-App, über einen lokalen Testserver mit Debug-Schaltern (nicht Teil des Pakets):
+- **Fenster:** Vorher leuchteten die Fenster einer Wand durch die anderen Wände, in flachem, grellem Gelb. Jetzt verdecken die Wände die Fenster dahinter. Die Lichtpfützen fallen weich auf Wand und Schnee, der Rauch steigt aus den Schornsteinen.
+- **Wichtelstube und Café:** Das Dach blendet drinnen aus. Kaminfeuer, Bänke, Theke, Hängelampen und Tische sind zu sehen.
+  - Nachgebessert: Die Kuchenvitrine wirkte wie ein massiver Block und ist jetzt ein offener Rahmen.
+- **Wegweiser und Buden:** Die Schrift ist von beiden Seiten lesbar.
+- **Party-Gaudi:** Die Kanone feuert eine Salve, die Eisflächen sind auf den Wegen zu sehen, der Doppelsitzer fährt mit.
+- **Schneeballschlacht:** Power-ups mit Ring, Burg mit Fahne in Teamfarbe.
+  - Nachgebessert: Die getragene Schutzmütze steckte zuerst im Kopf. Jetzt schwebt sie darüber.
+- **Bescherung:** Die Geschenke fallen aus dem Schlitten und liegen mit goldenem Ring auf dem Platz und auf der Minikarte. Der Sturm treibt den Schnee schräg in Windrichtung.
 
-- **Hang auf der Bahn:** Der erste Entwurf nahm die Bahn als ±3,25 m breit an, sie ist aber ±6,5 m breit (`TRACK.width` ist die halbe Breite). Dadurch lagen Rücken und Ecken des Hangs auf der Innenseite der Ostkurve, und die Abfahrt reichte bis an die 50-m-Marke des Wurffelds.
-  - Jetzt ist der Hang kleiner (3,6 statt 4,5 m hoch, 16 statt 22 m Abfahrt) und liegt zwischen Wurffeld und Ostkurve. Der obere Ständer, die Laternen und der Startbogen sind mitgewandert, zwei Tannen ebenfalls.
-  - `test_rc17.py` und `rodel.test.js` sichern das ab.
-- **Sprung beim Sturz:** Beim Aufschlag federte der Körper mit `cos` nach und sprang dabei um 0,12 rad zurück. Jetzt beginnt das Nachfedern flach (`sin`). Gefunden durch den Test in 5-ms-Schritten.
-- **Weltbudget:** Mit den neuen Häusern lag die statische Welt zuerst bei rund 139.000 Dreiecken und damit über dem Budget von `world.test.js`. Das Budget wurde nicht angehoben. Stattdessen fallen verdeckte Flächen weg (Deckel in Stämmen, Tannen und Pfosten), Hang und Schindeln sind gröber.
+## Gefunden und behoben
+
+- **Zielscheiben (seit rc.14):** Alle Zielscheiben starteten gleichzeitig und klappten deshalb alle 9 s gemeinsam weg.
+  - Erste Korrektur: Die Scheiben starten versetzt.
+  - Lücke darin: Ruckelnde Ticks verschieben den Rhythmus jeder Scheibe ein wenig, und über eine Runde liefen sie wieder zusammen. `clock_boundaries.py` fand das, weil der Test bei einem anderen Uhrwert fehlschlug.
+  - Jetzt: Höchstens die Hälfte der Scheiben ist gleichzeitig weg. Klappt eine weitere weg, taucht die nächste wartende sofort auf. Jede Scheibe klappt weiter pünktlich zu ihrer Frist weg, so wie es `test_rc14.py` verlangt.
+  - Der verschärfte Test prüft zwei Minuten mit unregelmäßigen Ticks. Ohne die Korrektur schlägt er sechsmal fehl.
+- **Geschenke:**
+  - Das Einsammeln löste zuerst den Spielzeug-Hinweis aus. Es hat jetzt einen eigenen Sound (`present`).
+  - Zwei Geschenke ließen sich auf einmal greifen. Jetzt liegen sie mindestens 2 m auseinander.
+- **Sturm:** Die Schneeflocken trieben zuerst gegen den Wind.
+- **Kompatibilitätsrenderer:** Er teilte die Zeit für die Schneeballschlacht noch einmal durch 1000, deshalb standen Power-ups und Fahne dort still. Ein Test hält das jetzt fest.
+- **Snapshots:** Platzhalter `null` kosten 4 Byte, `0` nur eines. Dadurch spart das Weglassen 20 statt 12,5 %.
 
 ## Offen und Freigabegrenzen
 
-- **Docker-Image und Unraid für rc.17 sind noch offen.** Der erste Lauf auf `main` schlug im Browser-Test fehl (siehe Nachtrag oben), das Image wurde nicht veröffentlicht. Bitte vor dem Unraid-Update den grünen Lauf auf `main` nach dem Korrektur-PR abwarten.
-- **Spielgefühl:** Hanggröße, Zug, Haftung und Tempo der Schlitten sowie Häufigkeit der Leerlaufaktionen sind nur mit Bots und Tests geprüft. Die Zahlen stehen in `scripts/make_world.py` (`sledding`) bzw. `public/avatar.js`.
-- **Viele echte Spieler:** 100 Wichtel auf Schlitten am Hang sind im Lasttest geprüft, im Bild nur wenige. Schlitten sind nicht begrenzt, Ständer gibt es vier.
-- **Grafikleistung:** Das Dorf hat mehr Geometrie bei gleichem Budget. Auf schwächeren Grafikkarten nicht geprüft.
-- Hörtest des neuen Sounds offen. Firefox und Safari nicht geprüft. 100 echte Spieler bleiben offen.
+- **Docker-Image und Unraid:** Der Image-Test läuft im Pull Request auf Linux. Unraid ist offen.
+- **Spielgefühl:** Häufigkeit und Stärke der Bonus-Ereignisse, Power-up-Takt, Burgpunkte, Kanone und Glatteis sind nur mit Bots und Tests geprüft. Die Zahlen stehen in `scripts/make_world.py` (`gaudi`, `bonus`, `snowfight`).
+- **Grafikleistung:** Rauch, Lichtpfützen und Verdecker sind auf schwächeren Grafikkarten nicht geprüft. Rauch gibt es nur auf „mittel“ und „hoch“.
+- **Ton:** Ein Hörtest der zehn neuen Sounds ist offen. Firefox und Safari sind nicht geprüft. 100 echte Spieler bleiben offen.
 - `ui_isolated.py` ist nicht Teil der CI und bricht seit rc.8 beim Laden ab (siehe rc.13). Unverändert.
+
+## Frühere Freigabe: rc.17 (05.12.2026)
+
+- Lokal unter Windows 11: Python 356/356, JavaScript 146/146, alle Netzwerk-, Last- und Browsertests bestanden. Sichtprüfung von Fachwerkdorf, Rodelhang und Wichtelgesichtern mit Grafikkarte.
+- Der erste Lauf auf `main` (47444105131) brach im Browser-Test ab. Die Korrektur `rc17-fix-startup` misst den Start in der Seite und lässt den Image-Test schon im Pull Request laufen.
+- GitHub Actions nach dem Merge von Pull Request #14 (Merge-Commit `3b76044`, Lauf [47463297791](https://github.com/McHusky/nordpol-chaos/actions/runs/47463297791)): grün, `latest` veröffentlicht. Unraid: noch keine Rückmeldung.
+- Rollback-Ziel für rc.18: `ghcr.io/mchusky/nordpol-chaos:sha-3b76044633cdf71b70e7b9c509a0ccb1b8307294`.
 
 ## Frühere Freigabe: rc.16 (04.12.2026)
 

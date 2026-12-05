@@ -258,12 +258,18 @@ class Snowfight2(unittest.TestCase):
 
     def test_targets_never_all_fold_away_at_once_and_keep_out_of_the_castle(self):
         cx, cz = s.CASTLE['pos']
+        # Irregular ticks over two minutes, as on a busy server: the rhythms drift, the rule holds,
+        # and every target still moves on regularly.
         for seed in range(8):
-            random.seed(seed); self.r.targets = []; self.r.fill_targets(self.t)
-            for k in range(400):
-                tt = self.t + k * .1; self.r.targets_tick(tt)
+            random.seed(seed); self.r.targets = []; self.r.fill_targets(self.t); first = {q[0] for q in self.r.targets}
+            tt = self.t; moved = 0
+            for k in range(1200):
+                tt += random.uniform(.05, .15); before = {q[0] for q in self.r.targets}; self.r.targets_tick(tt)
+                moved += len(before - {q[0] for q in self.r.targets})
                 with self.subTest(seed=seed, at=k):
                     self.assertGreaterEqual(sum(1 for q in self.r.targets if not tt < q[4]), len(self.r.targets) // 2)
+            self.assertFalse(first & {q[0] for q in self.r.targets}, 'every target moved on')
+            self.assertGreaterEqual(moved, len(first) * int((tt - self.t) / (s.SNOWFIGHT['life'] + 1.5)), 'they keep their rhythm')
             for q in self.r.targets: self.assertGreater(math.hypot(q[1] - cx, q[2] - cz), s.CASTLE['radius'] + .99)
 
     def test_koenig_der_burg_scores_the_team_with_the_most_elves_inside(self):
@@ -352,6 +358,42 @@ class BonusEvents(unittest.TestCase):
         self.assertAlmostEqual(self.r.bonus_gifts[0][5], gifts[0][5] + 30)
         self.r.end_bonus(self.t, quiet=True); self.assertIsNone(self.r.bonus); self.assertEqual(self.r.bonus_gifts, [])
         self.start('golden'); self.r.phase = 'results'; self.assertIsNone(self.r.bonus_data(self.t)); self.assertFalse(self.r.bonus_on('golden'))
+
+
+class CompactSnapshots(unittest.TestCase):
+    """rc.18 package E: name and look of a player only when they change, after a join and every few seconds."""
+    def setUp(self):
+        self.p = s.Player('Anna', None, WS()); self.r = s.Room('ABCDE', self.p, 30); self.t = s.now()
+        self.q = s.Player('Bert', None, WS()); self.r.players[self.q.id] = self.q
+
+    def rows(self, t): return self.r.compact_rows(self.r.snapshot(t)['p'], t)
+
+    def test_full_first_then_null_then_on_change_and_every_few_seconds(self):
+        full = self.rows(self.t); self.assertTrue(all(all(isinstance(q[i], str) and q[i] for i in s.ROSTER_FIELDS) for q in full))
+        self.assertEqual(full, self.r.snapshot(self.t)['p'], 'a full roster is the plain snapshot')
+        lean = self.rows(self.t + .1)
+        for q in lean: self.assertEqual([q[i] for i in s.ROSTER_FIELDS], [0] * 5); self.assertIsNotNone(q[3])
+        self.p.outfit = 'party' if self.p.outfit != 'party' else 'classic'
+        rows = {q[0]: q for q in self.rows(self.t + .2)}
+        self.assertEqual(rows[self.p.id][20], self.p.outfit); self.assertEqual(rows[self.p.id][1], 'Anna'); self.assertEqual(rows[self.q.id][1], 0)
+        # A newcomer's row is complete; everybody gets the full roster after a join or resume.
+        c = s.Player('Carla', None, WS()); self.r.players[c.id] = c
+        rows = {q[0]: q for q in self.rows(self.t + .3)}; self.assertEqual(rows[c.id][1], 'Carla'); self.assertEqual(rows[self.q.id][1], 0)
+        self.r.roster_full = True; self.assertTrue(all(q[1] for q in self.rows(self.t + .4)))
+        self.assertEqual(self.rows(self.t + .5)[0][1], 0)
+        self.assertTrue(all(q[1] for q in self.rows(self.t + .4 + s.ROSTER_EVERY)), 'periodic full roster')
+        # The snapshot itself (used by tests and the final) stays complete.
+        self.assertTrue(all(q[1] for q in self.r.snapshot(self.t + 1)['p']))
+
+    def test_wiring_join_broadcast_and_ci(self):
+        src = (ROOT / 'server.py').read_text(encoding='utf-8')
+        self.assertIn("timeout_task.cancel(); room.roster_full=True", src)
+        self.assertIn("state['p']=r.compact_rows(state['p'],t)", src)
+        self.assertEqual(s.ROSTER_FIELDS, (1, 2, 11, 12, 20)); self.assertLessEqual(s.ROSTER_EVERY, 5)
+        wf = (ROOT / '.github/workflows/docker.yml').read_text(encoding='utf-8')
+        self.assertIn('- run: python tests/party_load.py', wf); self.assertIn('python tests/load_test.py --url http://127.0.0.1:8080 --seconds 30', wf)
+        load = (ROOT / 'tests/load_test.py').read_text(encoding='utf-8')
+        self.assertIn("assert roster[0]>0 and roster[1]>=max(1,int(seconds/3)-1),roster", load)
 
 
 class ClientMirrors(unittest.TestCase):

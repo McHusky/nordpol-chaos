@@ -1,3 +1,61 @@
+# 1.0.0-rc.18 - Lichterdorf & Party-Gaudi
+
+Rückmeldung zu rc.17: „Ich hätte das gerne grafisch anders. Die leuchtenden Fenster bei den Häusern leuchten durch mehrere Wände durch. Kann man das alles nicht schöner machen? Deine anderen Vorschläge sind auch gut. Kannst du so viel wie möglich in ein großes Update mitnehmen und automatisch mergen, sofern alle Tests durchlaufen?“ rc.18 bündelt deshalb die Grafikkorrektur mit allen fünf vorgeschlagenen Paketen: begehbare Räume und schönere Buden, Party-Gaudi, Schneeballschlacht 2.0, Bonus-Ereignisse und Technik (Start, Snapshots, Lasttest).
+
+- **Fenster leuchten nicht mehr durch Wände:**
+  - Bisher stand das Licht der Fenster im Bloom-Durchgang ohne Wände davor. Darum schien es durch ganze Häuser. Jetzt stehen schwarze Verdecker in den Wänden im selben Leucht-Mesh vor den Lichtern. Verdeckte Lichter bestehen den Tiefentest nicht mehr.
+  - Dasselbe gilt für die Lichterketten der Werkstätten, den Baum und die Marktbuden.
+  - Die Scheiben selbst haben keinen Bloom mehr: Sprossen, Vorhänge, Schwibbogen und Sterne bleiben scharf.
+  - Das Fensterlicht fällt weich auf Wand und Schnee, nur in Dämmerung und Nacht.
+  - Neue Fenster mit Rahmen, verschneitem Sims, von innen beleuchteten Vorhängen und Deko. Die doppelte alte Fensterdeko ist entfernt.
+  - Die Schneekappen der Berge flimmern nicht mehr.
+- **Mehr Licht im Dorf:**
+  - Laternen mit Eisengestell, Sprossen und Pyramidendach, ein kleiner warmer Kern statt eines leuchtenden Würfels.
+  - Backstube und Fabrik haben echte Sprossenfenster. Ihr Licht fällt auf Fassade und Schnee.
+  - Lichtpfützen werden in engen Gassen kleiner und enden vor der Nachbarwand.
+  - Aus allen Schornsteinen steigt Rauch (Grafik mittel und hoch).
+- **Begehbare Wichtelstube und Café Zuckerstern:** Die beiden Lodges am Dorfplatz haben eine Türöffnung.
+  - Die Wichtelstube hat einen Kamin mit Feuerschein, Bänke zum Feuer, Regale und einen Lebkuchentisch.
+  - Das Café hat Fliesenboden, eine Theke mit Kakao, Hängelampen und Tische.
+  - Theke und Lebkuchentisch geben Leckereien wie die Marktstände.
+  - Das Dach blendet aus, sobald man drinnen ist.
+- **Marktbuden und Wegweiser:**
+  - Die sechs Marktstände sind Holzbuden mit Seitenwänden, Theke und verschneitem Satteldach. Dazu kommen eine Zackenblende mit Lichterkette und ein Schild auf dem First (Tasse, Lebkuchen oder Geschenk).
+  - Vier Wegweiser an den Kreuzungen zeigen zu Wichtelstube, Café, Backstube, Werkstatt, Dorfplatz, Eisbahn, Weihnachtsmarkt, Nordwiese und Rodelhang. Die Schrift ist auf beiden Seiten lesbar.
+- **Party-Gaudi (Lobby und Vorbereitung):**
+  - **Gruppentanz:** Wer in der Nähe dasselbe Emote startet, tanzt im Takt mit. Ab drei Wichteln gibt es Konfetti, einen Akkord und eine Meldung.
+  - **Doppelsitzer:** [ E ] neben einem rodelnden Wichtel springt hinten auf. [ E ] oder Springen lässt wieder abspringen. Der Fahrer rutscht nach vorn.
+  - **Glatteis:** Auf den Wegen liegen fünf Eisflächen, rutschig wie die Eisbahn. Wer darüber rennt, kann ausrutschen und kurz hinfallen.
+  - **Schneeballkanone** auf dem Dorfplatz: [ E ] feuert sieben Schneebälle als Fächer dorthin, wohin man schaut. Nachladen dauert 6 s. Das Rohr schwenkt mit und federt zurück.
+- **Schneeballschlacht 2.0:**
+  - **Power-ups im Schnee** (bis zu drei, alle 6 s ein neues, 14 s liegen sie, 20 s hält eines):
+    - **Riesenschneeball** (2 Würfe): größer, schiebt mehr als doppelt so stark, +5 Bonus, schlägt 2 statt 1 aus einer Schneeburg.
+    - **Dreifachwurf** (5 Würfe): drei Bälle als Fächer.
+    - **Schutzmütze:** fängt zwei Treffer ab. Sie schwebt sichtbar über dem Kopf.
+  - **König der Burg** (nur mit Teams): Auf dem Platz vor dem Baum steht ein Ring aus Schneeziegeln mit Fahnenmast. Das Team mit den meisten Wichteln im Ring hält die Burg. Jedes Mitglied darin bekommt +3 pro Sekunde. Die Fahne zeigt die Teamfarbe, bei Gleichstand ist sie weiß.
+  - **Korrektur:** Die Zielscheiben klappen nie mehr alle gleichzeitig weg. Bisher war der Platz alle 9 s kurz leer.
+    - Sie starten versetzt, und höchstens die Hälfte ist gleichzeitig weg.
+    - Klappt eine weitere weg, taucht die nächste wartende sofort wieder auf.
+- **Bonus-Ereignisse:** In 70 % der Disziplinen gibt es eines, mitten in der Runde und immer vor dem Schlussspurt. Im Quiz gibt es keines. Ein Banner unter der Rundenanzeige zeigt die Restzeit, eine Pause hält alle Zeiten an.
+  - **Goldene Minute** (60 s): Alle Punkte zählen doppelt, mit dem Schlussspurt zusammen nie vierfach. Dazu ein goldener Bildschirmrand, eine goldene Rundenanzeige und ein Glockenspiel. Nicht im Schlittenrennen, weil dort die Platzierung zählt.
+  - **Schneesturm** (25 s): Wind treibt die Schneebälle ab. Der Schnee fällt dichter und schräg, der Nebel rückt näher.
+  - **Bescherung:** Der Weihnachtsmann fliegt mit dem Rentierschlitten über den Dorfplatz und wirft 8 bis 16 Geschenke ab. Ein Geschenk bringt +4, ein goldenes +10. Sie zählen für die Ehrung „Liebling des Weihnachtsmanns“. Ein goldener Ring markiert sie am Boden und auf der Minikarte.
+  - Zehn neue synthetische Sounds für die Gaudi, die Power-ups und die Ereignisse, zusammen jetzt 51. Die Ansagen für Goldene Minute und Sturm hört man im ganzen Dorf.
+- **Technik:**
+  - **Kleinere Snapshots:** Name, Farbe, Mütze, Haut und Outfit eines Wichtels gehen nur noch mit, wenn sie sich ändern. Außerdem nach jedem Beitritt und als volle Liste alle 3 s. Sonst steht dort eine 0, und der Browser setzt die letzten Werte ein. Im Lasttest mit 100 Clients sind es 14,4 statt 18,1 kB pro Snapshot (−20 %).
+  - **Start:** Die gespeicherte Grafikqualität geht direkt an den Renderer. Ein Start auf „niedrig“ legt die Zeichenfläche nicht mehr erst für „mittel“ an und baut keine Schattenkarte mehr, die gleich wieder verworfen wird. Die CI-Startzeit des Gastes bestimmt aber vor allem die zweite Seite, die daneben mit Software-Grafik rendert (siehe Testprotokoll).
+  - **Neuer Lasttest `tests/party_load.py`:** 100 Clients spielen eine ganze Partie mit 9-s-Runden. Der Server wechselt dabei selbst durch alle elf Disziplinen, mit drei Wiederverbindungen unterwegs. Er läuft in der CI.
+  - Die CI prüft die Syntax der neuen Module `rooms.js`, `gaudi.js`, `snowfight.js` und `bonus.js`. Das Zeitlimit des Test-Jobs steigt von 10 auf 15 Minuten.
+  - Neue Snapshot-Felder: `powerups`, `castle`, `bonus`, `bonusGifts` und `cannon`.
+  - Die statische Weltgeometrie bleibt unter dem Budget von 350.000 Ecken (jetzt 346.689).
+  - Unraid-Template: Der Beschreibungstext nennt die neuen Inhalte. Die Einstellungen sind unverändert.
+- **Tests:**
+  - Neu: `tests/test_rc18.py` (27 Tests), `tests/rc18.test.js` (16), `tests/gaudi.test.js` (7), `tests/snowfight.test.js` (6) und `tests/bonus.test.js` (4).
+  - Neu: `tests/party_load.py` (in der CI).
+  - `load_test.py` prüft die volle Spielerliste nach jedem Beitritt und alle 3 s. Clients setzen Name und Aussehen aus dem Zwischenspeicher ein.
+  - Bestehende Tests sind unverändert streng.
+- Keine neuen Abhängigkeiten, keine Dateien von Dritten. Alle Modelle sind prozedural, alle Sounds synthetisch, die Schrift ist das bereits mitgelieferte Fredoka.
+
 # 1.0.0-rc.17 - Rodelhang & Fachwerkdorf
 
 Rückmeldung zu rc.16: „Ich krieg das ja alleine gemerged. Ich gehe mal davon aus, dass alles gut ist. Ich hab leider nicht so viel Zeit um am PC zu checken. Könntest du die nächsten Patches in ein großes Update packen?“ Gewünscht waren drei offene Punkte aus dem Gespräch: Schlittenfahren in der freien Zeit mit einem kleinen Rodelhang, ein schöneres Dorf (Fachwerk, verschneite Schindeldächer, Schilder, Kränze) und lebendigere Wichtel (Gesichtsausdrücke, Bewegungen im Stehen, eine richtige Sturz- und Aufstehanimation).
