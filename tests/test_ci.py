@@ -45,6 +45,16 @@ class SmokeStart(unittest.TestCase):
         self.assertIn("renderer_start(guest, 'guest'", SMOKE)
         self.assertIn("assert guest_mode == 'Babylon.js'", SMOKE)
 
+    def test_opening_the_page_waits_as_long_as_the_renderer_check(self):
+        # rc.18: the load event follows the renderer (game.js builds the scene while the module runs),
+        # so Playwright's 30 s goto default was a second start limit measured outside the page; the
+        # main run 47525284685 stopped the guest there. The limit stays the 30 s measured in the page.
+        self.assertEqual(re.findall(r'\w+\.goto\([^\n]*', SMOKE), ["page.goto(url, wait_until='load', timeout=STARTUP_WAIT * 1000)"])
+        self.assertIn("open_page(host, url, 'host', errors, notes)", SMOKE)
+        self.assertIn("open_page(guest, host.url, 'guest', errors, notes)", SMOKE)
+        self.assertRegex(SMOKE, r'(?m)^STARTUP_WAIT = 120$')
+        self.assertIn('load event after', SMOKE)
+
     def test_host_controls_wait_for_the_server_like_every_other_round_trip(self):
         # rc.18: Playwright's 5 s default was too short for a server reply next to software WebGL.
         # The wait stays at the 20 s the other round trips use, below the 30 s start limit.

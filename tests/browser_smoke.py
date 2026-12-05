@@ -9,6 +9,9 @@ from playwright.sync_api import sync_playwright, expect, TimeoutError as Playwri
 # Playwright only notices once the page's main thread is free again. With software WebGL in CI the
 # first frames can hold it for a long time (the rc.17 publish run 47444105131 failed this way after
 # 30 s), so the harness waits up to 120 s to read the time and polls with a timer, not per frame.
+# The load event follows the renderer, because game.js builds the scene while the module runs. So
+# opening the page waits as long: the rc.18 main run 47525284685 stopped the guest at Playwright's 30 s
+# goto default, a second start limit measured outside the page.
 STARTUP_LIMIT = 30
 STARTUP_WAIT = 120
 POLL = 250
@@ -43,6 +46,15 @@ def startup_report(page, name, errors, notes):
     print(f'{name} startup diagnostics: {info} | errors {errors[-10:]} | console {notes[-15:]}', flush=True)
 
 
+def open_page(page, url, name, errors, notes):
+    """Open the page; its load event follows the renderer, so this waits as long as renderer_start."""
+    try:
+        page.goto(url, wait_until='load', timeout=STARTUP_WAIT * 1000)
+    except PlaywrightTimeout:
+        startup_report(page, name, errors, notes)
+        raise
+
+
 def renderer_start(page, name, since, errors, notes):
     """Wait for the renderer; return its mode, the start time in the page and when the harness saw it."""
     try:
@@ -53,6 +65,8 @@ def renderer_start(page, name, since, errors, notes):
     seen = time.monotonic() - since
     probe = page.evaluate('window.__nordpolStart') or {}
     at = (probe.get('renderer') or 0) / 1000
+    load = (page.evaluate("performance.getEntriesByType('navigation')[0]?.loadEventStart") or 0) / 1000
+    print(f'{name}: renderer after {at:.1f} s, load event after {load:.1f} s in the page, seen after {seen:.1f} s', flush=True)
     assert probe.get('renderer') is not None and at <= STARTUP_LIMIT, \
         f'{name}: renderer after {at:.1f} s in the page (limit {STARTUP_LIMIT} s), seen after {seen:.1f} s, frames {probe.get("frames")}'
     return page.locator('body').get_attribute('data-renderer'), at, seen
@@ -90,7 +104,7 @@ def main(url, fallback=False, executable=None):
                 assert time.monotonic() < deadline, what
                 page.wait_for_timeout(100)
         opened = time.monotonic()
-        host.goto(url, wait_until='load')
+        open_page(host, url, 'host', errors, notes)
         mode, host_start, host_seen = renderer_start(host, 'host', opened, errors, notes)
         if not fallback:
             assert mode == 'Babylon.js', f'Expected Babylon, got {mode}'
@@ -111,7 +125,7 @@ def main(url, fallback=False, executable=None):
         host.locator('#create').click()
         expect(host.locator('#hud')).to_be_visible(timeout=20000)
         opened = time.monotonic()
-        guest.goto(host.url, wait_until='load')
+        open_page(guest, host.url, 'guest', errors, notes)
         guest_mode, guest_start, guest_seen = renderer_start(guest, 'guest', opened, errors, notes)
         if not fallback:
             assert guest_mode == 'Babylon.js', f'Guest expected Babylon, got {guest_mode}'

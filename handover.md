@@ -1,7 +1,7 @@
 # Nordpol Chaos — Developer Handover
 
-**Stand:** 05.12.2026 · rc.18 „Lichterdorf & Party-Gaudi“ ist auf `main` gemergt: PR #15, Merge-Commit `5977fbb`, beide Prüfungen im PR grün, Merge durch Claude mit Erlaubnis des Nutzers. Der Lauf 47514445192 auf `main` brach im Test-Job ab, und zwar an einem uhrabhängigen Test aus rc.11, nicht am Spiel. Das Image ist deshalb nicht veröffentlicht, `latest` = rc.17. Die Korrektur dafür (PR #16, `0cd49f5`) ist gemergt. Der folgende Lauf 47519960943 brach im Image-Test ab: Der Krampus warf den Gastgeber im Browser-Test um, bevor er winken konnte. Die Korrektur dafür liegt auf Zweig `rc18-fix-smoke-waits` mit Pull Request nach `main`.  
-**Nächster sinnvoller Schritt:** Den Korrektur-PR `rc18-fix-smoke-waits` mergen, wenn alle Prüfungen grün sind. Danach den Lauf auf `main` abwarten, dann aktualisiert der Nutzer Unraid. Danach mit echten Menschen ausprobieren und nachjustieren:
+**Stand:** 05.12.2026 · rc.18 „Lichterdorf & Party-Gaudi“ ist auf `main` gemergt: PR #15, Merge-Commit `5977fbb`, beide Prüfungen im PR grün, Merge durch Claude mit Erlaubnis des Nutzers. Der Lauf 47514445192 auf `main` brach im Test-Job ab, und zwar an einem uhrabhängigen Test aus rc.11, nicht am Spiel. Das Image ist deshalb nicht veröffentlicht, `latest` = rc.17. Die Korrektur dafür (PR #16, `0cd49f5`) ist gemergt. Der folgende Lauf 47519960943 brach im Image-Test ab: Der Krampus warf den Gastgeber im Browser-Test um, bevor er winken konnte. Die Korrektur dafür (PR #17, `8186db4`) ist gemergt. Der Lauf 47525284685 brach im Image-Test beim Öffnen der Gast-Seite ab (Playwrights 30 s für „load“). Die Korrektur dafür liegt auf Zweig `rc18-fix-page-open` mit Pull Request nach `main`.  
+**Nächster sinnvoller Schritt:** Den Korrektur-PR `rc18-fix-page-open` mergen, wenn alle Prüfungen grün sind. Danach den Lauf auf `main` abwarten, dann aktualisiert der Nutzer Unraid. Danach mit echten Menschen ausprobieren und nachjustieren:
 - Häufigkeit und Stärke der Bonus-Ereignisse
 - Power-ups und Burgpunkte
 - Kanone und Glatteis
@@ -51,7 +51,7 @@ Leitidee: Die Leute sollen nach den Wettbewerben freiwillig noch im Weihnachtsdo
 |---|---|
 | Letztes vollständiges geliefertes Archiv | `Nordpol-Chaos-v1.0.0-rc.6-GitHub-Unraid.zip` |
 | Letztes Delta | `Nordpol-Chaos-v1.0.0-rc.6-Update.zip` (nur für rc.5 als Ausgangspunkt); rc.7 wird als Git-Zweig statt als ZIP geliefert |
-| Version im Paket | `1.0.0-rc.18` auf `main` (PR #15, `5977fbb`). Veröffentlichung fehlgeschlagen: Lauf 47514445192 (uhrabhängiger Test aus rc.11, behoben mit PR #16) und Lauf 47519960943 (Krampus im Browser-Test), Korrektur auf Zweig `rc18-fix-smoke-waits`. Image `latest` = rc.17 (`3b76044`, Lauf 47463297791) |
+| Version im Paket | `1.0.0-rc.18` auf `main` (PR #15, `5977fbb`). Veröffentlichung fehlgeschlagen: Lauf 47514445192 (uhrabhängiger Test aus rc.11, behoben mit PR #16) Lauf 47519960943 (Krampus im Browser-Test, behoben mit PR #17) und Lauf 47525284685 (Öffnen der Gast-Seite), Korrektur auf Zweig `rc18-fix-page-open`. Image `latest` = rc.17 (`3b76044`, Lauf 47463297791) |
 | Öffentlicher Repository-Link des Nutzers | https://github.com/McHusky/nordpol-chaos |
 | GitHub Actions | https://github.com/McHusky/nordpol-chaos/actions |
 | Image | `ghcr.io/mchusky/nordpol-chaos:latest` |
@@ -1201,6 +1201,9 @@ Nach jeder nächsten Version hier einen datierten Eintrag ergänzen und Abschnit
     - Mit Dauer-Krampus lokal nachgestellt: 1 von 3 Läufen scheiterte mit genau diesem Fehler.
     - Korrektur auf Zweig `rc18-fix-smoke-waits`: Beide Testspieler schalten den Krampus mit ihrem eigenen Schalter ab (`chaosScareOff`). Der Test prüft, dass der Schalter angehakt ist und der Krampus den Gastgeber nie jagt.
     - Dazu warten die übrigen Eingabe-Prüfungen bis zu 20 s statt fest 5 s.
+  - Der Nutzer hat PR #17 gemergt (`8186db4`). Der Lauf 47525284685 auf `main` brach im Image-Test beim Öffnen der Gast-Seite ab: `Page.goto` wartete 30 s auf „load“.
+    - Ursache: „load“ kommt erst nach dem Renderer, weil `game.js` die Szene beim Laden des Moduls baut. Das Öffnen war damit eine zweite, von außen gemessene 30-s-Grenze.
+    - Korrektur auf Zweig `rc18-fix-page-open`: `open_page()` wartet bis zu 120 s wie die Renderer-Erkennung. Die Grenze bleibt 30 s in der Seite, abgesichert in `test_ci.py`.
   - Unraid unbekannt.
 - **Offen:**
   - Spielgefühl mit echten Menschen: Bonus-Ereignisse, Power-ups, Burg, Kanone, Glatteis.
