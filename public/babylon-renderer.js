@@ -2,7 +2,7 @@ import {winterDetails,burstParticles} from './visuals.js';
 import {Mesh as Geometry,treeRadius,gift,star,ornament,worldRoofs,toyMesh,bouncePad,elf} from './engine.js';
 import {WORLD,inside} from './world-layout.js';
 import {avatarMeshes,avatarParts,COLORS,HATS,SKINS} from './avatar.js';
-import {GLOW_COLORS,splitByColors,vivid,palette,skyDome,skyColor,snowField,Footprints,breathPuffs,FallingGifts} from './atmosphere.js';
+import {GLOW_COLORS,PANE_COLORS,splitByColors,glowOccluders,windowLight,vivid,palette,skyDome,skyColor,snowField,Footprints,breathPuffs,FallingGifts} from './atmosphere.js';
 import {krampusMeshes,krampusParts,krampusRoamParts,KRAMPUS_SECONDS} from './krampus.js';
 import {TEAMS,teamRing} from './teams.js';
 import {santaMeshes,reindeerMeshes,sleighMeshes,firMeshes,santaParts,sleighTeamParts,santaFlight,flyingSantaParts,SEAT_BACK} from './santa.js';
@@ -156,8 +156,21 @@ export class BabylonRenderer {
  upload(geometry){
   const {rest,glow}=splitByColors(geometry,GLOW_COLORS);
   const m=this.village=this.mesh('village',rest);m.freezeWorldMatrix();m.receiveShadows=true;
-  const g=this.villageGlow=this.mesh('village-glow',vivid(glow));g.material=this.glowMaterial;g.freezeWorldMatrix();
+  // rc.18: the bulbs keep their bloom. Black boxes inside the houses come first in the same mesh,
+  // so in the glow pass every light behind a wall fails the depth test instead of blooming through.
+  const {rest:bulbs,glow:panes}=splitByColors(glow,PANE_COLORS);
+  const occluded=glowOccluders();occluded.a=occluded.a.concat(vivid(bulbs,1.7).a);
+  const g=this.villageGlow=this.mesh('village-glow',occluded);g.material=this.glowMaterial;g.freezeWorldMatrix();
   if(this.glow){this.glow.addIncludedOnlyMesh(g);this.glow.referenceMeshToUseItsOwnMaterial(g);}
+  // The window panes stay crisp (no bloom, so muntins, curtains and candles read); their light
+  // falls softly on the wall around the frame and on the snow in front (additive, night only).
+  const wp=this.villageWindows=this.mesh('village-windows',panes);wp.material=this.glowMaterial;wp.freezeWorldMatrix();
+  const B=this.B,light=windowLight(),wm=this.windowLightMaterial=new B.StandardMaterial('window light',this.scene);
+  wm.disableLighting=true;wm.emissiveColor=new B.Color3(1,1,1);wm.specularColor=B.Color3.Black();wm.alphaMode=B.Constants.ALPHA_ADD;
+  wm.transparencyMode=B.Material.MATERIAL_ALPHABLEND;wm.disableDepthWrite=true;wm.fogEnabled=false;wm.backFaceCulling=false;
+  this.windowLights=[this.mesh('window-light-wall',light.wall),this.mesh('window-light-snow',light.ground)];
+  for(const mesh of this.windowLights){mesh.material=wm;mesh.freezeWorldMatrix();}
+  this.windowLightLevel(palette(this.weather));
   this.setQuality(this.qualityName||'medium');
  }
  // Texture coordinates from two local position axes in [-1,1] (halo and light-pool quads).
@@ -199,8 +212,11 @@ export class BabylonRenderer {
   this.lightDecor.material.emissiveColor.set(.62+.38*p.glow,.6+.4*p.glow,.58+.42*p.glow);
   this.glowMaterial.emissiveColor.set(.72+.28*p.glow,.68+.32*p.glow,.6+.4*p.glow);
   if(this.glow)this.glow.intensity=.35+.5*p.glow;this.haloMaterial.alpha=.7*p.halo;this.poolMaterial.alpha=.8*p.halo;
+  this.windowLightLevel(p);
   if(this.shadows)this.shadows.setDarkness(p.shadow);
  }
+ // rc.18: window light follows the lamp halos: full at night, faint at dusk, off by day.
+ windowLightLevel(p){if(!this.windowLightMaterial)return;this.windowLightMaterial.alpha=Math.min(1,.95*p.halo);for(const m of this.windowLights)m.isVisible=p.halo>.02;}
  // Private jump-scare: the Krampus appears for this client only.
  scare(k){this.krampus=k?{...k,start:null}:null;}
  // rc.9: the roaming Krampus from the server snapshot (null = none or switched off).

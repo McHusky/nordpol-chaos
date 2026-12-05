@@ -10,7 +10,7 @@ const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
 const unit=a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return [a[0]/l,a[1]/l,a[2]/l];};
 // Deterministic 0..1 noise, so every house looks the same on every client.
 export const hash=(a,b=0)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s);};
-const WOOD='#4f3426',PANE='#f9d783',BAR='#835443',SNOW='#eef6fb',ICE='#dff3ff',FIR='#2f6b45',FIR2='#3d7d52',BERRY='#c8323f',RIBBON='#c22f3a',GOLD='#ffd46a',IRON='#2d2f36';
+const WOOD='#4f3426',PANE='#f9d783',PANE_HI='#e2ad66',PANE_LO='#cf8f48',FLAME='#ffd56d',STAR='#fff0a2',BAR='#835443',SNOW='#eef6fb',ICE='#dff3ff',FIR='#2f6b45',FIR2='#3d7d52',BERRY='#c8323f',RIBBON='#c22f3a',GOLD='#ffd46a',IRON='#2d2f36';
 // A beam from a to b lying on a surface with outward normal n: front face and both sides.
 export function beam(m,a,b,width,depth,n,col){
  const p=unit(cross(n,unit([b[0]-a[0],b[1]-a[1],b[2]-a[2]]))),h=width/2,f=v=>add(v,n,depth);
@@ -93,10 +93,43 @@ export function hangingSign(m,x0,dir,y,z,kind){
  for(const s of [-1,1])icon(m,kind,bx,y-.56,z+s*.03,s);
 }
 const SIGNS={marketWest:'cookie',marketEast:'gift',lodgeWest:'mug',lodgeEast:'bell',forestHut:'fir',northHut:'star'};
-function pane(m,x,y,z,alongX,out){
- // Lit pane with a wooden cross, both seen from outside.
- if(alongX){m.box(x,y,z+out*.06,1.85,1.9,.15,PANE);m.box(x,y,z+out*.17,.11,1.9,.09,BAR);m.box(x,y,z+out*.17,1.85,.11,.09,BAR);}
- else{m.box(x+out*.06,y,z,.15,1.9,1.85,PANE);m.box(x+out*.17,y,z,.09,1.9,.11,BAR);m.box(x+out*.17,y,z,.09,.11,1.85,BAR);}
+// rc.18: windows with a frame and a snowy sill, four warm panes (lighter above), muntins and
+// curtains tied back at the sides; some windows show a candle arch or a paper star. The panes
+// are single quads in front of the wall (the glow occluder in atmosphere.js sits behind them).
+// P(u, v, w): u along the wall, v up from the window centre, w out of the wall.
+export function wallFrame(x,y,z,alongX,out){
+ return alongX?{P:(u,v,w)=>[x+u*out,y+v,z+w*out],n:[0,0,out]}:{P:(u,v,w)=>[x+w*out,y+v,z-u*out],n:[out,0,0]};
+}
+// rc.18: curtains are lit from inside the room: their colour drifts towards the lamp light.
+const CURTAINS=['#b8434a','#2f6f57','#c98a3a','#8a4a7a'],backlit=c=>mix(c,'#f2b56c',.38),valance=c=>mix(backlit(c),'#2a1408',.28);
+// Lit window parts (unlit, full brightness at night in Babylon): warm amber panes, brighter in
+// the upper half, and the backlit curtains with their valance.
+export const PANE_COLORS=Object.freeze([PANE_HI,PANE_LO,...CURTAINS.map(backlit),...CURTAINS.map(valance)]);
+export const WINDOW_DECO=['none','arch','star','candle'];
+function pane(m,x,y,z,alongX,out,deco='none',fabric=CURTAINS[0]){
+ const curtain=backlit(fabric);
+ const {P,n}=wallFrame(x,y,z,alongX,out),W=.925,H=.95,q=(u0,v0,u1,v1,w,c)=>m.quad(P(u0,v0,w),P(u1,v0,w),P(u1,v1,w),P(u0,v1,w),c,n);
+ const bar=(u0,v0,u1,v1,width,depth,c=BAR)=>beam(m,P(u0,v0,0),P(u1,v1,0),width,depth,n,c);
+ q(-W,0,W,H,.06,PANE_HI);q(-W,-H,W,0,.06,PANE_LO);
+ for(const s of [-1,1]){const e=s*W,tie=-.22;
+  m.quad(P(e,H,.072),P(e-s*.44,H,.072),P(e-s*.15,tie,.072),P(e,tie,.072),curtain,n);
+  m.quad(P(e,tie,.072),P(e-s*.15,tie,.072),P(e-s*.32,-H,.072),P(e,-H,.072),curtain,n);
+  q(Math.min(e,e-s*.17),tie-.05,Math.max(e,e-s*.17),tie+.05,.078,GOLD);}
+ q(-W,H-.15,W,H,.076,valance(fabric));
+ if(deco==='arch'){// Schwibbogen: a dark wooden arch with five candles on the sill.
+  const cy=-H+.05,r=.56,seg=8;for(let i=0;i<seg;i++){const a0=Math.PI*i/seg,a1=Math.PI*(i+1)/seg;bar(Math.cos(a0)*r,cy+Math.sin(a0)*r,Math.cos(a1)*r,cy+Math.sin(a1)*r,.07,.085,'#3a2418');}
+  bar(-r-.05,cy,r+.05,cy,.08,.085,'#3a2418');
+  for(let i=0;i<5;i++){const a=Math.PI*(i+1)/6,u=Math.cos(a)*r*.82,v=cy+Math.sin(a)*r*.82-.12;bar(u,v,u,v+.14,.035,.088,'#f4efe4');q(u-.025,v+.15,u+.025,v+.24,.09,FLAME);}}
+ else if(deco==='star'){// A paper star on a string in the upper pane.
+  const cv=.48,R=.2,r=.085;bar(0,cv+.18,0,H-.15,.012,.07,'#3a2418');
+  for(let i=0;i<8;i++){const a0=i*Math.PI/4,a1=(i+.5)*Math.PI/4,a2=(i+1)*Math.PI/4;
+   m.tri(P(0,cv,.085),P(Math.sin(a0)*R,cv+Math.cos(a0)*R,.085),P(Math.sin(a1)*r,cv+Math.cos(a1)*r,.085),STAR,n);
+   m.tri(P(0,cv,.085),P(Math.sin(a1)*r,cv+Math.cos(a1)*r,.085),P(Math.sin(a2)*R,cv+Math.cos(a2)*R,.085),STAR,n);}}
+ else if(deco==='candle'){bar(0,-H+.05,0,-H+.42,.08,.088,'#f4efe4');q(-.04,-H+.44,.04,-H+.58,.09,FLAME);}
+ bar(0,-H,0,H,.07,.1);bar(-W,0,W,0,.07,.1);
+ for(const s of [-1,1])bar(s*(W+.06),-H-.06,s*(W+.06),H+.06,.13,.12);
+ bar(-W-.14,H+.07,W+.14,H+.07,.14,.13);bar(-W-.16,-H-.07,W+.16,-H-.07,.12,.2,'#6b4532');
+ const snow=P(0,-H-.01,.12);m.smoothSphere(snow[0],snow[1],snow[2],alongX?W+.1:.1,.05,alongX?.1:W+.1,SNOW,6,2);
 }
 function shutters(m,x,y,z,alongX,out,col){
  for(const q of [-1,1]){if(alongX){m.box(x+q*1.2,y,z+out*.08,.5,1.95,.08,col);m.box(x+q*1.2,y+.45,z+out*.13,.42,.06,.03,mix(col,'#000000',.3));m.box(x+q*1.2,y-.45,z+out*.13,.42,.06,.03,mix(col,'#000000',.3));}
@@ -106,17 +139,24 @@ function windowBox(m,x,y,z,alongX,out){
  const o=out*.24;if(alongX){m.box(x,y,z+o,2,.26,.3,'#7a4f35');for(let i=0;i<5;i++)m.smoothSphere(x-.8+i*.4,y+.17,z+o,.2,.14,.15,i%2?FIR:FIR2,5,2);m.smoothSphere(x,y+.26,z+o,1,.06,.16,SNOW,6,2);}
  else{m.box(x+o,y,z,.3,.26,2,'#7a4f35');for(let i=0;i<5;i++)m.smoothSphere(x+o,y+.17,z-.8+i*.4,.15,.14,.2,i%2?FIR:FIR2,5,2);m.smoothSphere(x+o,y+.26,z,.16,.06,1,SNOW,6,2);}
 }
+// rc.18: the six lit windows of a closed house as [x, y, z, alongX, out]: two at the front (+z),
+// two at the back and one in each gable wall. The renderer puts their light on wall and snow.
+export function houseWindows(x,z,w,d){
+ const f=z+d/2,b=z-d/2,s=w*.31;
+ return [[x-s,2.5,f,true,1],[x+s,2.5,f,true,1],[x-s,2.5,b,true,-1],[x+s,2.5,b,true,-1],[x-w/2,2.5,z,false,-1],[x+w/2,2.5,z,false,1]];
+}
 // A closed village house at (x, z), w along x, d along z, wall height h; door towards +z.
 export function house(m,x,z,w,d,h,c,roofc,key=''){
  const plaster=mix(c,'#f6ecdc',.55),seed=x*.37+z*.11,H=h*.52,front=z+d/2,back=z-d/2,shut=hash(seed)>.5?'#3f6e55':'#9a3a3a';
+ const curtain=CURTAINS[Math.floor(hash(seed,7)*4)],deco=i=>WINDOW_DECO[Math.floor(hash(seed,i)*4)];
  m.box(x,.3,z,w+.14,.6,d+.14,'#8a929c');m.box(x,.61,z,w+.18,.05,d+.18,'#e8f1f7');m.box(x,(h+.6)/2,z,w,h-.6,d,plaster);
  const win=[-w*.31,w*.31],door=[w/2-1.2,w/2+1.2,0,2.7],wo=cx=>[w/2+cx-1.025,w/2+cx+1.025,1.55,3.45];
  timber(m,[x-w/2,0,front],[1,0,0],[0,0,1],w,h,[door,...win.map(wo)]);
  timber(m,[x+w/2,0,back],[-1,0,0],[0,0,-1],w,h,win.map(cx=>wo(-cx)));
  timber(m,[x+w/2,0,front],[0,0,-1],[1,0,0],d,h,[[d/2-1.025,d/2+1.025,1.55,3.45]]);
  timber(m,[x-w/2,0,back],[0,0,1],[-1,0,0],d,h,[[d/2-1.025,d/2+1.025,1.55,3.45]]);
- for(const dx of win){pane(m,x+dx,2.5,front,true,1);pane(m,x+dx,2.5,back,true,-1);shutters(m,x+dx,2.5,front,true,1,shut);windowBox(m,x+dx,1.22,front,true,1);}
- for(const q of [-1,1]){pane(m,x+q*w/2,2.5,z,false,q);shutters(m,x+q*w/2,2.5,z,false,q,shut);}
+ houseWindows(x,z,w,d).forEach(([wx,wy,wz,alongX,out],i)=>{pane(m,wx,wy,wz,alongX,out,deco([0,1,2,3,4,6][i]),curtain);
+  if(!alongX||out>0)shutters(m,wx,wy,wz,alongX,out,shut);if(alongX&&out>0)windowBox(m,wx,1.22,wz,true,1);});
  // Planked door with handle, wreath and a garland with a few bulbs above it.
  m.box(x,1.3,front+.04,2.2,2.6,.15,'#5e3a32');for(const dx of [-.55,0,.55])m.box(x+dx,1.3,front+.12,.04,2.5,.02,'#4a2c25');m.smoothSphere(x+.78,1.25,front+.15,.06,.06,.05,GOLD,6,3);
  wreath(m,x,1.95,front+.12);

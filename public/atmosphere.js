@@ -2,6 +2,8 @@
 // glowing light/window split, a softly shaded snow field and footprints.
 // Everything here is decorative; collision and gameplay data stay untouched.
 import {Mesh} from './engine.js';
+import {PANE_COLORS,houseWindows,wallFrame} from './village.js';
+export {PANE_COLORS};
 import {WORLD,BOUNDS,inside} from './world-layout.js';
 
 const hex=c=>{const n=parseInt(c.replace('#',''),16);return [(n>>16&255)/255,(n>>8&255)/255,(n&255)/255];};
@@ -10,7 +12,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
 // Window panes, lamp heads, tree star and every festive light bulb of the static
 // village. They are rendered unlit (and glowing at night) instead of shaded.
-export const GLOW_COLORS=Object.freeze(['#f9d783','#ffe1a1','#ffe2a0','#ffe0a0','#f9d381','#ffd56d','#fff0a2','#ffe8a0','#fff0ab','#f47d8b','#73d8bf','#8abcf5','#fce096','#e76c58','#80d7bd','#f8e6ab','#e46872','#6dd9af','#ffe7a0','#ed777d','#80dab5','#f5a751']);
+export const GLOW_COLORS=Object.freeze(['#f9d783','#ffe1a1','#ffe2a0','#ffe0a0','#f9d381','#ffd56d','#fff0a2','#ffe8a0','#fff0ab','#f47d8b','#73d8bf','#8abcf5','#fce096','#e76c58','#80d7bd','#f8e6ab','#e46872','#6dd9af','#ffe7a0','#ed777d','#80dab5','#f5a751',...PANE_COLORS]);
 
 // Splits a procedural mesh into the regular part and the triangles whose color is
 // listed. Positions, normals and colors are copied unchanged, so both halves
@@ -23,6 +25,55 @@ export function splitByColors(geometry,colors){
   for(let j=0;j<27;j++)target.a.push(a[i+j]);
  }
  return {rest,glow};
+}
+
+// rc.18: the glow pass only draws what it is given, so lit panes on the far side of a house
+// bloomed through its walls. These boxes sit just inside every closed house (walls and roof)
+// and inside the walls of the open buildings. They write depth only in the main pass and black
+// into the glow pass, so a window glows only where it can be seen.
+export function glowOccluders(inset=.12){
+ const m=new Mesh();
+ for(const [,x,z,w,d,h,,open] of WORLD.buildings){
+  if(open)continue;
+  m.box(x,h/2+.05,z,w-2*inset,h-.1,d-2*inset,'#000000');
+  const H=h*.52,hw=w/2-inset,z0=z-d/2+inset,z1=z+d/2-inset,top=h+H-.3;
+  for(const k of [-1,1])m.quad([x+k*hw,h-.05,z0],[x+k*hw,h-.05,z1],[x,top,z1],[x,top,z0],'#000000',[k,1,0]);
+  for(const zz of [z0,z1])m.tri([x-hw,h-.05,zz],[x+hw,h-.05,zz],[x,top,zz],'#000000',[0,0,zz>z?1:-1]);
+ }
+ for(const [wx,wz,ww,dd,hh] of WORLD.walls)m.box(wx,hh/2,wz,Math.max(.02,ww-.1),Math.max(.02,hh-.05),Math.max(.02,dd-.1),'#000000');
+ return m;
+}
+
+// rc.18: warm light that the lit windows throw on the wall around them and on the snow below.
+// Vertex colours fade to black at the outer edge; the renderer adds these meshes onto the scene,
+// so black adds nothing and the light ends softly. Each window gets a ring around its frame
+// and an oval pool on the ground in front of it.
+export const WINDOW_LIGHT=Object.freeze([1,.71,.4]);
+export function windowLight(){
+ const wall=new Mesh(),ground=new Mesh(),c=k=>WINDOW_LIGHT.map(v=>v*k);
+ const tri=(m,n,...pts)=>{for(const [p,k] of pts)m.a.push(p[0],p[1],p[2],n[0],n[1],n[2],...c(k));};
+ const rings=[[1.1,1.14,.46],[1.42,1.46,.22],[1.85,1.9,.07],[2.45,2.5,0]],corner=[[-1,-1],[1,-1],[1,1],[-1,1]];
+ for(const [,x,z,w,d,h,,open] of WORLD.buildings){
+  if(open)continue;
+  for(const [wx,wy,wz,alongX,out] of houseWindows(x,z,w,d)){
+   const {P,n}=wallFrame(wx,wy,wz,alongX,out);
+   // The ring stays on its own wall: cut at the corners, at the plinth and under the eaves.
+   const half=alongX?w/2:d/2,off=alongX?(wx-x)*out:0,uLo=-half-off+.08,uHi=half-off-.08;
+   const at=(s,t,a,b,k)=>[P(Math.min(uHi,Math.max(uLo,s*a)),Math.min(h-.1-wy,Math.max(.75-wy,t*b)),.125),k];
+   for(let r=0;r<rings.length-1;r++){const [a,b,k]=rings[r],[A,B,K]=rings[r+1];
+    for(let i=0;i<4;i++){const [s0,t0]=corner[i],[s1,t1]=corner[(i+1)%4];
+     const p0=at(s0,t0,a,b,k),p1=at(s1,t1,a,b,k),p2=at(s1,t1,A,B,K),p3=at(s0,t0,A,B,K);
+     tri(wall,n,p0,p2,p1);tri(wall,n,p0,p3,p2);}}
+   // Ground pool: an oval, wider along the wall, centred 1.7 m out from the facade.
+   const [gx,,gz]=P(0,0,1.7),seg=14,bands=[[0,.85],[.45,.55],[.9,.22],[1.6,0]];
+   for(let i=0;i<seg;i++){const a0=i*Math.PI*2/seg,a1=(i+1)*Math.PI*2/seg;
+    const at=(a,r)=>{const u=Math.cos(a)*r*1.45,o=Math.sin(a)*r;return alongX?[gx+u,.1,gz+o]:[gx+o,.1,gz+u];};
+    for(let j=0;j<bands.length-1;j++){const [r0,k0]=bands[j],[r1,k1]=bands[j+1],up=[0,1,0];
+     if(r0===0)tri(ground,up,[at(a0,0),k0],[at(a1,r1),k1],[at(a0,r1),k1]);
+     else{tri(ground,up,[at(a0,r0),k0],[at(a1,r1),k1],[at(a0,r1),k1]);tri(ground,up,[at(a0,r0),k0],[at(a1,r0),k0],[at(a1,r1),k1]);}}}
+  }
+ }
+ return {wall,ground};
 }
 
 // Weather palettes. Sky: zenith, upper, horizon, below-horizon colors.
@@ -39,11 +90,12 @@ export function palette(weather){return SKY[weather]||SKY.twilight;}
 
 // rc.10: festive bulbs read as pastel once they glow. Strongly coloured triangles get
 // more saturation (luminance kept), warm-white windows and bulbs stay as they are.
-export function vivid(geometry,boost=1.7){
- const a=geometry.a;
+// rc.18: colours in skip (the amber window panes) keep their exact tone.
+export function vivid(geometry,boost=1.7,skip=[]){
+ const a=geometry.a,keep=skip.map(hex);
  for(let i=0;i<a.length;i+=9){
   const r=a[i+6],g=a[i+7],b=a[i+8],max=Math.max(r,g,b),min=Math.min(r,g,b);
-  if(max<=0||(max-min)/max<.4)continue;
+  if(max<=0||(max-min)/max<.4||keep.some(c=>Math.abs(c[0]-r)<.002&&Math.abs(c[1]-g)<.002&&Math.abs(c[2]-b)<.002))continue;
   const l=r*.299+g*.587+b*.114;
   a[i+6]=clamp(l+(r-l)*boost,0,1);a[i+7]=clamp(l+(g-l)*boost,0,1);a[i+8]=clamp(l+(b-l)*boost,0,1);
  }

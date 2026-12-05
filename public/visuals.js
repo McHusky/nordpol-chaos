@@ -10,7 +10,9 @@ export function winterDetails(){
   // Timber trim, carved shutters, snow-capped ledges and window boxes.
   for(const side of [-1,1]){
    wood.box(x+side*(w/2-.16),h*.5,front,.26,h,.22,'#60483e');
-   for(let j=0;j<(open?3:1);j++){
+   // rc.18: closed houses dress their own windows in village.js (frame, shutters, sill, box);
+   // the old trim here doubled the shutters and put a light strip inside the window opening.
+   for(let j=0;j<(open?3:0);j++){
     const xx=x+side*(open?5.2+j*2.55:w*.31), yy=open?3.5:2.5;
     for(const q of [-1,1]){wood.box(xx+q*1.03,yy,front+.15,.28,1.9,.13,'#6d4d40');for(let k=0;k<4;k++)wood.box(xx+q*1.03,yy-.6+k*.4,front+.24,.29,.05,.09,'#b38963');}
     snow.box(xx,yy-1.0,front+.22,2.25,.12,.52,'#f4f9ff');
@@ -20,7 +22,8 @@ export function winterDetails(){
   // Decorative lintel above entrance, not a blocking piece of furniture.
   wood.box(x,h-.55,front+.22,open?5.3:3.0,.22,.38,'#a07049');
   snow.box(x,h-.38,front+.25,open?5.45:3.15,.16,.44,'#eff8ff');
-  for(let i=0;i<Math.floor(w);i++)lights.sphere(x-w/2+.5+i,h-.13,front+.40,.095,.135,.095,palette[i%4],7,4);
+  // Eave bulbs on the open buildings; closed houses hang their own string under the eaves (village.js).
+  if(open)for(let i=0;i<Math.floor(w);i++)lights.sphere(x-w/2+.5+i,h-.13,front+.40,.095,.135,.095,palette[i%4],7,4);
  }
  for(const [x,z] of WORLD.lamps){lights.box(x,3.26,z,.43,.58,.43,'#ffd382');snow.box(x,3.58,z,.64,.08,.64,'#f2f8ff');}
  // rc.10: a coloured bulb hangs below every branch tip; small warm bulbs follow the gold ribbon.

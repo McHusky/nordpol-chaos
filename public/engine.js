@@ -226,10 +226,11 @@ export function world(){let m=new Mesh();
  for(const [x1,z1,x2,z2] of [[-15,-8,15,-8],[-15,8,15,8],[-15,-8,-15,8],[15,-8,15,8]]){let prev=null;for(let i=0;i<=18;i++){let f=i/18,x=x1+(x2-x1)*f,z=z1+(z2-z1)*f,y=5.8-.8*Math.sin(f*Math.PI);if(prev){let [px,py,pz]=prev;m.quad([px,py,pz],[x,y,z],[x,y+.045,z],[px,py+.045,pz],'#6b8c80');}prev=[x,y,z];m.sphere(x,y-.13,z,.12,.15,.12,['#fff0ab','#f47d8b','#73d8bf','#8abcf5'][i%4],6,3);}}
  let rand=(()=>{let n=74291;return()=>{n=(n*1664525+1013904223)>>>0;return n/4294967296}})();
  for(let i=0;i<56;i++){let x,z;if(i<20){x=-72-rand()*12;z=-56+rand()*112}else if(i<40){x=72+rand()*12;z=-56+rand()*112}else{x=-68+rand()*136;z=-56-rand()*10}pine(m,x,z,.7+rand()*.9,i%2?'#2d705d':'#3e806e',false);}
- for(let i=0;i<19;i++){let x=-108+i*12,z=-85-rand()*25,h=14+rand()*23,r=12+rand()*10;m.cyl(x,h*.5-1,z,r,0,h,'#8aacc5',6);m.cyl(x,h*.77-1,z,r*.46,0,h*.46,'#e4f0f8',6);}
+ // rc.18: the snow cap is a little wider than the rock cone; with the same slope they flickered in stripes.
+ for(let i=0;i<19;i++){let x=-108+i*12,z=-85-rand()*25,h=14+rand()*23,r=12+rand()*10;m.cyl(x,h*.5-1,z,r,0,h,'#8aacc5',6);m.cyl(x,h*.77-1,z,r*.49,0,h*.46,'#e4f0f8',6);}
  // rc.11: the forest ring and the mountains continue around the Nordwiese.
  for(let i=0;i<44;i++){let x,z;if(i<14){x=-72-rand()*12;z=56+rand()*66}else if(i<28){x=72+rand()*12;z=56+rand()*66}else{x=-68+rand()*136;z=BOUNDS_N+3+rand()*10}pine(m,x,z,.7+rand()*.9,i%2?'#2d705d':'#3e806e',false);}
- for(let i=0;i<19;i++){let x=-108+i*12,z=BOUNDS_N+32+rand()*25,h=14+rand()*23,r=12+rand()*10;m.cyl(x,h*.5-1,z,r,0,h,'#8aacc5',6);m.cyl(x,h*.77-1,z,r*.46,0,h*.46,'#e4f0f8',6);}
+ for(let i=0;i<19;i++){let x=-108+i*12,z=BOUNDS_N+32+rand()*25,h=14+rand()*23,r=12+rand()*10;m.cyl(x,h*.5-1,z,r,0,h,'#8aacc5',6);m.cyl(x,h*.77-1,z,r*.49,0,h*.46,'#e4f0f8',6);}
  for(let z=-53;z<=BOUNDS_N;z+=4)for(let x of [-68.7,68.7]){m.box(x,.65,z,.24,1.3,.28,'#a47c60');if(z+4<=BOUNDS_N+.1)m.box(x,.7,z+2,.15,.25,4.1,'#a47c60');}
  for(let x=-68;x<=68;x+=4)for(let z of [-53.7,BOUNDS_N+.7]){m.box(x,.65,z,.28,1.3,.24,'#a47c60');if(x<68)m.box(x+2,.7,z,4.1,.25,.15,'#a47c60');}
  nordwiese(m);rodelWorld(m);
