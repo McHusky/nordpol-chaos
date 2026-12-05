@@ -3,6 +3,7 @@ import {toy,cookieShape,cookieTray,doughBall,wrappedGift,parseItem,SPRINKLES} fr
 import {house,houseRoof,roofColor,openRoof,openFacade,openWindows,shopWindow,marketStall,signpost,signBoards} from './village.js';
 import {ROOM_PROPS} from './rooms.js';
 import {rodelWorld} from './rodel.js';
+import {gaudiWorld} from './gaudi.js';
 import {TOSS,TRACK_LENGTH,HALF_WIDTH,GATES,trackPoint,trackOffset,gateS,gridSlot,boostPads} from './nordwiese.js';
 export {STATIONS};
 // A small dependency-free WebGL renderer; all meshes are procedural.
@@ -214,7 +215,7 @@ export function world(){let m=new Mesh();
  }
  // Static props and collision footprints are generated from the same layout.
  for(const [x,z,w,d,h,c,kind] of WORLD.props){
-  if(kind==='treebase'||kind==='pine'||kind==='lamp'||kind==='sleigh'||kind==='reindeer')continue;
+  if(kind==='treebase'||kind==='pine'||kind==='lamp'||kind==='sleigh'||kind==='reindeer'||kind==='cannon')continue;
   if(ROOM_PROPS[kind]){ROOM_PROPS[kind](m,x,z,w,d,h,c);continue;}
   if(kind==='stall'){marketStall(m,x,z,w,d,h,c);continue;}
   if(kind==='signpost'){signpost(m,x,z,signBoards(WORLD.signs).filter(b=>b.post[0]===x&&b.post[1]===z));continue;}
@@ -251,7 +252,7 @@ export function world(){let m=new Mesh();
  for(let i=0;i<19;i++){let x=-108+i*12,z=BOUNDS_N+32+rand()*25,h=14+rand()*23,r=12+rand()*10;m.cyl(x,h*.5-1,z,r,0,h,'#8aacc5',6);m.cyl(x,h*.77-1,z,r*.49,0,h*.46,'#e4f0f8',6);}
  for(let z=-53;z<=BOUNDS_N;z+=4)for(let x of [-68.7,68.7]){m.box(x,.65,z,.24,1.3,.28,'#a47c60');if(z+4<=BOUNDS_N+.1)m.box(x,.7,z+2,.15,.25,4.1,'#a47c60');}
  for(let x=-68;x<=68;x+=4)for(let z of [-53.7,BOUNDS_N+.7]){m.box(x,.65,z,.28,1.3,.24,'#a47c60');if(x<68)m.box(x+2,.7,z,4.1,.25,.15,'#a47c60');}
- nordwiese(m);rodelWorld(m);
+ nordwiese(m);rodelWorld(m);gaudiWorld(m);
  return m;
 }
 export function elf(m,p,t,low=false){let {x,y,z,a,color,item,moving}=p;let sin=Math.sin(a),cos=Math.cos(a),at=(dx,dz)=>[x+dx*cos+dz*sin,z-dx*sin+dz*cos],body=color,skin='#f5c6a1';let v=(dx,dy,dz,w,h,d,col)=>{let [xx,zz]=at(dx,dz);m.box(xx,y+dy,zz,w,h,d,col,a)};let b=(dx,dy,dz,rx,ry,rz,col,n=8,segments=5)=>{let [xx,zz]=at(dx,dz);m.sphere(xx,y+dy,zz,rx,ry,rz,col,low?5:n,low?3:segments)};let walk=moving?Math.sin(t*12+(x+z))*.16:0;m.disk(x,.018,z,.56,.47,'#9cb6c9',10);v(-.22,.19,.09+walk,.31,.38,.55,'#493f4a');v(.22,.19,.09-walk,.31,.38,.55,'#493f4a');v(-.21,.47,0,.28,.37,.31,'#695665');v(.21,.47,0,.28,.37,.31,'#695665');b(0,.88,0,.51,.57,.35,body,8,4);v(0,.72,0,.84,.13,.61,'#443e4a');v(0,.72,.34,.19,.17,.055,'#f5cb6a');v(0,1.2,0,.68,.17,.53,'#f7f3e7');b(0,1.49,.03,.43,.42,.39,skin,8,5);b(-.43,1.47,.02,.15,.16,.12,skin,6,3);b(.43,1.47,.02,.15,.16,.12,skin,6,3);m.cyl(x,y+1.82,z,.47,.47,.14,'#f6f2e7',8);m.cyl(x,y+2.12,z,.43,.035,.61,body,8,a);b(0,2.45,0,.14,.14,.14,'#fff8e9',6,4);if(!low){for(let q of [-1,1])b(q*.16,1.53,.37,.045,.064,.04,'#27354a',5,3);b(0,1.44,.42,.085,.075,.09,'#e9aa86',5,3);}b(-.53,.91,.03-walk,.19,.24,.18,body,6,4);b(.53,.91,.03+walk,.19,.24,.18,body,6,4);b(-.55,.76,.06-walk,.16,.14,.16,'#f0e9df',6,3);b(.55,.76,.06+walk,.16,.14,.16,'#f0e9df',6,3);if(item){let [xx,zz]=at(.65,.39);const w=parseItem(item);if(w?.kind==='gift')wrappedGift(m,xx,y+.8,zz,w.paper,.52);else if(w?.kind==='toy')toy(m,xx,y+.8,zz,w.toy,w.broken);else if(w?.kind==='cookie'||w?.kind==='dough'&&w.shape)cookieTray(m,xx,y+.86,zz,w.dough,w.shape,w.quality||'',w.topping||'');else if(w?.kind==='dough')doughBall(m,xx,y+.8,zz,w.dough);else if(item==='gift'||item==='toy')gift(m,xx,y+.8,zz,.52,'#cb5157',a);else b(.65,1.05,.39,.25,.25,.25,item==='ornament'?'#e69b45':item==='cookie'?'#b77a43':item==='dough'?'#e4c08a':'#fbfdff',7,4);}}

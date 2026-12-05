@@ -117,6 +117,86 @@ class Signposts(unittest.TestCase):
             self.assertTrue(s.clear_line(ax, az, bx, bz, margin=.3, obstacles=[(x, z, .18, .18) for x, z, *_ in posts]), 'race line')
 
 
+class PartyGaudi(unittest.TestCase):
+    """rc.18 package A: group dance, Doppelsitzer, ice patches and the plaza cannon."""
+    def setUp(self):
+        self.p = s.Player('A', None, WS()); self.r = s.Room('ABCDE', self.p, 30); self.t = s.now(); self.r.props = []
+
+    def add(self, x, z):
+        q = s.Player('B', None, WS()); q.x, q.z = x, z; self.r.players[q.id] = q; return q
+
+    def walk(self, seconds, mx=0., mz=0., run=False):
+        for _ in range(round(seconds / s.TICK)):
+            self.t += s.TICK; self.p.mx, self.p.mz, self.p.run = mx, mz, run; self.p.last_input = self.t; self.r.tick(self.t, s.TICK)
+
+    def test_group_dance_syncs_and_announces_once(self):
+        self.p.x, self.p.z = 0, 30
+        b, c, far = self.add(1.5, 30), self.add(-1.5, 31), self.add(20, 30)
+        t = self.t
+        self.assertTrue(self.r.emote(b, 'dance', t)); self.assertTrue(self.r.emote(far, 'dance', t + .2))
+        self.assertTrue(self.r.emote(c, 'dance', t + .5)); self.assertEqual(b.emote_at, c.emote_at, 'two dancers start in sync')
+        self.assertTrue(self.r.emote(self.p, 'dance', t + 1))
+        self.assertEqual({b.emote_at, c.emote_at, self.p.emote_at}, {t + 1}); self.assertEqual(far.emote_at, t + .2, 'too far away')
+        self.assertEqual([e[1] for e in self.r.sfx].count('groupdance'), 1); self.assertIn('Gruppentanz', self.r.events[-1])
+        self.assertEqual(self.p.stats.get('groupdances'), 1)
+        # A different emote does not join the circle; the cooldown keeps the announcement rare.
+        d = self.add(.5, 29); self.r.emote(d, 'wave', t + 1.4); self.assertNotEqual(d.emote_at, t + 1)
+        for q in (b, c, self.p): q.last_emote = -100.
+        for q in (b, c, self.p): self.r.emote(q, 'cheer', t + 2)
+        self.assertEqual([e[1] for e in self.r.sfx].count('groupdance'), 1)
+
+    def test_doppelsitzer_hop_on_ride_along_and_off(self):
+        rx, rz = s.SLED_RACKS[3]
+        d = self.add(rx, rz + 2); d.sled = True; d.a = 0.
+        self.p.x, self.p.z, self.p.last_action = rx + 1.2, rz + 2, -100.
+        self.r.action(self.p, 'interact')
+        self.assertEqual(self.p.ride, d.id); self.assertEqual(self.p.data(self.t)[28], d.id)
+        e = self.add(rx - 1.2, rz + 2); e.last_action = -100.; self.r.action(e, 'interact'); self.assertEqual(e.ride, '', 'one passenger per sled')
+        # The passenger stays behind the sliding driver.
+        for _ in range(30):
+            self.t += s.TICK; d.mx, d.mz, d.last_input = 0., 1., self.t; self.r.tick(self.t, s.TICK)
+        self.assertGreater(d.z, rz + 2.5)
+        self.assertAlmostEqual(math.hypot(self.p.x - d.x, self.p.z - d.z), s.RIDE['back'], places=3); self.assertLess(self.p.z, d.z)
+        # The driver gets off: the passenger hops off onto free ground.
+        d.last_action = -100.; self.assertTrue(self.r.toggle_sled(d, self.t)); self.r.tick(self.t + s.TICK, s.TICK)
+        self.assertEqual(self.p.ride, ''); self.assertFalse(s.blocked(self.p.x, self.p.z))
+        # Jumping off works too, and nobody rides during a contest.
+        d.sled = True; self.p.x, self.p.z, self.p.last_action = d.x + 1, d.z, -100.; self.r.action(self.p, 'interact'); self.assertEqual(self.p.ride, d.id)
+        self.r.action(self.p, 'jump'); self.assertEqual(self.p.ride, '')
+        self.p.x, self.p.z, self.p.last_action = d.x + 1, d.z, -100.; self.r.phase = 'contest'; self.r.action(self.p, 'interact'); self.assertEqual(self.p.ride, '')
+
+    def test_ice_patches_lie_on_paths_and_keep_you_sliding(self):
+        for x, z, rx, rz in s.ICE_PATCHES:
+            self.assertTrue(s.on_path(x, z) and s.on_patch(x, z) and not s.on_patch(x + rx + .1, z) and not s.blocked(x, z))
+        x, z, rx, rz = s.ICE_PATCHES[0]
+        orig = s.random.random
+        try:
+            s.random.random = lambda: 1.
+            self.p.x, self.p.z = x, z + rz - .3; self.walk(.3, mz=-1.)
+            self.walk(.25)
+            self.assertLess(self.p.slide_z, -1., 'still sliding without input'); start = self.p.z
+            self.p.x, self.p.z, self.p.slide_x, self.p.slide_z = 0., 30., 0., 0.; self.walk(.3, mz=-1.); self.walk(.25)
+            self.assertEqual(self.p.slide_z, 0., 'normal snow stops at once')
+            # Running elves can slip and fall over for a moment.
+            s.random.random = lambda: 0.
+            self.p.x, self.p.z, self.p.slide_x, self.p.slide_z = x, z + rz - .2, 0., -9.; self.walk(.1, mz=-1., run=True)
+            self.assertGreater(self.p.knock_until, self.t); self.assertEqual(self.p.stats.get('slips'), 1); self.assertIn('slip', [e[1] for e in self.r.sfx])
+        finally:
+            s.random.random = orig
+
+    def test_cannon_fires_a_fan_once_per_cooldown_in_free_time(self):
+        cx, cz = s.CANNON['pos']
+        self.assertTrue(s.blocked(cx, cz)); self.assertIn('cannon', [q[6] for q in s.WORLD['props']])
+        self.p.x, self.p.z, self.p.a, self.p.last_action = cx + 1.6, cz, math.pi / 2, -100.
+        self.r.action(self.p, 'interact')
+        balls = [q for q in self.r.projectiles if q[1] == self.p.id]
+        self.assertEqual(len(balls), s.CANNON['balls']); self.assertTrue(all(q[5] > 0 for q in balls), 'flying where the elf looks')
+        self.assertEqual(self.r.snapshot(self.t)['cannon'][0], round(math.pi / 2, 2))
+        self.p.last_action = -100.; self.r.action(self.p, 'interact'); self.assertEqual(len(self.r.projectiles), len(balls), 'reloading')
+        self.r.cannon_at -= s.CANNON['cooldown']; self.r.phase = 'contest'; self.p.last_action = -100.; self.r.action(self.p, 'interact')
+        self.assertEqual(len(self.r.projectiles), len(balls), 'no cannon in a contest'); self.assertIsNone(self.r.snapshot(self.t)['cannon'])
+
+
 class ClientMirrors(unittest.TestCase):
     def test_client_seat_and_stall_tables(self):
         motion = (ROOT / 'public/motion.js').read_text(encoding='utf-8')

@@ -54,7 +54,8 @@ export function predict(p,input,dt,now,rtt,speedScale=1,ice=false,sleigh=null){
  let vx=input.x*speed,vz=input.z*speed;
  // rc.17: {free:true} is a free sled in lobby and preparation (rodel.js), otherwise the race.
  if(sleigh)[vx,vz]=sleigh.free?sledVelocity(p,input,dt,speedScale):sleighVelocity(p,input,dt,speedScale,sleigh);
- else if(ice){const a=1-Math.exp(-dt*2.7);p.slideX=(p.slideX||0)+(vx-(p.slideX||0))*a;p.slideZ=(p.slideZ||0)+(vz-(p.slideZ||0))*a;vx=p.slideX;vz=p.slideZ;}else{p.slideX=vx;p.slideZ=vz;}
+ // rc.18: a number is the grip of an ice patch on the paths (gaudi.js), true the ice rink's 2.7.
+ else if(ice){const a=1-Math.exp(-dt*(typeof ice==='number'?ice:2.7));p.slideX=(p.slideX||0)+(vx-(p.slideX||0))*a;p.slideZ=(p.slideZ||0)+(vz-(p.slideZ||0))*a;vx=p.slideX;vz=p.slideZ;}else{p.slideX=vx;p.slideZ=vz;}
  // Advance the local avatar immediately, then gently correct toward a bounded
  // estimate of server position. This is continuous-input prediction, not exact replay.
  // Feet height for low obstacles: the higher of the smoothed and the latest server height.

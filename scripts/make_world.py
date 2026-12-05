@@ -205,6 +205,14 @@ SIGNS=[(4.6,-29,[('Wichtelstube',-1,0),('Café Zuckerstern',1,0),('Dorfplatz',0,
  (5.2,49,[('Nordwiese',0,1),('Rodelhang',.7,.7),('Dorfplatz',0,-1)])]
 for x,z,_ in SIGNS:prop(x,z,.36,.36,3.2,'#6b4a33','signpost')
 layout['signs']=[[x,z,[[label,dx,dz] for label,dx,dz in boards]] for x,z,boards in SIGNS]
+# rc.18 Party-Gaudi: a snowball cannon on the plaza ([E] fires a volley in lobby and preparation),
+# slippery ice patches on the paths ([x, z, rx, rz] ellipses; running elves may slip), the
+# Doppelsitzer (hop on behind a sledding elf) and the group dance (same emote close together).
+prop(-9,4,1.4,1.4,1.1,'#5a6170','cannon')
+layout['gaudi']={'cannon':{'pos':[-9,4],'reach':2.4,'cooldown':6,'balls':7,'spread':.55,'speed':24,'life':2.2,'height':1.45},
+ 'ice':[[0,-19,1.7,2.4],[-25,-8,2.6,1.6],[25,-8,2.6,1.6],[-52,24,1.6,2.6],[53,26,1.6,2.6]],
+ 'slip':{'speed':6.5,'chance':.9,'knock':.9,'grip':2.2},
+ 'ride':{'reach':2.0,'back':.6,'front':.24},'dance':{'radius':5,'min':3,'cooldown':8}}
 layout['obstacles']=[[x,z,w/2,d/2] for x,z,w,d,*_ in layout['walls']+layout['props']]
 text=json.dumps(layout,ensure_ascii=False,separators=(',',':'))
 (ROOT/'public/world-layout.json').write_text(text+'\n',encoding='utf-8')

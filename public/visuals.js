@@ -71,7 +71,7 @@ export function stallWares(wood,lights,x,z,w,d,treat){
 export function burstParticles(events,limit=140){
  const result=[];
  for(const e of events){const age=Math.max(0,Math.min(1,e.age));if(age>=1)continue;
-  const bright=['giftpop','confetti','surpriseConfetti','bonus','treat','spring','springpad'].includes(e.kind),n=bright?12:8;
+  const bright=['giftpop','confetti','surpriseConfetti','bonus','treat','spring','springpad','groupdance','cannon'].includes(e.kind),n=bright?12:8;
   for(let i=0;i<n&&result.length<limit;i++){
    const a=i*2.399+e.seq*.73,dist=.14+age*(1.9+(i%4)*.37),height=(bright?2.8:1.55)*Math.sin(age*Math.PI)+.32;
    result.push({key:bright?'confetti:'+i%3:'powder',x:e.x+Math.cos(a)*dist,y:height,z:e.z+Math.sin(a)*dist,angle:a+age*7,scale:Math.max(.05,1-age)});

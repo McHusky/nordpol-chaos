@@ -16,6 +16,7 @@ import {plazaMeshes,plazaParts,plazaItems,BULB_COLORS} from './plaza.js';
 import {parcoursMeshes,parcoursParts} from './parcours.js';
 import {arenaMeshes,arenaParts} from './arena.js';
 import {rodelMeshes,sledParts,hillHeight} from './rodel.js';
+import {gaudiMeshes,cannonParts,passengerParts} from './gaudi.js';
 // rc.12: trophies after the award ceremony, the snowman decoration from Herr Frost.
 const ITEMS=['gift','toy','ornament','cookie','dough','snow','deko','trophy1','trophy2','trophy3',...['red','blue','gold'].map(c=>'ornament-'+c)];
 // rc.13: carried bakery and workshop items (dough, trays of cookies, toys, wrapped gifts).
@@ -105,6 +106,7 @@ export class BabylonRenderer {
   this.setQuality('medium');
   for(const [key,g] of avatarMeshes())this.batch(key,g);
   for(const [key,g] of rodelMeshes())this.batch(key,g);
+  for(const [key,g] of gaudiMeshes())this.batch(key,g);this.gaudi=null;
   const shadow=this.groups.get('elf:shadow').mesh,positions=shadow.getVerticesData(B.VertexBuffer.PositionKind),colors=shadow.getVerticesData(B.VertexBuffer.ColorKind);
   for(let i=0;i<positions.length/3;i++){const x=positions[i*3],z=positions[i*3+2],a=Math.max(0,1-Math.hypot(x/.57,z/.45));colors[i*4]=.13;colors[i*4+1]=.20;colors[i*4+2]=.29;colors[i*4+3]=a*.42;}
   shadow.setVerticesData(B.VertexBuffer.ColorKind,colors);shadow.hasVertexAlpha=true;const sm=this.contactShadow=new B.StandardMaterial('contact shadow',this.scene);sm.disableLighting=true;sm.diffuseColor=new B.Color3(1,1,1);sm.transparencyMode=B.Material.MATERIAL_ALPHABLEND;sm.backFaceCulling=false;shadow.material=sm;
@@ -274,6 +276,8 @@ export class BabylonRenderer {
     else{this.add('sleigh:far',p.x,0,p.z,h);this.add('far:'+p.color,sx,.38,sz,h);}
     if(p.boostLeft>0)for(let i=0;i<4;i++){const k=(t*3+i/4)%1;this.add('star',p.x-s*(1.6+k*2.5)+Math.sin(t*9+i)*.3,.3+k*.6,p.z-c*(1.6+k*2.5)+Math.cos(t*7+i)*.3,t*4+i,.55*(1-k));}}}
   for(const p of list){const distance=Math.hypot(p.x-eye[0],p.z-eye[2]);if(p.sleigh&&nw?.sleigh)continue;if(distance>85||(p===own&&distance<1.1))continue;const g=p.ground||0;
+   // rc.18 Doppelsitzer: the passenger sits behind the driver on the same sled.
+   if(p.riding){passengerParts(p,p.riding,t,add);continue;}
    // rc.17: a free sled with its rider; snow sprays behind fast sleds.
    if(p.sledding){sledParts(p,t,add);if((p.speed||0)>4&&distance<30)for(let i=0;i<2;i++){const k=(t*4+i/2+p.x)%1,h=p.heading??p.a;this.add('powder',p.x-Math.sin(h)*(.7+k*1.4)+Math.sin(t*13+i)*.2,g+.15+k*.35,p.z-Math.cos(h)*(.7+k*1.4),t,1.4*(1-k));}continue;}
    if(p.team&&Object.hasOwn(TEAMS,p.team)&&!p.seat)this.add('team:'+p.team,p.x,p.y+g,p.z,0);if(p===own||distance<this.quality.lod||p.knock||p.seat||p.toy)this.actor(p,t);else this.add('far:'+p.color,p.x,p.y+g+(p.moving?Math.abs(Math.sin(t*9+p.x))*.06:0),p.z,p.a);if(p.moving&&p.y<.15&&distance<19&&Math.sin(t*10+p.x)>.25)this.add('powder',p.x-Math.sin(p.a)*.6,.19+g,p.z-Math.cos(p.a)*.6,t,1.2);}
@@ -319,7 +323,7 @@ export class BabylonRenderer {
    if(fe.rolling)for(const p of list)if(p.ball>0&&Math.hypot(p.x-eye[0],p.z-eye[2])<85)add('snow:ball',rolledBallMatrix(p,p.ball,p.roll||0));
    if(Number.isFinite(fe.fireworks))fireworks(fe.fireworks,(c,x,y,z,s)=>this.add('spark:'+c,x,y,z,0,s));}
   // rc.14: light stages and top star at the tree, pop-up targets and the snow king's crown.
-  plazaParts(this.plaza,t,add);
+  plazaParts(this.plaza,t,add);cannonParts(this.gaudi,add);
   // rc.15: snow bollards and comets on the ice, treasure chests and light beams, hurdles.
   parcoursParts(this.parcours,t,add);
   // rc.16: the number line in the quiz with the own guess and the answer, snow forts.

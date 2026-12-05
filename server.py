@@ -408,6 +408,9 @@ def sled_velocity(p,dt,scale=1.):
  gx,gz=hill_slope(p.x,p.z); a=1-math.exp(-dt*SLED['grip'])
  p.slide_x+=(p.mx*top-gx*SLED['pull']-p.slide_x)*a; p.slide_z+=(p.mz*top-gz*SLED['pull']-p.slide_z)*a
  return p.slide_x,p.slide_z
+# rc.18 Party-Gaudi (numbers in world-layout.json 'gaudi'; the client mirrors them in public/gaudi.js).
+GAUDI=WORLD['gaudi']; CANNON=GAUDI['cannon']; ICE_PATCHES=[tuple(q) for q in GAUDI['ice']]; SLIP=GAUDI['slip']; RIDE=GAUDI['ride']; DANCE=GAUDI['dance']
+def on_patch(x,z): return any(((x-px)/rx)**2+((z-pz)/rz)**2<=1 for px,pz,rx,rz in ICE_PATCHES)
 def near_rack(x,z):
  return next((r for r in SLED_RACKS if (x-r[0])**2+(z-r[1])**2<=SLED['reach']**2 and clear_line(x,z,r[0],r[1],ignore_end=True)),None)
 def snowy(x,z):
@@ -561,6 +564,8 @@ class Player:
   self.chain=0; self.chain_at=-100.; self.last_bump=-100.; self.run_at=None; self.run_best=0.; self.hurdle_mark={}
   # rc.17: on a free sled from a rack (lobby and preparation only).
   self.sled=False
+  # rc.18 Doppelsitzer: id of the sledding elf this one rides behind ('' when not).
+  self.ride=''
  def count(self,key,n=1): self.stats[key]=self.stats.get(key,0)+n
  def record(self,key,value,low=False):
   old=self.stats.get(key)
@@ -576,7 +581,7 @@ class Player:
  def data(self,t=None):
   t=now() if t is None else t; age=max(0,t-self.emote_at)
   active=self.emote if t<self.emote_at+EMOTE_SECONDS else ''
-  return [self.id,self.name,self.color,round(self.x,2),round(self.z,2),round(self.y,2),round(self.a,2),self.item,self.raw,self.total,int(self.online),self.hat,self.skin,active,round(age,2) if active else 0,int(self.run),round(self.work,2),self.seat,self.toy,self.ammo,self.outfit,round(max(0,self.punch_until-t),3),round(max(0,self.knock_until-t),3),self.buff if t<self.buff_until else '',round(max(0,self.buff_until-t),1),round(max(0,self.last_stall+STALL_COOLDOWN-t),1),self.bells,self.team]
+  return [self.id,self.name,self.color,round(self.x,2),round(self.z,2),round(self.y,2),round(self.a,2),self.item,self.raw,self.total,int(self.online),self.hat,self.skin,active,round(age,2) if active else 0,int(self.run),round(self.work,2),self.seat,self.toy,self.ammo,self.outfit,round(max(0,self.punch_until-t),3),round(max(0,self.knock_until-t),3),self.buff if t<self.buff_until else '',round(max(0,self.buff_until-t),1),round(max(0,self.last_stall+STALL_COOLDOWN-t),1),self.bells,self.team,self.ride]
 
 class Room:
  def __init__(self,code,p,duration):
@@ -594,6 +599,8 @@ class Room:
   # rc.16: the estimate of this quiz round, estimates already asked, its result; snow fort blocks.
   self.quiz_estimate=None; self.estimate_seen=set(); self.estimate_done=False; self.estimate_result=None
   self.fort_hp=[SNOWFORTS['hp']]*len(FORT_BLOCKS); self.fort_down={}
+  # rc.18 Party-Gaudi: last group dance announcement, the plaza cannon's last shot and aim.
+  self.last_group_dance=-100.; self.cannon_at=-100.; self.cannon_aim=0.
  @property
  def started(self):
   return None if self._started_us is None else self._started_us/CLOCK_SCALE
@@ -611,7 +618,7 @@ class Room:
   self.sfx=[]; self.effects=[]
   for p in self.players.values():
    if p.knock_until: p.kx=p.kz=0.
-   p.punch_until=p.knock_until=p.protect_until=0.; p.pad_inside=False; p.buff=''; p.buff_until=0.; p.sled=False
+   p.punch_until=p.knock_until=p.protect_until=0.; p.pad_inside=False; p.buff=''; p.buff_until=0.; p.sled=False; p.ride=''
  def rewound(self,q,when):
   # Trail sample closest to `when`, or None when the trail has no sample near it.
   best=min(q.trail,key=lambda e:abs(e[0]-when),default=None)
@@ -692,7 +699,7 @@ class Room:
   if t<p.last_seat+.35: return
   p.last_seat=t
   if p.seat: self.stand(p); return
-  if self.phase not in ('lobby','free') or p.y>.15 or p.item or p.work or p.sled: return
+  if self.phase not in ('lobby','free') or p.y>.15 or p.item or p.work or p.sled or p.ride: return
   occupied={q.seat for q in self.players.values() if q.online and q.seat}
   choices=[q for q in SEATS if q[0] not in occupied and not blocked(q[1],q[3]) and (p.x-q[1])**2+(p.z-q[3])**2<1.6**2 and clear_line(p.x,p.z,q[1],q[3])]
   if choices:
@@ -1401,6 +1408,7 @@ class Room:
    return
   if kind=='jump':
    if self.sleighing(p): return
+   if p.ride: self.hop_off(p,t); return
    if p.y<=ground_height(p.x,p.z,p.y)+.01: p.vy=(5.5 if self.modifier!='lowgravity' else 6.8)*(GINGERBREAD_JUMP if self.buffed(p,'gingerbread',t) else 1); p.emote=''
    return
   if kind=='push':
@@ -1432,7 +1440,7 @@ class Room:
   if kind!='interact' or t<p.last_action+.33: return
   p.last_action=t
   if self.phase!='contest':
-   if self.toggle_sled(p,t): return
+   if self.toggle_ride(p,t) or self.fire_cannon(p,t) or self.toggle_sled(p,t): return
    if not p.item:
     closest=min(self.props,key=lambda q:(q[1]-p.x)**2+(q[2]-p.z)**2,default=None)
     if closest and (closest[1]-p.x)**2+(closest[2]-p.z)**2<2.2**2 and clear_line(p.x,p.z,closest[1],closest[2]): self.props.remove(closest); p.item='gift'; return
@@ -1484,6 +1492,52 @@ class Room:
     if new and p.bells==ALL_BELLS: self.emit(f'🔔 {p.name} hat alle {len(BELLS)} goldenen Glöckchen gefunden!')
     return True
   return False
+ def emote(self,p,kind,t):
+  # rc.18 Gruppentanz: the same emote close by restarts in sync for everyone in the circle;
+  # from DANCE['min'] elves on it is announced (once per cooldown) with confetti.
+  if not p.set_emote(kind,t): return False
+  r2=DANCE['radius']**2
+  group=[q for q in self.players.values() if q.online and q.emote==kind and t<q.emote_at+EMOTE_SECONDS and (q.x-p.x)**2+(q.z-p.z)**2<=r2]
+  if len(group)>=2:
+   for q in group: q.emote_at=t
+  if len(group)>=DANCE['min'] and t>=self.last_group_dance+DANCE['cooldown']:
+   self.last_group_dance=t; cx=sum(q.x for q in group)/len(group); cz=sum(q.z for q in group)/len(group)
+   for q in group: q.count('groupdances')
+   self.sound('groupdance',cx,cz,t,p.id); self.emit(f'💃 Gruppentanz! {len(group)} Wichtel feiern zusammen.')
+  return True
+ def follow(self,p,d):
+  # The passenger sits behind the driver, facing where the sled slides (or the driver looks).
+  h=math.atan2(d.slide_x,d.slide_z) if math.hypot(d.slide_x,d.slide_z)>.6 else d.a
+  p.x=d.x-math.sin(h)*RIDE['back']; p.z=d.z-math.cos(h)*RIDE['back']; p.a=h; p.y=d.y; p.vy=0.; p.mx=p.mz=p.kx=p.kz=0.
+ def toggle_ride(self,p,t):
+  # rc.18 Doppelsitzer: E beside a sledding elf hops on behind them, E (or jump) hops off again.
+  if p.ride: self.hop_off(p,t); return True
+  if not self.chaos_allowed() or p.sled or p.seat or p.item or p.work or p.y>.15 or t<p.knock_until: return False
+  taken={q.ride for q in self.players.values() if q.ride}
+  free=[q for q in self.players.values() if q is not p and q.online and q.sled and not q.ride and q.id not in taken and (q.x-p.x)**2+(q.z-p.z)**2<=RIDE['reach']**2 and clear_line(p.x,p.z,q.x,q.z)]
+  if not free: return False
+  d=min(free,key=lambda q:(q.x-p.x)**2+(q.z-p.z)**2)
+  p.ride=d.id; p.emote=''; self.follow(p,d); self.sound('hop',d.x,d.z,t,p.id,d.id); p.count('rides'); return True
+ def hop_off(self,p,t=None):
+  # Step off sideways (or back) onto free ground next to the sled.
+  p.ride=''; p.y=0.; p.vy=0.; ox,oz=p.x,p.z
+  for dx,dz in ((math.cos(p.a),-math.sin(p.a)),(-math.cos(p.a),math.sin(p.a)),(-math.sin(p.a),-math.cos(p.a))):
+   spot=next(((ox+dx*k,oz+dz*k) for k in (1.,1.6) if not blocked(ox+dx*k,oz+dz*k) and clear_line(ox,oz,ox+dx*k,oz+dz*k)),None)
+   if spot: p.x,p.z=spot; break
+  if t is not None: self.sound('hop',p.x,p.z,t,p.id)
+ def fire_cannon(self,p,t):
+  # rc.18 Schneeballkanone: E beside the cannon on the plaza fires a fan of snowballs in the
+  # direction the elf looks (lobby and preparation, one volley per cooldown for the whole room).
+  cx,cz=CANNON['pos']
+  if not self.chaos_allowed() or p.item or p.sled or (p.x-cx)**2+(p.z-cz)**2>CANNON['reach']**2 or not clear_line(p.x,p.z,cx,cz,ignore_end=True): return False
+  if t<self.cannon_at+CANNON['cooldown'] or len(self.projectiles)+CANNON['balls']>400: return True
+  self.cannon_at=t; self.cannon_aim=p.a; n=CANNON['balls']; p.count('cannon')
+  for i in range(n):
+   a=p.a+(i-(n-1)/2)*CANNON['spread']/max(1,n-1); dx,dz=math.sin(a),math.cos(a); x,z=cx+dx*1.1,cz+dz*1.1
+   if not clear_line(cx,cz,x,z,ignore_end=False,obstacles=[o for o in OBSTACLES if (o[0],o[1])!=(cx,cz)]): continue
+   self.shots+=1; self.projectiles.append([self.shots,p.id,x,z,CANNON['height'],dx*CANNON['speed'],dz*CANNON['speed'],CANNON['life'],'snowball',0])
+  self.sound('cannon',cx,cz,t,p.id); self.effects.append([self.shots,round(cx+math.sin(p.a)*1.2,2),round(cz+math.cos(p.a)*1.2,2),t]); self.effects=self.effects[-20:]
+  return True
  def toggle_sled(self,p,t):
   # rc.17: E at a rack takes a sled, E on a sled gets off again (the sled goes back).
   if not self.chaos_allowed(): return False
@@ -1665,6 +1719,10 @@ class Room:
     continue
    if self.paused_at is not None: continue
    if self.on_podium(p,t): p.mx=p.mz=0.; continue  # winners stay on their step
+   if p.ride:
+    d=self.players.get(p.ride)
+    if d is None or not d.online or not d.sled or not self.chaos_allowed() or t<p.knock_until: self.hop_off(p,t)
+    else: continue  # placed behind the driver once everyone moved (below)
    if p.seat:
     if abs(p.mx)+abs(p.mz)>.1 or abs(p.kx)+abs(p.kz)>1: self.stand(p)
     else: continue
@@ -1682,13 +1740,17 @@ class Room:
     if not go: p.slide_x=p.slide_z=0.
     p.kx=p.kz=0.
    ice=self.phase=='contest' and self.game=='ice' and on_ice(p.x,p.z,p.y)
+   # rc.18 Glatteis: patches on the paths are slippery for walking elves; running ones may slip.
+   patch=not ice and not sleigh and not sled and p.y<.3 and on_patch(p.x,p.z)
    if sleigh: vx,vz=p.slide_x,p.slide_z
    elif sled:
     vx,vz=sled_velocity(p,dt,(1.25 if self.modifier=='turbo' else 1)*(COCOA_SPEED if self.buffed(p,'cocoa',t) else 1))
     p.record('sledspeed',round(math.hypot(vx,vz)*3.6))
-   elif ice:
+   elif ice or patch:
     # Slippery momentum: braking and steering take time; collisions still win.
-    a=1-math.exp(-dt*2.7); p.slide_x+=(vx-p.slide_x)*a; p.slide_z+=(vz-p.slide_z)*a; vx,vz=p.slide_x,p.slide_z
+    a=1-math.exp(-dt*(SLIP['grip'] if patch else 2.7)); p.slide_x+=(vx-p.slide_x)*a; p.slide_z+=(vz-p.slide_z)*a; vx,vz=p.slide_x,p.slide_z
+    if patch and t>=p.knock_until and math.hypot(vx,vz)>SLIP['speed'] and random.random()<dt*SLIP['chance']:
+     p.knock_until=t+SLIP['knock']; p.kx=clamp(p.kx+vx*.35,-18,18); p.kz=clamp(p.kz+vz*.35,-18,18); p.emote=''; p.count('slips'); self.sound('slip',p.x,p.z,t,p.id)
    else: p.slide_x,p.slide_z=vx,vz
    dx=(vx+p.kx)*dt; dz=(vz+p.kz)*dt; ox,oz=p.x,p.z
    if not self.move_axis(p,p.x+dx,p.z): p.slide_x=0.
@@ -1709,6 +1771,11 @@ class Room:
    if p.y>ground or p.vy>0:
     p.y=max(ground,p.y+p.vy*dt); p.vy-=(8 if self.modifier=='lowgravity' else 15)*dt
     if p.y==ground: p.vy=0
+  # rc.18 Doppelsitzer: passengers follow their driver after every elf moved this tick.
+  if self.paused_at is None:
+   for p in self.players.values():
+    d=self.players.get(p.ride) if p.ride and p.online else None
+    if d is not None: self.follow(p,d); p.trail.append((t,p.x,p.z,p.y))
   hp=self.players.get(self.host)
   if not hp or (not hp.online and t>hp.offline+45):
    online=[p for p in self.players.values() if p.online]
@@ -1813,7 +1880,9 @@ class Room:
    # rc.16: damaged and collapsed snow blocks [index, hp, seconds since collapse or -1].
    'forts':[[i,hp,round(t-self.fort_down[i],2) if hp==0 and i in self.fort_down else -1] for i,hp in enumerate(self.fort_hp) if hp<SNOWFORTS['hp']] if self.phase=='contest' and self.game=='snowballs' else [],
    # rc.17: who sits on a free sled (lobby and preparation).
-   'sleds':[q.id for q in self.players.values() if q.sled and q.online] if self.phase in ('lobby','free') else []}
+   'sleds':[q.id for q in self.players.values() if q.sled and q.online] if self.phase in ('lobby','free') else [],
+   # rc.18 Schneeballkanone: [aim, seconds since the last shot] (lobby and preparation).
+   'cannon':[round(self.cannon_aim,2),round(min(99.,t-self.cannon_at),2)] if self.chaos_allowed() else None}
 
 async def send(ws,obj):
  if not ws.closed: await ws.send_str(json.dumps(obj,separators=(',',':'),ensure_ascii=False))
@@ -1883,7 +1952,7 @@ async def socket(request):
     except (ValueError,TypeError,OverflowError): pass
    elif cmd=='chat': room.chat_message(p,m.get('text'),t)
    elif cmd=='action': room.action(p,m.get('kind'))
-   elif cmd=='emote' and room.paused_at is None: p.set_emote(m.get('kind'),t)
+   elif cmd=='emote' and room.paused_at is None: room.emote(p,m.get('kind'),t)
    elif cmd=='rate': room.rate(p,m.get('game'),m.get('stars'),t)
    elif cmd=='ping': await send(ws,{'t':'pong','id':m.get('id')})
    elif cmd=='prefs':
