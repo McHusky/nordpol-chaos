@@ -78,9 +78,10 @@ jobs:
           node --check scripts/vendor.mjs
           python scripts/validate_template.py
 
+  # Builds and smoke-tests the exact image on every pull request too, so a failing browser or
+  # container test shows up before the merge. Only the last step publishes, and only on main or a tag.
   publish:
     needs: test
-    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -176,6 +177,7 @@ jobs:
           docker logs nordpol-ci || true
           docker rm -f nordpol-ci || true
       - name: Publish tested image
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
         env:
           IMAGE: ${{ steps.image.outputs.name }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}

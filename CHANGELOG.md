@@ -52,6 +52,14 @@ Rückmeldung zu rc.16: „Ich krieg das ja alleine gemerged. Ich gehe mal davon 
   - Neu: `tests/rodel_network.py` mit echten WebSockets (in der CI).
   - `world_load.py` prüft zusätzlich 100 Wichtel auf Schlitten am Rodelhang.
   - `test_rc14.py` und `test_rc16.py` erwarten 31 Ehrungen, `avatar.test.js` 63 statt 53 geteilte Modellteile.
+- **Korrektur nach dem Merge (Zweig `rc17-fix-startup`):** Der Veröffentlichungslauf auf `main` (Actions-Lauf 47444105131) brach im Browser-Test ab. Das rc.17-Image wurde deshalb nicht veröffentlicht, `latest` blieb rc.16.
+  - **Ursache:** Der Test gab der Seite 30 s, bis er den Renderer sah, und fragte dabei nur einmal pro Bild nach. Mit Software-WebGL in der CI können die ersten Bilder sehr lange dauern. Laut den Zeitstempeln im Protokoll war die Seite selbst nach höchstens etwa zwei Sekunden geladen.
+  - `tests/browser_smoke.py` misst den Start jetzt in der Seite selbst. Die Grenze bleibt 30 s, für Gastgeber und Gast.
+    - Um die Zeit abzulesen, wartet der Test bis zu 120 s. Alle Wartestellen fragen per Timer statt pro Bild ab; Bedingungen und Zeitgrenzen sind unverändert.
+    - Bei einem Fehlstart schreibt der Test Ladezustand, Zeiten, Fehler und Konsolenwarnungen ins Protokoll und legt ein Bildschirmfoto ab.
+  - Der Image-Test (Docker-Build, Lasttest, Browser- und Sprachtest) läuft jetzt schon im Pull Request. Veröffentlicht wird weiterhin nur auf `main` und bei Versions-Tags.
+  - Neu: `tests/test_ci.py` (4 Tests). Er prüft, dass Pull Requests nie veröffentlichen, die Startgrenze bei 30 s bleibt und alle Wartestellen per Timer abfragen.
+  - Am Spiel selbst ändert sich nichts.
 
 # 1.0.0-rc.16 - Quizshow & Schneeburg
 

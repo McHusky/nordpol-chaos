@@ -1,6 +1,34 @@
 # Testprotokoll – 1.0.0-rc.17 Rodelhang & Fachwerkdorf
 
-Lokaler Lauf am 04.12.2026 unter Windows 11 (Python 3.13, Node 24, Playwright 1.57.0 mit dem mitgelieferten Chromium, Babylon.js 9.38.0 lokal vendort). Netzwerk-, Last- und Browsertests liefen wie in der CI gegen frisch gestartete Server. GitHub Actions für den rc.17-Pull-Request, das Docker-Image und Unraid sind noch offen.
+Lokaler Lauf am 04.12.2026 unter Windows 11 (Python 3.13, Node 24, Playwright 1.57.0 mit dem mitgelieferten Chromium, Babylon.js 9.38.0 lokal vendort). Netzwerk-, Last- und Browsertests liefen wie in der CI gegen frisch gestartete Server. Der Test-Job für Pull Request #13 war grün. Der Image-Test auf `main` schlug fehl (siehe Nachtrag), Unraid ist offen.
+
+## Nachtrag 05.12.2026: Korrektur nach dem Merge
+
+Der Veröffentlichungslauf auf `main` nach dem Merge von PR #13 (Actions-Lauf 47444105131, `3de8c81`) schlug fehl:
+- Grün waren alle Tests des Test-Jobs, der Docker-Build, der Web-Audio-Test und der Lasttest mit 100 Clients gegen das Image.
+- `tests/browser_smoke.py` brach nach 30 s ab: `Page.wait_for_function: Timeout 30000ms exceeded` beim Warten auf den Renderer.
+- Das Image wurde nicht veröffentlicht, `latest` ist weiter rc.16.
+
+Was die Untersuchung ergab:
+- **Zeitstempel im Protokoll:** Zwischen dem Ende des Lasttests und dem Abbruch lagen 32 s. Neustart des Containers, Browserstart und das Laden der Seite brauchten also zusammen höchstens etwa 2 s.
+- **Lokale Messung:** Der Renderer ist gesetzt, bevor das Load-Ereignis kommt. Der Test hat ihn aber erst gesehen, als die Seite wieder ein Bild fertig hatte. Bei stark gedrosselter CPU lagen dazwischen 6 s, weil die ersten Bilder sekundenlang dauern.
+- **rc.16 und rc.17 im Vergleich:** Startaufwand und erste Bilder sind fast gleich, gemessen ohne und mit 20-facher CPU-Drosselung:
+  - 16 bis 17 Shaderprogramme
+  - 32,5 bzw. 33,4 MB Puffer
+  - 110.276 bzw. 110.351 Dreiecke
+- **Fazit:** Wahrscheinlich hat die Software-Grafik in der CI die Abfrage des Tests ausgebremst. Ein Fehler im Spiel ist unwahrscheinlich. Einen JavaScript-Fehler nur unter Linux kann ich lokal nicht ausschließen; der neue Test würde ihn im Protokoll zeigen.
+
+Lokal geprüft (Windows 11, Playwright 1.57.0):
+- **Python: 356/356**, davon 4 neue in `tests/test_ci.py`.
+  - Ein Gegenversuch bestätigt, dass die neuen Tests Rückschritte erkennen. Jede der folgenden Änderungen lässt einen Test fehlschlagen:
+    - eine Job-Bedingung, die Pull Requests überspringt
+    - die fehlende Bedingung am Veröffentlichungsschritt
+    - eine Startgrenze von 90 statt 30 s
+    - eine Wartestelle ohne Timer-Abfrage
+- **JavaScript: 146/146.** Am Spiel wurde nichts geändert.
+- **`tests/browser_smoke.py`** gegen einen lokalen Server: bestanden. Der Gastgeber hatte den Renderer nach 0,4 s in der Seite, gesehen nach 0,6 s. Beim Gast waren es 5,7 s, gesehen nach 7,2 s. Die Grenze liegt bei 30 s.
+
+Offen: Der Image-Test läuft jetzt im Pull Request `rc17-fix-startup` auf Linux. Erst dieser Lauf zeigt, ob die CI damit grün wird.
 
 ## Lokale Ergebnisse
 
@@ -97,7 +125,7 @@ Babylon.js mit Grafikkarte im Browserfenster der Desktop-App, über eine lokale 
 
 ## Offen und Freigabegrenzen
 
-- **GitHub Actions, Docker-Image und Unraid für rc.17 sind noch nicht gelaufen.** Bitte vor dem Unraid-Update den Lauf auf `main` abwarten.
+- **Docker-Image und Unraid für rc.17 sind noch offen.** Der erste Lauf auf `main` schlug im Browser-Test fehl (siehe Nachtrag oben), das Image wurde nicht veröffentlicht. Bitte vor dem Unraid-Update den grünen Lauf auf `main` nach dem Korrektur-PR abwarten.
 - **Spielgefühl:** Hanggröße, Zug, Haftung und Tempo der Schlitten sowie Häufigkeit der Leerlaufaktionen sind nur mit Bots und Tests geprüft. Die Zahlen stehen in `scripts/make_world.py` (`sledding`) bzw. `public/avatar.js`.
 - **Viele echte Spieler:** 100 Wichtel auf Schlitten am Hang sind im Lasttest geprüft, im Bild nur wenige. Schlitten sind nicht begrenzt, Ständer gibt es vier.
 - **Grafikleistung:** Das Dorf hat mehr Geometrie bei gleichem Budget. Auf schwächeren Grafikkarten nicht geprüft.
